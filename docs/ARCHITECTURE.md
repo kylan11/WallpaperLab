@@ -228,14 +228,22 @@ renderer status. Disabling restores the previous palette only when the current
 file still matches the app's last publication. Palette state is global and sampled
 after transitions or committed adjustments, rather than continuously per frame.
 
-## Plain switcher colors (0.26)
+## Switcher layout and colors
 
 `switcher_palette` is scoped to the 20 Default palettes and independent of the
 UI's `ui_design` and `ui_theme`. Default offers 10 light and 10 dark palettes;
 the palette's mode is used consistently by settings, the live UI and the popup.
 Existing numeric palette IDs remain stable, with new entries appended.
 
-The renderer scopes a fixed Default override to popup rendering and restores
+Wave draws one pass over the visible slots. Consecutive focus weights share
+the zoom width. Each center moves outward by half the extra width that its
+own cell does not use. Adjacent edges meet before the visual gutters, even
+at the halfway point and across the cyclic seam. The input rectangles are
+clipped to the same panel as the artwork. Reduced motion snaps the scroll
+position and holds the wave phase still.
+
+The selection rim uses the main UI accent with a contrast adjustment cached
+by UI and tray palette. The renderer scopes a fixed Default override to popup rendering and restores
 the UI palette after each preview. Preview and popup share plain tray/card
 rendering without themed illustrations, card decorations or margin bands.
 `switcher_theme` and `switcher_palette_<design>` have been retired. Migration

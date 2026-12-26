@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Exercise the native Wave popup on private Xvfb with five synthetic covers."""
+import argparse
+from itertools import combinations
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+from PIL import Image
+
+from renderer_readiness_media import child
+
+
+COLORS = ['#fa3030', '#28dd62', '#3333ef', '#eacc35', '#29ccdc']
+
+
+def sample(proc, trace, until):
+    frames = []
+    stamp = None
+    deadline = time.monotonic() + 8
+    while time.monotonic() < deadline:
+        time.sleep(.002)
+        assert proc.poll() is None, ('popup exited', proc.returncode, trace)
+        try:
+            revision = trace.stat().st_mtime_ns
+            if revision == stamp:
+                continue
+            frame = json.loads(trace.read_text())
+        except (FileNotFoundError, json.JSONDecodeError):
+            continue  # The trace is rewritten in place on every frame.
+        stamp = revision
+        if frame['hits']:
+            frames.append(frame)
+            if until(frame):
+                return frames
+    raise AssertionError(('popup timeout', trace, frames[-1:]))
+
+
+def distance(frame):
+    center = frame['padding'] + frame['width'] / 2
+    return min((x + w / 2 - center for index, x, _, w, _ in frame['hits']
+                if index == frame['selected']), key=abs, default=float('inf'))
+
+
+def verify(frames, name):
+    worst = duplicate = 0
+    for frame in frames:
+        assert frame['position'] == (frame['steps'] - 1) % len(COLORS), frame
+        left = top = frame['padding']
+        right = left + frame['width']
+        cells = [(i, max(x, left), min(x + w, right)) for i, x, _, w, _ in frame['hits']
+                 if x < right and x + w > left]
+        assert len(cells) >= 2, frame
+        for _, x, y, w, h in frame['hits']:
+            assert x >= left - .2 and x + w <= right + .2, ('clickable outside Wave', frame)
+            assert y >= top - .2 and y + h <= top + frame['height'] + .2, ('clipped Wave', frame)
+        for (i, start, end), (j, x, right_edge) in combinations(cells, 2):
+            overlap = min(end, right_edge) - max(start, x)
+            if i == j:
+                duplicate = max(duplicate, overlap)
+            else:
+                worst = max(worst, overlap)
+    # The trace reports hit cells, before the cover's visual gutter, rounded to 0.1 px.
+    assert worst <= .2, f'{name}: overlapping Wave targets by {worst:.1f} px'
+    assert duplicate <= .2, f'{name}: duplicate Wave hits for one card'
+    print(f'{name}: {len(frames)} frames, maximum hit overlap {worst:.1f} px', flush=True)
+
+
+def check(app, root):
+    config = root / 'config/wallpaper-lab'
+    config.mkdir(parents=True)
+    env = os.environ.copy()
+    env.update({f'XDG_{key}_HOME': str(root / key.lower()) for key in ('CONFIG', 'STATE', 'DATA', 'CACHE')})
+    env.update(HOME=str(root), WALLPAPER_LAB_LIBRARY=str(root / 'library'), WALLPAPER_LAB_UI_READ_ONLY='1')
+    paths = []
+    for i, color in enumerate(COLORS):
+        project = root / 'library' / str(1000 + i)
+        project.mkdir(parents=True)
+        (project / 'index.html').write_text('<p>Fixture</p>')
+        (project / 'project.json').write_text(json.dumps(dict(
+            title=f'Cover {i}', type='web', file='index.html', preview='preview.png')))
+        Image.new('RGB', (160, 160), color).save(project / 'preview.png')
+        paths.append(str(project))
+    (config / 'carousel.json').write_text(json.dumps(paths))
+
+    for name in ('forward', 'reverse', 'reduced', 'rapid'):
+        capture = root / name
+        capture.mkdir()
+        trace = capture / 'trace.json'
+        env.update(WALLPAPER_LAB_POPUP_STATE=str(trace), WALLPAPER_LAB_POPUP_CAPTURE=str(capture),
+                   WALLPAPER_LAB_POPUP_HIDDEN='1')
+        settings = dict(theme_scoped_v3=True, ui_design=2, ui_theme=3, switcher_palette=27,
+                        carousel_layout=3, switcher_size=100, switcher_zoom=132, switcher_motion=350,
+                        switcher_reverse=int(name == 'reverse'), reduce_motion=name == 'reduced',
+                        wave_speed=100, wave_height=24)
+        (config / 'settings.json').write_text(json.dumps(settings))
+        event = [app, '--carousel-event', 'wave', '1']
+        cmd = event + ['5', 'step'] if name == 'rapid' else [app, '--switcher-preview']
+        with child(cmd, env, capture / 'popup.log') as proc:
+            if name == 'rapid':
+                # Start on the last card, cross the seam, then retarget while still moving.
+                frames = sample(proc, trace, lambda f: f['focus'] > .98)
+                for step in (6, 8, 11, 13, 17):
+                    subprocess.run(event + [str(step), 'step'], env=env, check=True, timeout=5)
+                    frames.extend(sample(proc, trace, lambda f: f['steps'] == step))
+                frames.extend(sample(proc, trace, lambda f: f['focus'] > .99 and abs(distance(f)) < 1))
+            else:
+                frames = sample(proc, trace, lambda f: f['steps'] == 3)
+        (capture / 'frames.json').write_text(json.dumps(frames))
+        verify(frames, name)
+        if name == 'rapid':
+            assert frames[-1]['position'] == 1
+            continue
+        move = [f for f in frames if f['steps'] == 2]
+        assert len(move) > 2 and abs(distance(move[-1])) < 1, (name, move[-1:])
+        settled = move[-1]
+        assert any(i == settled['selected'] and width > settled['tile'] * 1.3
+                   for i, _, _, width, _ in settled['hits']), ('lost zoom', settled)
+        if name == 'reduced':
+            assert all(f['hits'] == move[-1]['hits'] for f in move), 'reduced motion still drifts'
+        else:
+            sign = -1 if name == 'reverse' else 1
+            offsets = [sign * distance(f) for f in move]
+            assert any(.2 < d / settled['tile'] < .8 for d in offsets), ('missing transition', offsets)
+            # Idle Wave motion should remain visible without any horizontal navigation.
+            heights = {y for f in frames if f['steps'] == 1 for i, _, y, _, _ in f['hits']
+                       if i == f['selected']}
+            assert len(heights) > 1, 'Wave stopped oscillating'
+            assert all(b <= a + .2 for a, b in zip(offsets, offsets[1:])), ('reversed motion', offsets)
+        for step in (1, 2):
+            with Image.open(capture / f'step-{step}-2.png') as image:
+                pixel = image.convert('RGB').getpixel((image.width // 2, image.height // 2))
+                expected = bytes.fromhex(COLORS[step - 1][1:])
+                assert max(abs(a - b) for a, b in zip(pixel, expected)) < 5, (name, step, pixel)
+    assert not (root / 'state/wallpaper-lab/running.json').exists()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--app', type=Path, required=True, help='Direct application executable')
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    root = Path(tempfile.mkdtemp(dir=args.output.resolve(), prefix='wave-'))
+    env = {k: v for k, v in os.environ.items() if not k.startswith('WALLPAPER_LAB_') and k not in
+           ('DISPLAY', 'WAYLAND_DISPLAY', 'WAYLAND_SOCKET', 'HYPRLAND_INSTANCE_SIGNATURE', 'SWAYSOCK',
+            'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')}
+    env.update(XDG_SESSION_TYPE='x11', LIBGL_ALWAYS_SOFTWARE='1', XDG_RUNTIME_DIR=str(root))
+    help_text = subprocess.check_output(['xvfb-run', '--help'], text=True, stderr=subprocess.STDOUT)
+    display = '--auto-display' if '--auto-display' in help_text else '-a'
+    subprocess.run(['xvfb-run', display, '-s', '-screen 0 1600x1000x24', sys.executable, '-B', '-c',
+                    'import sys;from pathlib import Path;from wave_motion import check;check(*map(Path,sys.argv[1:]))',
+                    args.app.resolve(), root], cwd=Path(__file__).parent, env=env, check=True)

@@ -26,7 +26,7 @@ static inline PopupLayout popup_layout(int mode, int count, int maxWidth, int ma
         p.width = p.columns*p.tile;
         p.height = p.rows*p.tile;
     } else {
-        int length = (int)ceilf(p.tile+(count-1)*p.tile*(mode == 3 ? 0.8f : 1.f));
+        int length = (int)ceilf(p.tile*(float)count);
         if(mode == 2) {
             p.width = p.tile;
             p.height = length < maxHeight ? length : maxHeight;
@@ -36,7 +36,7 @@ static inline PopupLayout popup_layout(int mode, int count, int maxWidth, int ma
             if(mode == 3) {
                 int peak=(int)ceilf(p.tile*1.28f);
                 p.height=peak+48;
-                if(p.width<peak)p.width=peak<maxWidth?peak:maxWidth;
+                p.width=(int)fminf(maxWidth,length+peak-p.tile);
             }
             if(p.height > maxHeight) p.height = maxHeight;
         }
@@ -57,6 +57,15 @@ static inline PopupFrame popup_frame(int mode,int count,int maxWidth,int maxHeig
 }
 
 static inline PopupFrame popup_frame_scaled(int mode,int count,int maxWidth,int maxHeight,int percent,int zoom){
+ if(mode==3)zoom=zoom<105?105:zoom>150?150:zoom;
  float scale=fmaxf(.7f,fminf(1.4f,percent/100.f));int pad=(int)ceilf(160*scale*fmaxf(.05f,zoom/100.f-1)/2+12);int limit=(maxWidth<maxHeight?maxWidth:maxHeight)/4;if(pad>limit)pad=limit;
- PopupFrame f={0};f.padding=count>0?pad:0;f.content=popup_layout(mode,count,fmaxf(1,(maxWidth-2*f.padding)/scale),fmaxf(1,(maxHeight-2*f.padding)/scale));f.content.tile=roundf(f.content.tile*scale);f.content.width=roundf(f.content.width*scale);f.content.height=roundf(f.content.height*scale);if(mode==3){int waveHeight=(int)ceilf(f.content.tile*zoom/100.f+80);f.content.height=waveHeight<maxHeight-2*f.padding?waveHeight:maxHeight-2*f.padding;}f.width=f.content.width+2*f.padding;f.height=f.content.height+2*f.padding;return f;
+ PopupFrame f={0};f.padding=count>0?pad:0;f.content=popup_layout(mode,count,fmaxf(1,(maxWidth-2*f.padding)/scale),fmaxf(1,(maxHeight-2*f.padding)/scale));f.content.tile=roundf(f.content.tile*scale);f.content.width=roundf(f.content.width*scale);f.content.height=roundf(f.content.height*scale);
+ if(mode==3&&count>0){
+  // The selected cell grows within the panel. Reserve the full zoom and
+  // both extremes of the 40 px wave, even with a single favorite.
+  int peak=(int)ceilf(f.content.tile*zoom/100.f);
+  f.content.width=(int)fminf(maxWidth-2*pad,(count-1)*f.content.tile+peak);
+  f.content.height=(int)fminf(maxHeight-2*pad,peak+80);
+ }
+ f.width=f.content.width+2*f.padding;f.height=f.content.height+2*f.padding;return f;
 }

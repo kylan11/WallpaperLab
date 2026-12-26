@@ -1,6 +1,6 @@
 # Wallpaper Lab user guide
 
-This guide describes **0.33.0-beta.1**, a pre-1.0 testing release. See
+This guide describes **0.34.0-beta.1**, a pre-1.0 testing release. See
 [beta status and known issues](STATUS.md) for verified scope and current limits.
 
 For installation, updates, rollback and removal, see the [installation guide](BETA.md).
@@ -356,6 +356,10 @@ wallpaper. An accent outline follows the selection. Grid supports hover
 selection and click confirmation. Other layouts
 allow click confirmation without moving their strips on hover.
 
+In Wave, neighboring covers make room as the selected cover grows. A long
+strip can show partial covers at either end. Only the visible part of each
+cell accepts clicks. Reduced motion keeps the wave still between selections.
+
 Choose **Shortcut** in the carousel toolbar or its settings and press the
 combination. If the desktop intercepts the Super key, click **Super** in the
 recorder and then press the remaining keys. For example, click **Super** and
@@ -605,14 +609,14 @@ supported; see the [Windows assessment](WINDOWS_PORT.md). Other wallpaper render
 on the same outputs may overlap surfaces or consume resources concurrently.
 Wallpaper Lab does not terminate unrelated applications.
 
-### Switcher color (0.26)
+### Switcher colors
 
 Use the customize button next to the switcher layout to select **Color palette**.
 Choose from 20 Default colors, including 10 light and 10 dark palettes. The four
 layouts use the same plain style; there is no switcher Theme control or themed
-artwork. The eye button previews the real popup's colors and layout. Changing
-the UI theme or palette leaves the switcher color unchanged. Default's own UI
-palette dropdown includes the same 20 choices. Other UI themes remain available.
+artwork. The eye button previews the real popup's colors and layout. The
+tray keeps its saved palette when the main theme changes. The thin selection
+outline follows the main theme's accent, adjusted for contrast when needed.
 
 ## Interface language and diagnostics
 

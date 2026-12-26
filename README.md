@@ -6,7 +6,7 @@ Animated wallpapers, a native Steam Workshop browser, and a customizable desktop
 carousel for **Arch Linux x86_64**. One application combines a raylib interface
 with the linux-wallpaperengine renderer. GPL-3.0.
 
-**Source version 0.33.0-beta.1** · Development beta for Arch Linux.
+**Source version 0.34.0-beta.1** · Development beta for Arch Linux.
 
 Open **Settings → Appearance → Library view** to choose Classic, Gallery,
 Cinema or Studio. Classic keeps one-click application. In the new views you

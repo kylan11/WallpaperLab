@@ -31,6 +31,15 @@ int main(){
         int lightCount=0,darkCount=0;
         for(int i=0;i<LAB_THEME_COUNT;i++)if(labThemes[i].collection==0){
             if(labThemes[i].light)lightCount++;else darkCount++;
+            for(auto& ui:labThemes){
+                auto rim=LabSwitcherRim(ui.accent,labThemes[i]);
+                auto contrast=[&](unsigned rgb){
+                    double a=LabLuminance(rgb),b=LabLuminance(labThemes[i].surface);
+                    return (std::max(a,b)+.05)/(std::min(a,b)+.05);
+                };
+                require(contrast(rim)>=3,"switcher selection disappeared against tray");
+                if(contrast(ui.accent)>=3)require(rim==ui.accent,"readable UI accent changed");
+            }
             writeJson(configDir()/"settings.json",{{"theme_scoped_v3",true},{"ui_design",0},{"ui_theme",i},{"switcher_palette",i},{"switcher_theme",3}});
             auto loaded=loadSettings();require(loaded["switcher_palette"]==i,"plain switcher palette changed");
             require(!loaded.contains("switcher_theme"),"retired switcher theme survived");

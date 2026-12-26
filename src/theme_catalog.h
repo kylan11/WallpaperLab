@@ -89,6 +89,17 @@ static double LabLinearChannel(unsigned rgb,int shift){
 static double LabLuminance(unsigned rgb){
  return .2126*LabLinearChannel(rgb,16)+.7152*LabLinearChannel(rgb,8)+.0722*LabLinearChannel(rgb,0);
 }
+// A light UI can be paired with a dark switcher and vice versa. Preserve
+// the original accent whenever it already contrasts with the tray.
+static unsigned LabSwitcherRim(unsigned accent,LabTheme tray){
+ double base=LabLuminance(tray.surface);
+ for(int i=0;i<100;i+=2){
+  unsigned rim=i?LabMixHex(accent,tray.text,i*.01f):accent;
+  double ink=LabLuminance(rim);
+  if((fmax(base,ink)+.05)/(fmin(base,ink)+.05)>=3)return rim;
+ }
+ return tray.text;
+}
 static unsigned LabControlFace(LabTheme t){return LabMixHex(t.surface,t.text,t.light?.062f:.052f);}
 static unsigned LabControlHover(LabTheme t){return LabMixHex(t.surface,t.accent,t.light?.13f:.19f);}
 static unsigned LabAccentInk(LabTheme t){return t.light?0xffffff:0x101318;}

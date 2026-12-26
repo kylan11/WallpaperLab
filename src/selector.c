@@ -586,7 +586,6 @@ static void PopupTexture(Texture2D, Rectangle, Rectangle, float, float, bool, Co
 #include "library_ui.h"
 
 // A shared rounded texture mask keeps borders crisp at any animated size.
-static Rectangle popupHitRects[MAX_POSSIBLE_WALLPAPERS];
 typedef struct {int index;Rectangle rect;} PopupHit;static PopupHit popupHits[MAX_POSSIBLE_WALLPAPERS*8];static int popupHitCount;static float popupHitOffset;
 static int popupSizeLoc,popupRadiusLoc,popupBorderLoc,popupCoverLoc,popupCapsLoc,popupRimLoc,popupSkinLoc;
 static const char* popupImageFs=
@@ -612,7 +611,8 @@ static const char* popupImageFs=
 static void InitPopupImages(void){if(popupImageShader.id)return;popupImageShader=LoadShaderFromMemory(NULL,popupImageFs);popupSizeLoc=GetShaderLocation(popupImageShader,"cardSize");popupCoverLoc=GetShaderLocation(popupImageShader,"cover");popupRadiusLoc=GetShaderLocation(popupImageShader,"radius");popupBorderLoc=GetShaderLocation(popupImageShader,"border");popupCapsLoc=GetShaderLocation(popupImageShader,"edgeCaps");popupRimLoc=GetShaderLocation(popupImageShader,"rimColor");popupSkinLoc=GetShaderLocation(popupImageShader,"skinStyle");}
 static void PopupTextureZoom(Texture2D texture, Rectangle source, Rectangle rect, float radius, float border, bool crop, Color tint, float zoom) {
     if(PixelTheme())radius=0;else if(CyberTheme())radius=3;else if(StrawberryTheme())radius=crop?13:10;
-    float rim[]={AppTheme.border.r/255.f,AppTheme.border.g/255.f,AppTheme.border.b/255.f,1};float skin=ActiveThemeDesign();
+    Color edge=themeDesignOverride>=0?switcherRim:AppTheme.border;
+    float rim[]={edge.r/255.f,edge.g/255.f,edge.b/255.f,1};float skin=ActiveThemeDesign();
     SetShaderValue(popupImageShader,popupRimLoc,rim,SHADER_UNIFORM_VEC4);SetShaderValue(popupImageShader,popupSkinLoc,&skin,SHADER_UNIFORM_FLOAT);
     Vector2 size={rect.width,rect.height},cover={1,1};
     if(crop){
@@ -636,7 +636,7 @@ static void PopupTexture(Texture2D texture, Rectangle source, Rectangle rect, fl
     PopupTextureZoom(texture,source,rect,radius,border,crop,tint,1);
 }
 static void PopupCard(int index, Rectangle rect, float focus, Vector2 origin) {
-    rect.x+=origin.x;rect.y+=origin.y;popupHitRects[index]=rect;if(popupView&&popupHitCount<MAX_POSSIBLE_WALLPAPERS*8){Rectangle hit=rect;hit.x+=popupHitOffset;hit.y+=popupHitOffset;popupHits[popupHitCount++]=(PopupHit){index,hit};}
+    rect.x+=origin.x;rect.y+=origin.y;if(popupView&&popupHitCount<MAX_POSSIBLE_WALLPAPERS*8){Rectangle hit=rect;hit.x+=popupHitOffset;hit.y+=popupHitOffset;popupHits[popupHitCount++]=(PopupHit){index,hit};}
     // Keep the full cell as a hit target even in the visual gutter.
     float gap=fminf(4,rect.width*.04f);
     rect=(Rectangle){rect.x+gap,rect.y+gap,rect.width-2*gap,rect.height-2*gap};
@@ -645,10 +645,10 @@ static void PopupCard(int index, Rectangle rect, float focus, Vector2 origin) {
     if(ThumbnailReady(index)){
         Texture2D texture=wallpapers[index].texture;
         Color tint=ColorLerp(ThemeHex(0xd0d0d0),WHITE,focus);
-        PopupTexture(texture,(Rectangle){0,0,texture.width,texture.height},rect,radius,3*focus,true,tint);
+        PopupTexture(texture,(Rectangle){0,0,texture.width,texture.height},rect,radius,1.65f*focus,true,tint);
     }else{
         DrawRectangleRounded(rect,Corners(rect,radius),12,AppTheme.idle);
-        DrawRectangleRoundedLinesEx(rect,Corners(rect,radius),12,1+focus,Fade(AppTheme.border,.2f+.8f*focus));
+        DrawRectangleRoundedLinesEx(rect,Corners(rect,radius),12,1+.65f*focus,Fade(switcherRim,.2f+.8f*focus));
     }
     if(index==lab_current())PlayingMark(rect);
 }
@@ -672,11 +672,31 @@ static void PopupImages(PopupLayout layout, int count, int* indices, int positio
 
         return;
     }
+    if(g_targetMode==MODE_WAVE){
+        // Draw each visible slot once, in spatial order. Never switch z-order
+        // halfway through a step or leave an unscaled copy under the focus.
+        const float tile=layout.tile;
+        const float extra=tile*(Clamp(lab_option("switcher_zoom"),105,150)/100.f-1);
+        const float direction=lab_option("switcher_reverse")?-1:1;
+        const float clock=lab_option("reduce_motion")?0:(float)GetTime()*2*lab_option("wave_speed")/100.f;
+        const float amplitude=Clamp((layout.height-tile-extra)*.5f,0,lab_option("wave_height"));
+        const int center=(int)floorf(phase);
+        const int radius=count==1?0:(int)ceilf(layout.width/(2*tile))+1;
+        for(int slot=center-radius;slot<=center+radius;slot++){
+            float offset=count==1?0:(slot-phase)*direction;
+            PopupWaveCell cell=popup_wave_cell(offset,tile,extra);
+            float x=(layout.width-cell.size)*.5f+cell.center;
+            if(x+cell.size<=0||x>=layout.width)continue;
+            float y=(layout.height-cell.size)*.5f+sinf(offset*.65f+clock)*amplitude;
+            int index=indices[(slot%count+count)%count];
+            PopupCard(index,(Rectangle){x,y,cell.size,cell.size},cell.focus,origin);
+        }
+        return;
+    }
     // A single spatial focus travels above the fixed, clipped strip;
     // repeated key events cannot leave multiple independently growing outlines.
-    bool vertical=g_targetMode==MODE_RIVER_V,wave=g_targetMode==MODE_WAVE;
+    bool vertical=g_targetMode==MODE_RIVER_V;
     float extent=vertical?layout.height:layout.width;
-    float stride=layout.tile*(wave?0.8f:1.f);
     int closest=count>0?((int)floorf(phase+0.5f)%count):0;
     for(int pass=0;pass<(enlarged?3:1);pass++)for(int j=0;j<count;j++) {
         float d=popup_distance(j,phase,count);
@@ -685,9 +705,8 @@ static void PopupImages(PopupLayout layout, int count, int* indices, int positio
             float focus=popup_focus(offset);
             if(enlarged&&(focus<=0||pass!=(j==closest?2:1)))continue;
             float size=layout.tile*(1+(enlarged?(lab_option("switcher_zoom")/100.f-1)*focus:0));
-            float along=extent/2+offset*stride-size/2;
+            float along=extent/2+offset*layout.tile-size/2;
             float cross=(layout.tile-size)/2;
-            if(wave)cross=(layout.height-size)/2+sinf(offset*0.65f+(float)GetTime()*2*lab_option("wave_speed")/100.f)*fminf(lab_option("wave_height"),(layout.height-layout.tile)/2.f);
             if(along+size < -36||along>extent+36)continue;
             Rectangle rect=vertical?(Rectangle){cross,along,size,size}:(Rectangle){along,cross,size,size};
             PopupCard(indices[j],rect,enlarged?focus:0,origin);
@@ -705,8 +724,9 @@ static void DrawSwitcherDemo(Rectangle area,float elapsed){
  if(canvas.texture.width!=frame.width||canvas.texture.height!=frame.height){if(canvas.id)UnloadRenderTexture(canvas);canvas=LoadRenderTexture(frame.width,frame.height);SetTextureFilter(canvas.texture,TEXTURE_FILTER_BILINEAR);}
  int baseline=0;for(int j=0;j<count;j++)if(order[j]==lab_current())baseline=j;
  float duration=lab_option("switcher_motion")/1000.f,cycle=duration+.7f,step=floorf(elapsed/cycle),t=Clamp(fmodf(elapsed,cycle)/duration,0,1),phase=baseline+step+popup_ease(t);int position=(baseline+(int)step+1)%count;
- for(int j=0;j<count;j++)wallpapers[order[j]].hoverAnim=popup_focus(popup_distance(j,phase,count));
- BeginTextureMode(panel);ClearBackground(BLANK);SwitcherBackdrop(layout.width,layout.height,g_targetMode==MODE_WAVE);PopupImages(layout,count,order,position,fmodf(phase,count),false,(Vector2){0});if(g_targetMode==MODE_WAVE)PopupImages(layout,count,order,position,fmodf(phase,count),true,(Vector2){0});EndTextureMode();
+ if(lab_option("reduce_motion"))phase=position;
+ if(g_targetMode==MODE_GRID)for(int j=0;j<count;j++)wallpapers[order[j]].hoverAnim=popup_focus(popup_distance(j,phase,count));
+ BeginTextureMode(panel);ClearBackground(BLANK);SwitcherBackdrop(layout.width,layout.height,g_targetMode==MODE_WAVE);PopupImages(layout,count,order,position,fmodf(phase,count),false,(Vector2){0});EndTextureMode();
  BeginTextureMode(canvas);ClearBackground(BLANK);PopupTexture(panel.texture,(Rectangle){0,0,layout.width,-layout.height},(Rectangle){frame.padding,frame.padding,layout.width,layout.height},16,0,false,WHITE);if(g_targetMode!=MODE_WAVE)PopupImages(layout,count,order,position,fmodf(phase,count),true,(Vector2){frame.padding,frame.padding});EndTextureMode();
  if(uiCanvasActive)rlEnableFramebuffer(uiCanvas.id);PopupFrame reference=popup_frame_scaled(g_targetMode,count,1100,660,140,150);float scale=fminf(area.width/reference.width,area.height/reference.height);Rectangle dest={area.x+(area.width-frame.width*scale)/2,area.y+(area.height-frame.height*scale)/2,frame.width*scale,frame.height*scale};float fadeIn=lab_option("switcher_fade_in")/1000.f,fadeOut=lab_option("switcher_fade_out")/1000.f,loop=fmodf(elapsed,cycle*count+fadeIn+fadeOut+.5f),visibility=loop<fadeIn?loop/fadeIn:loop>cycle*count+fadeIn?1-(loop-cycle*count-fadeIn)/fadeOut:1;
  DrawTexturePro(canvas.texture,(Rectangle){0,0,frame.width,-frame.height},dest,(Vector2){0},0,Fade(WHITE,Clamp(visibility,0,1)));g_targetMode=old;themeDesignOverride=-1;ApplyTheme();
@@ -800,22 +820,29 @@ int carousel_popup_main(void) {
         float dt=fminf(GetFrameTime(),0.1f);
         visibility=lab_option("reduce_motion")?(closing?0:1):popup_visibility_timed(visibility,closing,dt,lab_option(closing?"switcher_fade_out":"switcher_fade_in")/1000.f);
         if(closing&&visibility<=0)break;
-        for(int j=0;j<count;j++){
+        const float duration=lab_option("switcher_motion")/1000.f;
+        bool reduced=lab_option("reduce_motion");
+        // Only Grid needs an independent zoom track per cover. The moving
+        // layouts derive focus from one continuous scroll position.
+        if(g_targetMode==MODE_GRID)for(int j=0;j<count;j++){
             int i=indices[j];
-            popup_motion_timed(&zoomMotion[i],j==position?1:0,dt,lab_option("switcher_motion")/1000.f);
+            if(reduced)zoomMotion[i]=(PopupMotion){j==position,0};
+            else popup_motion_timed(&zoomMotion[i],j==position?1:0,dt,duration);
             wallpapers[i].hoverAnim=Clamp(zoomMotion[i].value,0,1);
         }
-        popup_motion_timed(&scrollMotion,targetPhase,dt,lab_option("switcher_motion")/1000.f);
-        if(lab_option("reduce_motion")){scrollMotion=(PopupMotion){targetPhase,0};for(int j=0;j<count;j++)wallpapers[indices[j]].hoverAnim=j==position?1:0;}
+        if(reduced)scrollMotion=(PopupMotion){targetPhase,0};
+        else popup_motion_timed(&scrollMotion,targetPhase,dt,duration);
         float phase=count>0?fmodf(scrollMotion.value+count,count):0;
         UploadImages();
-        const char* popupTrace=getenv("WALLPAPER_LAB_POPUP_STATE");if(popupTrace){FILE* f=fopen(popupTrace,"w");if(f){fprintf(f,"{\"design\":%d,\"theme\":%d,\"font\":\"%s\",\"general_font_override\":%s,\"selected\":%d,\"position\":%d,\"baseline\":%d,\"steps\":%d,\"padding\":%d,\"width\":%d,\"height\":%d,\"tile\":%d,\"focus\":%.3f,\"hits\":[",ActiveThemeDesign(),themeId,lab_font_family(),lab_option("general_font_enabled")?"true":"false",position>=0?indices[position]:-1,position,baseline,steps,frame.padding,layout.width,layout.height,layout.tile,position>=0?wallpapers[indices[position]].hoverAnim:0);for(int hit=0;hit<popupHitCount;hit++){PopupHit h=popupHits[hit];fprintf(f,"%s[%d,%.1f,%.1f,%.1f,%.1f]",hit?",":"",h.index,h.rect.x,h.rect.y,h.rect.width,h.rect.height);}fprintf(f,"]}\n");fclose(f);}}
-
-        memset(popupHitRects,0,sizeof(popupHitRects));popupHitCount=0;popupHitOffset=frame.padding;
+        popupHitCount=0;popupHitOffset=frame.padding;
         BeginTextureMode(panel);ClearBackground(BLANK);
         SwitcherBackdrop(layout.width,layout.height,g_targetMode==MODE_WAVE);
         if(count)PopupImages(layout,count,indices,position,phase,false,(Vector2){0,0});
-        if(count&&g_targetMode==MODE_WAVE)PopupImages(layout,count,indices,position,phase,true,(Vector2){0,0});
+        if(g_targetMode==MODE_WAVE){
+            // Partially visible cells must not accept clicks in the window padding.
+            Rectangle panelBounds={frame.padding,frame.padding,layout.width,layout.height};
+            for(int i=0;i<popupHitCount;i++)popupHits[i].rect=GetCollisionRec(popupHits[i].rect,panelBounds);
+        }
         if(!count) {
             DrawRectangleRounded((Rectangle){0,0,layout.width,layout.height},0.15f,8,AppTheme.bg);
             UiText(lab_tr("Carousel vuoto"),16,16,20,AppTheme.text);
@@ -829,6 +856,11 @@ int carousel_popup_main(void) {
         BeginDrawing();ClearBackground(BLANK);
         DrawTexturePro(canvas.texture,(Rectangle){0,0,frame.width,-frame.height},(Rectangle){0,0,frame.width,frame.height},(Vector2){0,0},0,Fade(WHITE,popup_ease(visibility)));
         EndDrawing();
+        // Report the same frame's selection and clipped hit targets.
+        float focus=position<0?0:g_targetMode==MODE_GRID?wallpapers[indices[position]].hoverAnim:
+                    popup_focus(popup_distance(position,phase,count));
+        const char* popupTrace=getenv("WALLPAPER_LAB_POPUP_STATE");if(popupTrace){FILE* f=fopen(popupTrace,"w");if(f){fprintf(f,"{\"design\":%d,\"theme\":%d,\"font\":\"%s\",\"general_font_override\":%s,\"selected\":%d,\"position\":%d,\"baseline\":%d,\"steps\":%d,\"padding\":%d,\"width\":%d,\"height\":%d,\"tile\":%d,\"focus\":%.3f,\"hits\":[",ActiveThemeDesign(),themeId,lab_font_family(),lab_option("general_font_enabled")?"true":"false",position>=0?indices[position]:-1,position,baseline,steps,frame.padding,layout.width,layout.height,layout.tile,focus);for(int hit=0;hit<popupHitCount;hit++){PopupHit h=popupHits[hit];fprintf(f,"%s[%d,%.1f,%.1f,%.1f,%.1f]",hit?",":"",h.index,h.rect.x,h.rect.y,h.rect.width,h.rect.height);}fprintf(f,"]}\n");fclose(f);}}
+
         if(captureDir&&!closing){
             if(captureStep!=steps){captureStep=steps;captureStage=0;captureStart=GetTime();}
             const double captureTimes[]={0.04,0.15,0.48};

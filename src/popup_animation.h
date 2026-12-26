@@ -32,6 +32,17 @@ static inline float popup_focus(float distance) {
     float t=fmaxf(0,1-fabsf(distance));return t*t*(3-2*t);
 }
 
+// Adjacent focus weights sum to one. Each cell takes its share of the
+// extra width and shifts the rest of the strip outwards by half that width.
+// The center and both edges are continuous through a focus change or wrap.
+typedef struct PopupWaveCell { float center, size, focus; } PopupWaveCell;
+static inline PopupWaveCell popup_wave_cell(float offset,float tile,float extra) {
+    float focus=popup_focus(offset);
+    float shift=copysignf(.5f*extra*(1-focus),offset);
+    PopupWaveCell cell={offset*tile+shift,tile+extra*focus,focus};
+    return cell;
+}
+
 // Slot zero is a temporary current wallpaper, selectable once at opening.
 // Keyboard rotation then visits favorites only; mouse selection rebases it.
 static inline int popup_rotation_selection(int count,int base,int steps,int stepBase,int transient){

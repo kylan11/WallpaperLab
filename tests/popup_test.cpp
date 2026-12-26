@@ -71,6 +71,21 @@ int main(){
             check(frame.width<=limit&&frame.height<=limit,"overflow surface escaped monitor bounds");
             if(count>0)check(frame.padding>=frame.content.tile*0.19f+2.6f,"enlarged card border would be clipped at the panel edge");
         }
+        for(int scale:{70,100,140})for(int zoom:{105,132,150}){
+            auto frame=popup_frame_scaled(3,3,1200,900,scale,zoom);
+            auto panel=frame.content;
+            check(panel.width>=ceilf(panel.tile*(2+zoom/100.f)),"Wave cannot fit two neighbors and the selected cover");
+            check(frame.width<=1200&&frame.height<=900,"scaled Wave escaped output");
+            float extra=panel.tile*(zoom/100.f-1);
+            for(int step=-3000;step<3000;step++){
+                float d=step*.001f;
+                auto a=popup_wave_cell(d,panel.tile,extra);
+                auto b=popup_wave_cell(d+1,panel.tile,extra);
+                check(fabsf(b.center-a.center-(a.size+b.size)*.5f)<.001f,"Wave slot overlap or gap");
+                auto next=popup_wave_cell(d+.001f,panel.tile,extra);
+                check(next.center>=a.center&&next.center-a.center<.002f*panel.tile,"Wave position jumped");
+            }
+        }
         auto state=mergePopupEvent(json::object(),"test",1,1,false);
         state=mergePopupEvent(state,"test",1,8,false);state=mergePopupEvent(state,"test",1,2,false);
         check(state["steps"]==8,"out-of-order step regressed selection");

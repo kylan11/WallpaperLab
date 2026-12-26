@@ -55,6 +55,8 @@ jobs:
           test "$(build/wallpaper-lab --build-commit)" = "$(git rev-parse HEAD)"
       - name: Exercise library input in a private display
         run: python3 -B tests/library_input.py --app build/wallpaper-lab --output local/input
+      - name: Check Wave scrolling in a private display
+        run: python3 -B tests/wave_motion.py --app build/wallpaper-lab --output local/wave
       - name: Verify the staged runtime and source export
         if: github.event_name == 'workflow_dispatch'
         run: |

@@ -4,8 +4,14 @@ import argparse,json,os,pathlib,re,subprocess,time
 from PIL import Image
 p=argparse.ArgumentParser();p.add_argument('--app',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
 root=pathlib.Path(__file__).resolve().parents[1];config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True);library=out/'library';library.mkdir(exist_ok=True)
-env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'WALLPAPER_LAB_LIBRARY':str(library),'WALLPAPER_LAB_UI_READ_ONLY':'1','WALLPAPER_LAB_POPUP_HIDDEN':'1','LD_LIBRARY_PATH':':'.join([str(root/'local/sysroot/usr/lib'),str(root/'build-engine/output'),os.environ.get('LD_LIBRARY_PATH','')])}
+env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'WALLPAPER_LAB_LIBRARY':str(library),'WALLPAPER_LAB_UI_READ_ONLY':'1','WALLPAPER_LAB_POPUP_HIDDEN':'1','LD_LIBRARY_PATH':':'.join(filter(None,[os.environ.get('LD_LIBRARY_PATH'),str(root/'local/sysroot/usr/lib'),str(root/'build-engine/output')]))}
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,text=True)
+def luminance(rgb):
+ channels=[v/255 for v in rgb]
+ return sum(weight*(v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4) for weight,v in zip((.2126,.7152,.0722),channels))
+def contrast(a,b):
+ x,y=luminance(a),luminance(b)
+ return (max(x,y)+.05)/(min(x,y)+.05)
 def read(file):
  for _ in range(25):
   try:return json.loads(file.read_text())
@@ -38,7 +44,16 @@ for n,palette in enumerate(ids):
     assert time.monotonic()<deadline,('capture timeout',palette,layout)
     time.sleep(.05)
    state=read(trace);assert(state['design'],state['theme'])==(0,palette),state
-   im=Image.open(capture/'step-1-2.png').convert('RGBA');rgb=tuple(bytes.fromhex(entries[palette][-1]));matching=sum(px[3]>200 and sum(abs(px[i]-rgb[i])for i in range(3))<35 for px in im.get_flattened_data());assert matching>15,(palette,layout,matching)
+   im=Image.open(frame).convert('RGBA')
+   accent=bytes.fromhex(entries[saved['ui_theme']][-1])
+   tray=bytes.fromhex(entries[palette][1])
+   x,y,w,h=max((hit[1:] for hit in state['hits'] if hit[0]==state['selected']),key=lambda r:r[2])
+   # Skip the four-pixel gutter and sample the opaque part of the selected rim.
+   rim=im.getpixel((round(x)+5,round(y+h/2)))[:3]
+   assert contrast(rim,tray)>=3,(palette,layout,rim,contrast(rim,tray))
+   if contrast(accent,tray)>=3:
+    assert max(abs(a-b) for a,b in zip(accent,rim))<=2,(palette,layout,rim,accent)
+   assert im.getpixel((round(x)+7,round(y+h/2)))[:3]==(55,95,145),'rim obscures artwork'
    assert max(px[3]for px in im.crop((0,0,im.width,10)).get_flattened_data())==0,('decorations survived',palette,layout)
    results['native_popup_captures']+=1
   finally:
@@ -46,4 +61,4 @@ for n,palette in enumerate(ids):
     assert os.readlink(proc/'exe')==str(app)and(proc/'stat').read_text().rsplit(')',1)[1].split()[19]==start
     child.terminate();child.wait(8)
 assert not(out/'state/wallpaper-lab/running.json').exists();assert before==subprocess.check_output([installed,'--status'],text=True)
-results.update({'independent_colors':True,'plain_default_style':True,'transparent_margins':True,'personal_renderer_preserved':True});(out/'results.json').write_text(json.dumps(results,indent=2));print(json.dumps(results,indent=2))
+results.update({'theme_selection_rim':True,'independent_tray_colors':True,'plain_default_style':True,'transparent_margins':True,'personal_renderer_preserved':True});(out/'results.json').write_text(json.dumps(results,indent=2));print(json.dumps(results,indent=2))

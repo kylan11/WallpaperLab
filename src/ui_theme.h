@@ -4,6 +4,7 @@
 static Shader backdropShader;
 static int backdropResolution,backdropTime,backdropStyle,backdropBase,backdropAccent,backdropAlpha;
 static float themeRoundness=1,uiSurfaceAlpha=1,themeTransparencyPreview=-1;
+static Color switcherRim;
 static int themeId=0,themeDesignOverride=-1;
 static int ActiveThemeDesign(void){return themeDesignOverride>=0?themeDesignOverride:lab_option("ui_design");}
 static int ActiveBackgroundPreset(void){return themeDesignOverride>=0?0:lab_option("app_background_preset");}
@@ -18,6 +19,17 @@ static void ApplyTheme(void){
  const LabTheme* t=&resolved;
  uiSurfaceAlpha=lab_option("simple_ui")?1:1-Clamp(themeTransparencyPreview>=0?themeTransparencyPreview:lab_option("window_transparency"),0,30)/100.f;
  AppTheme.bg=ThemeHex(t->bg);surface=ThemeHex(t->surface);AppTheme.text=ThemeHex(t->text);muted=ThemeHex(t->muted);AppTheme.border=ThemeHex(t->accent);themeRoundness=StrawberryTheme()?1.7f:t->radius;
+ // The switcher keeps its own tray palette. Use the main UI accent for
+ // selection, both in the settings preview and in the shortcut popup.
+ if(themeDesignOverride>=0){
+  int ui=lab_option("ui_theme");
+  static int lastUI=-1,lastTray=-1;
+  if(ui!=lastUI||themeId!=lastTray){
+   unsigned accent=ui>=0&&ui<LAB_THEME_COUNT?labThemes[ui].accent:t->accent;
+   switcherRim=ThemeHex(LabSwitcherRim(accent,*t));
+   lastUI=ui;lastTray=themeId;
+  }
+ }
  if(!StrawberryTheme()&&t->effect==7&&!lab_option("reduce_motion"))AppTheme.border=ColorFromHSV(IsWindowReady()?fmodf(GetTime()*10,360):215,.55f,1);
  control=ThemeHex(LabControlFace(*t));controlHover=ThemeHex(LabControlHover(*t));lineColor=ColorLerp(surface,AppTheme.text,t->light?.12f:.095f);
  AppTheme.bg.a=surface.a=control.a=controlHover.a=roundf(uiSurfaceAlpha*255);AppTheme.idle=control;AppTheme.hover=controlHover;

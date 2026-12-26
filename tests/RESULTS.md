@@ -8,9 +8,38 @@ outside Git under `local/` or isolated XDG directories.
 
 ## Current beta baseline
 
-The current source version is **0.33.0-beta.1**. Earlier 1.x–2.x labels below identify
+The current source version is **0.34.0-beta.1**. Earlier 1.x–2.x labels below identify
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
+
+## Wave and switcher selection — 0.34.0-beta.1, 2026-12-26
+
+Five synthetic covers in a private Xvfb session reproduced 57.7 px of overlap
+between neighboring hit targets on 0.33.0-beta.1. The combined visual gutter
+was 8 px. At 100% size, 132% zoom, 350 ms motion, 24 px amplitude and 100%
+wave speed, 0.34 drew each slot once and made room for the enlarged cell.
+
+- The Release and Clang ASan/UBSan builds each passed 32/32 CTest cases.
+  Leak detection was disabled. Prebuilt engine dependencies were outside
+  sanitizer coverage. The geometry test checks 54,000 successive cell pairs
+  over three sizes and three zoom levels.
+- The [Wave regression](wave_motion.py) sampled 810 Release frames and 366
+  instrumented frames. Forward, reverse, reduced motion and rapid wrap passed.
+  The maximum reported overlap was 0.1 px at one-decimal trace precision.
+  The test also checks zoom, center pixels, hit clipping and idle motion.
+  These are software-rendered geometry checks, not physical frame timings.
+- All 38 UI accents crossed with the 20 switcher surfaces met the 3:1
+  palette contrast target. The [pixel test](switcher_colors_integration.py)
+  checked 32 native popup canvases spanning all tray palettes and all four
+  layouts, including transparent margins and the thinner selection rim.
+  This does not guarantee contrast against arbitrary wallpaper pixels.
+
+Run the Wave check with Xvfb, xauth, Pillow and the direct executable. Use
+a dedicated output directory. The test runs its own private X server.
+
+```sh
+python3 -B tests/wave_motion.py --app build/wallpaper-lab --output local/wave
+```
 
 ## UI feedback and reversible edits — 0.33.0-beta.1, 2026-12-26
 

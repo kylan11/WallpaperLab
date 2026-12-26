@@ -1,7 +1,8 @@
 # Wallpaper Lab roadmap
 
 This record combines the application review in 0.32.0-beta.1 with the interface
-work in 0.33.0-beta.1. **Implemented** describes code in the beta branch.
+work in 0.33.0-beta.1 and switcher corrections in 0.34.0-beta.1.
+**Implemented** describes code in the beta branch.
 **Partial** identifies the missing test or product capability. **Open** items
 need further work before a stable release. Each row points to a way to verify
 the result. The [test report](../tests/RESULTS.md) separates historical and
@@ -41,6 +42,14 @@ Actual frame timing depends on hardware and compositor scheduling.
 | 8. Interruption and reduced motion | Transitions retarget from their current value. The fixed-size cache drops stale controls. Reduced motion skips interpolated moves and zoom. | Run the [motion test](../tests/ui_motion_test.c) and toggle Reduce motion while the selector is running. |
 | 9. Language | Labels distinguish current, pending, completed and recoverable actions. Empty searches suggest a next step. | Check [catalog coverage](../tests/i18n_coverage.py), glyph fallback, long labels and the trash warning. |
 | 10. Undo | The button or Ctrl+Z reverses the latest eligible favorite, order or view edit. Concurrent changes are checked under the controller lock. | Restore the previous order, preserve unrelated preferences and refuse to overwrite a newer edit. Use system trash to recover deleted files. |
+
+### Switcher follow-up — 0.34.0-beta.1
+
+| Area | Implementation and acceptance |
+| --- | --- |
+| Wave | One pass over visible slots. Verify spacing, zoom, rapid steps, wrap, reverse, stationary reduced motion and clipped input with [Wave motion](../tests/wave_motion.py). |
+| Selection | Thin UI accent on the independently chosen tray. Check all 760 palette pairs in the preferences test and sample [rendered pixels](../tests/switcher_colors_integration.py). |
+| Physical confirmation | Super+Tab was confirmed on Hyprland with 0.33. Repeat Wave transitions on the intended displays at their native refresh rates. |
 
 ## Before stable 1.0
 
