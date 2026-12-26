@@ -35,7 +35,7 @@ python3 scripts/apply-patch-series.py vendor/engine \
     patches/engine-login-hotplug.patch \
     patches/engine-readiness-media.patch \
     patches/engine-web-isolation.patch
-python3 scripts/apply-patch-series.py vendor/raylib patches/raylib-app-id.patch patches/raylib-idle-wait.patch patches/raylib-input-edges.patch
+python3 scripts/apply-patch-series.py vendor/raylib patches/raylib-app-id.patch patches/raylib-idle-wait.patch patches/raylib-input-edges.patch patches/raylib-window-init.patch
 prefix_args=()
 if [[ -d local/sysroot/usr ]]; then prefix_args+=("-DCMAKE_PREFIX_PATH=$PWD/local/sysroot/usr"); fi
 cmake -S vendor/engine -B build-engine -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF "-DCMAKE_C_FLAGS=-ffile-prefix-map=\"$PWD\"=." "-DCMAKE_CXX_FLAGS=-ffile-prefix-map=\"$PWD\"=." "${prefix_args[@]}"

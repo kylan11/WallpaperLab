@@ -53,6 +53,8 @@ jobs:
           ./scripts/build.sh
           build/wallpaper-lab --version
           test "$(build/wallpaper-lab --build-commit)" = "$(git rev-parse HEAD)"
+      - name: Reject a window without a graphics context
+        run: xvfb-run -a -s "-screen 0 1280x800x24 -extension GLX" python3 -B tests/display_unavailable.py build/wallpaper-lab --no-glx
       - name: Exercise library input in a private display
         run: python3 -B tests/library_input.py --app build/wallpaper-lab --output local/input
       - name: Check Wave scrolling in a private display

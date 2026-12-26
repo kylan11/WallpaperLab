@@ -216,6 +216,7 @@ int lab_popup_poll(int *steps,int *released);
 int lab_popup_selection(int count,int current,int steps);
 int lab_popup_max_width(void);
 int lab_popup_max_height(void);
+enum { LAB_POPUP_WINDOW_ERROR = -2 };
 int carousel_popup_main(void);
 int selector_main(int argc, char **argv);
 #ifdef __cplusplus

@@ -8,9 +8,34 @@ outside Git under `local/` or isolated XDG directories.
 
 ## Current beta baseline
 
-The current source version is **0.34.0-beta.1**. Earlier 1.x–2.x labels below identify
+The current source version is **0.34.0-beta.2**. Earlier 1.x–2.x labels below identify
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
+
+## Window startup and shortcut regression — 0.34.0-beta.2, 2026-12-26
+
+With no display, a debugger traced a crash to GL initialization after
+platform startup failed. With Xvfb running without GLX, GLFW asserted on a
+null window. The [display test](display_unavailable.py) now checks exit code
+1 and a diagnostic for the library, preview and shortcut. The popup event
+finishes, favorites remain intact and no renderer state is created.
+
+- Release and Clang ASan/UBSan each passed 33/33 CTest cases and the separate
+  Xvfb check with GLX disabled. Leak detection was off. Prebuilt engine
+  dependencies were outside sanitizer coverage.
+- On a slow instrumented run, the timed demo advanced before a settled frame
+  was sampled. The Wave check now sends shortcut events directly and waits
+  for the capture to finish. Forward, reverse, reduced motion and rapid wrap
+  passed across 367 Release and 169 instrumented samples. Maximum reported
+  hit overlap was 0.1 px at one-decimal precision.
+- All 32 native popup color captures passed. These checks cover geometry
+  and pixels in software rendering. Physical refresh timing remains open.
+
+The preceding 0.34.0-beta.1 package also passed isolated offline installation
+(7 checks), active upgrade and rollback (9 checks including the offline
+cases), virtual output reconnect, ten dual-output handoffs and Caelestia
+palette generation. Simulated greeter release at 0, 150 and 650 ms did not
+exercise authentication or a physical VT/DRM handoff.
 
 ## Wave and switcher selection — 0.34.0-beta.1, 2026-12-26
 

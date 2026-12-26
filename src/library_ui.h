@@ -924,8 +924,10 @@ static void CommitLibraryScan(pthread_t* loaders){
 }
 int selector_main(int argc,char**argv){
     LoadDefaultConfig();ParseConfigFile();g_base_thumb_size=420;g_max_threads=4;g_max_fps=90;
-    SetTraceLogLevel(LOG_WARNING);LoadWallpapers(NULL);
-    SetConfigFlags(FLAG_WINDOW_RESIZABLE|((lab_option("window_transparency")||lab_option("simple_ui"))?0:FLAG_MSAA_4X_HINT)|FLAG_WINDOW_TRANSPARENT|(getenv("WALLPAPER_LAB_UI_HIDDEN")?FLAG_WINDOW_HIDDEN:0));InitWindow(1440,900,"Wallpaper Lab");
+    SetTraceLogLevel(LOG_WARNING);
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE|((lab_option("window_transparency")||lab_option("simple_ui"))?0:FLAG_MSAA_4X_HINT)|FLAG_WINDOW_TRANSPARENT|(getenv("WALLPAPER_LAB_UI_HIDDEN")?FLAG_WINDOW_HIDDEN:0));
+    if(!OpenSelectorWindow(1440,900,"Wallpaper Lab"))return 1;
+    LoadWallpapers(NULL);
     // Window managers do not always constrain the initial client to the display.
     // Leave room for decorations and preserve smaller compositor-assigned sizes.
     if(!getenv("WALLPAPER_LAB_UI_HIDDEN")&&GetMonitorCount()>0){

@@ -98,8 +98,8 @@ def check(app, root):
                         switcher_reverse=int(name == 'reverse'), reduce_motion=name == 'reduced',
                         wave_speed=100, wave_height=24)
         (config / 'settings.json').write_text(json.dumps(settings))
-        event = [app, '--carousel-event', 'wave', '1']
-        cmd = event + ['5', 'step'] if name == 'rapid' else [app, '--switcher-preview']
+        event = [app, '--carousel-event', 'wave-' + name, '1']
+        cmd = event + ['5' if name == 'rapid' else '1', 'step']
         with child(cmd, env, capture / 'popup.log') as proc:
             if name == 'rapid':
                 # Start on the last card, cross the seam, then retarget while still moving.
@@ -109,7 +109,15 @@ def check(app, root):
                     frames.extend(sample(proc, trace, lambda f: f['steps'] == step))
                 frames.extend(sample(proc, trace, lambda f: f['focus'] > .99 and abs(distance(f)) < 1))
             else:
-                frames = sample(proc, trace, lambda f: f['steps'] == 3)
+                # Drive the actual shortcut host. Slow software rendering should
+                # not let the preview timer advance before a capture settles.
+                def captured(step):
+                    path = capture / f'step-{step}-2.png'
+                    return path.exists() and path.read_bytes().endswith(b'IEND\xaeB`\x82')
+                frames = sample(proc, trace, lambda f: captured(1))
+                subprocess.run(event + ['2', 'step'], env=env, check=True, timeout=5)
+                frames.extend(sample(proc, trace, lambda f: f['steps'] == 2 and
+                                     abs(distance(f)) < 1 and captured(2)))
         (capture / 'frames.json').write_text(json.dumps(frames))
         verify(frames, name)
         if name == 'rapid':

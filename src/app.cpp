@@ -1207,7 +1207,8 @@ int main(int argc,char**argv) {
             std::cout<<"Wallpaper Lab " WALLPAPER_LAB_VERSION "\nUsage: wallpaper-lab [--version | --build-commit | --list | --status | --awww-post-hook on|off|status | --autostart on|off|status | --login ACTION [VALUE] | --login-editor | --integrations | --restore | --stop | --caelestia-source CONNECTOR | --plan ID | --render-resolution SIZE [ID] | --apply ID | --preview ID | --next | --previous | --carousel | --import FILE... | --library-path local|steam DIRECTORY | --favorite ID | --shortcut SUPER+Tab | --shortcut-off | --display-layout | --display-layout-save physical|pixels top|center|bottom|detected]\nLibrary: Classic applies on click. Gallery, Cinema and Studio select first. Use Apply or Enter to confirm. Right-click for details.\n";return 0;
         }
         if(argc>1&&std::string(argv[1])=="--switcher-preview"){
-            init(true);switcherDemo=true;demoStarted=std::chrono::steady_clock::now();carousel_popup_main();return 0;
+            init(true);switcherDemo=true;demoStarted=std::chrono::steady_clock::now();
+            return carousel_popup_main()==LAB_POPUP_WINDOW_ERROR?1:0;
         }
         if(argc>1&&(std::string(argv[1])=="--carousel-event"||std::string(argv[1])=="--carousel-resume")) {
             PopupHost host;
@@ -1229,6 +1230,7 @@ int main(int argc,char**argv) {
                 int err=posix_spawn(&child,exe.c_str(),nullptr,nullptr,av,environ);
                 if(err)throw std::runtime_error("Impossibile riaprire il popup");
             }
+            if(choice==LAB_POPUP_WINDOW_ERROR)return 1;
             // The window is already gone. Load only the confirmed scene.
             if(choice>=0&&choice<lab_count()&&items[choice].path!=activePath) {
                 auto error=launch(items[choice],settings,false);

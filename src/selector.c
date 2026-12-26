@@ -583,6 +583,13 @@ static void PopupImages(PopupLayout layout,int count,int* indices,int position,f
 static Shader popupImageShader;
 static void PopupTextureZoom(Texture2D, Rectangle, Rectangle, float, float, bool, Color, float);
 static void PopupTexture(Texture2D, Rectangle, Rectangle, float, float, bool, Color);
+static bool OpenSelectorWindow(int width,int height,const char* title){
+    InitWindow(width,height,title);
+    if(IsWindowReady())return true;
+    fprintf(stderr,"Wallpaper Lab: Cannot open a graphical window. Check the display and graphics driver.\n");
+    return false;
+}
+
 #include "library_ui.h"
 
 // A shared rounded texture mask keeps borders crisp at any animated size.
@@ -732,6 +739,15 @@ static void DrawSwitcherDemo(Rectangle area,float elapsed){
  DrawTexturePro(canvas.texture,(Rectangle){0,0,frame.width,-frame.height},dest,(Vector2){0},0,Fade(WHITE,Clamp(visibility,0,1)));g_targetMode=old;themeDesignOverride=-1;ApplyTheme();
 }
 
+static void StopPopupLoaders(pthread_t* loaders){
+    StopLoaders(loaders,3);
+    for(int i=0;i<wallpaper_count;i++){
+        if(atomic_load(&wallpapers[i].loaded))UnloadTexture(wallpapers[i].texture);
+        if(atomic_load(&imagePending[i]))UnloadImage(pendingImages[i]);
+        free(wallpapers[i].path);free(wallpapers[i].filename);
+    }
+}
+
 // Transient carousel: lightweight previews while held, one commit on release.
 int carousel_popup_main(void) {
     popupView=true;
@@ -767,7 +783,11 @@ int carousel_popup_main(void) {
     // Capture-only hidden surfaces allow graphical checks without desktop input.
     unsigned int captureFlags=captureDir&&getenv("WALLPAPER_LAB_POPUP_HIDDEN")?FLAG_WINDOW_HIDDEN:0;
     SetConfigFlags(FLAG_WINDOW_UNDECORATED|FLAG_WINDOW_TRANSPARENT|(lab_option("simple_ui")?0:FLAG_MSAA_4X_HINT)|captureFlags);
-    InitWindow(frame.width,frame.height,"Wallpaper Lab Carousel");SetAppIcon();InitBackdrop();SetExitKey(KEY_NULL);SetTargetFPS(lab_option("simple_ui")?45:120);
+    if(!OpenSelectorWindow(frame.width,frame.height,"Wallpaper Lab Carousel")){
+        StopPopupLoaders(loaders);
+        return LAB_POPUP_WINDOW_ERROR;
+    }
+    SetAppIcon();InitBackdrop();SetExitKey(KEY_NULL);SetTargetFPS(lab_option("simple_ui")?45:120);
     InitPopupImages();
     RenderTexture2D panel=LoadRenderTexture(layout.width,layout.height);
     RenderTexture2D canvas=LoadRenderTexture(frame.width,frame.height);
@@ -873,12 +893,7 @@ int carousel_popup_main(void) {
     }
     SetWindowState(FLAG_WINDOW_HIDDEN);
     if(confirm&&position>=0)choice=indices[position];
-    StopLoaders(loaders,3);
-    for(int i=0;i<wallpaper_count;i++){
-        if(atomic_load(&wallpapers[i].loaded))UnloadTexture(wallpapers[i].texture);
-        if(atomic_load(&imagePending[i]))UnloadImage(pendingImages[i]);
-        free(wallpapers[i].path);free(wallpapers[i].filename);
-    }
+    StopPopupLoaders(loaders);
     if(IsRenderTextureValid(canvas))UnloadRenderTexture(canvas);
     if(IsRenderTextureValid(panel))UnloadRenderTexture(panel);
     if(backdropShader.id)UnloadShader(backdropShader);UnloadShader(popupImageShader);

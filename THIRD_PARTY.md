@@ -70,6 +70,7 @@ not included in the source repository or application runtime.
 | `raylib-app-id.patch` | Application desktop identity |
 | `raylib-idle-wait.patch` | Bounded GLFW event waiting |
 | `raylib-input-edges.patch` | Preserve short key presses and clicks between frames |
+| `raylib-window-init.patch` | Skip GPU initialization when the window platform fails |
 
 Patches live in `patches/`; application-side compositor rules are in
 `src/desktop_surface.hpp`. Pins and SHA-256 hashes are in `build-manifest.json`.
