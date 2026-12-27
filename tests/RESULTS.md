@@ -8,9 +8,27 @@ outside Git under `local/` or isolated XDG directories.
 
 ## Current beta baseline
 
-The current source version is **0.34.0-beta.3**. Earlier 1.x–2.x labels below identify
+The current source version is **0.34.0-beta.4**. Earlier 1.x–2.x labels below identify
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
+
+## Compact Wave — 0.34.0-beta.4, 2026-12-27
+
+On beta.3, the [Wave fixture](wave_motion.py) detected a dark strip beside a
+single cover. The layout test rejected the expanded strip. With 160 px tiles
+and 132% zoom, the center-to-neighbor distance at rest was 185.6 px.
+The new layout restores 128 px, draws the front cover last and leaves the
+space around the stack transparent.
+
+- Release and Clang ASan/UBSan each passed 33 CTest cases and the isolated
+  Wave tests. Leak detection was off. Prebuilt libraries were uninstrumented.
+- The private Xvfb checks covered single-cover transparency, forward and
+  reverse motion, rapid wrapping, reduced motion and focus at the overlap.
+  Seven preview clicks covered both overlaps, exposed neighbors, reverse
+  order and one or two favorites. No desktop wallpaper was applied.
+- The native color check passed 32 popup captures across 20 palettes.
+  Software captures test geometry and pixels. Physical presentation timing
+  on a mixed-refresh desktop still needs visual confirmation.
 
 ## Desktop beta — 0.34.0-beta.3, 2026-12-27
 

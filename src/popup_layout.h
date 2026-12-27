@@ -4,6 +4,10 @@
 // Logical pixels. Large lists page in grid mode instead of growing off-screen.
 typedef struct PopupLayout { int width, height, tile, columns, rows; } PopupLayout;
 typedef struct PopupFrame { PopupLayout content; int padding, width, height; } PopupFrame;
+static inline float popup_wave_stride(float tile) { return .8f*tile; }
+static inline int popup_wave_width(int count,int tile,int peak) {
+    return (int)ceilf(fmaxf(peak,tile+(count-1)*popup_wave_stride(tile)));
+}
 static inline PopupLayout popup_layout(int mode, int count, int maxWidth, int maxHeight) {
     PopupLayout p = {0};
     if(maxWidth < 1) maxWidth = 1;
@@ -36,7 +40,7 @@ static inline PopupLayout popup_layout(int mode, int count, int maxWidth, int ma
             if(mode == 3) {
                 int peak=(int)ceilf(p.tile*1.28f);
                 p.height=peak+48;
-                p.width=(int)fminf(maxWidth,length+peak-p.tile);
+                p.width=(int)fminf(maxWidth,popup_wave_width(count,p.tile,peak));
             }
             if(p.height > maxHeight) p.height = maxHeight;
         }
@@ -61,10 +65,9 @@ static inline PopupFrame popup_frame_scaled(int mode,int count,int maxWidth,int 
  float scale=fmaxf(.7f,fminf(1.4f,percent/100.f));int pad=(int)ceilf(160*scale*fmaxf(.05f,zoom/100.f-1)/2+12);int limit=(maxWidth<maxHeight?maxWidth:maxHeight)/4;if(pad>limit)pad=limit;
  PopupFrame f={0};f.padding=count>0?pad:0;f.content=popup_layout(mode,count,fmaxf(1,(maxWidth-2*f.padding)/scale),fmaxf(1,(maxHeight-2*f.padding)/scale));f.content.tile=roundf(f.content.tile*scale);f.content.width=roundf(f.content.width*scale);f.content.height=roundf(f.content.height*scale);
  if(mode==3&&count>0){
-  // The selected cell grows within the panel. Reserve the full zoom and
-  // both extremes of the 40 px wave, even with a single favorite.
+  // Reserve the peak zoom and both extremes of the 40 px wave.
   int peak=(int)ceilf(f.content.tile*zoom/100.f);
-  f.content.width=(int)fminf(maxWidth-2*pad,(count-1)*f.content.tile+peak);
+  f.content.width=(int)fminf(maxWidth-2*pad,popup_wave_width(count,f.content.tile,peak));
   f.content.height=(int)fminf(maxHeight-2*pad,peak+80);
  }
  f.width=f.content.width+2*f.padding;f.height=f.content.height+2*f.padding;return f;

@@ -643,12 +643,17 @@ static void PopupTexture(Texture2D texture, Rectangle source, Rectangle rect, fl
     PopupTextureZoom(texture,source,rect,radius,border,crop,tint,1);
 }
 static void PopupCard(int index, Rectangle rect, float focus, Vector2 origin) {
-    rect.x+=origin.x;rect.y+=origin.y;if(popupView&&popupHitCount<MAX_POSSIBLE_WALLPAPERS*8){Rectangle hit=rect;hit.x+=popupHitOffset;hit.y+=popupHitOffset;popupHits[popupHitCount++]=(PopupHit){index,hit};}
-    // Keep the full cell as a hit target even in the visual gutter.
-    float gap=fminf(4,rect.width*.04f);
+    rect.x+=origin.x;rect.y+=origin.y;
+    Rectangle hit=rect;
+    float gap=fminf(POPUP_CARD_INSET,rect.width*.04f);
     rect=(Rectangle){rect.x+gap,rect.y+gap,rect.width-2*gap,rect.height-2*gap};
+    if(popupView&&popupHitCount<MAX_POSSIBLE_WALLPAPERS*8){
+        // Wave has no tray. Its transparent gutters belong to the card below.
+        if(g_targetMode==MODE_WAVE)hit=rect;
+        hit.x+=popupHitOffset;hit.y+=popupHitOffset;
+        popupHits[popupHitCount++]=(PopupHit){index,hit};
+    }
     float radius=fminf(14,rect.width*.11f);
-    if(focus>.01f)SurfaceShadow(rect,radius);
     if(ThumbnailReady(index)){
         Texture2D texture=wallpapers[index].texture;
         Color tint=ColorLerp(ThemeHex(0xd0d0d0),WHITE,focus);
@@ -680,23 +685,36 @@ static void PopupImages(PopupLayout layout, int count, int* indices, int positio
         return;
     }
     if(g_targetMode==MODE_WAVE){
-        // Draw each visible slot once, in spatial order. Never switch z-order
-        // halfway through a step or leave an unscaled copy under the focus.
+        // Paint from both ends inwards. Reverse hit testing then picks
+        // the front cover wherever neighbors overlap.
         const float tile=layout.tile;
         const float extra=tile*(Clamp(lab_option("switcher_zoom"),105,150)/100.f-1);
         const float direction=lab_option("switcher_reverse")?-1:1;
         const float clock=lab_option("reduce_motion")?0:(float)GetTime()*2*lab_option("wave_speed")/100.f;
         const float amplitude=Clamp((layout.height-tile-extra)*.5f,0,lab_option("wave_height"));
-        const int center=(int)floorf(phase);
-        const int radius=count==1?0:(int)ceilf(layout.width/(2*tile))+1;
-        for(int slot=center-radius;slot<=center+radius;slot++){
+        const int center=(int)floorf(phase+.5f);
+        const int radius=count==1?0:(int)ceilf(layout.width/(2*popup_wave_stride(tile)))+1;
+        for(int n=radius*2;n>=0;n--){
+            int slot=center+(n%2?-(n+1)/2:n/2);
             float offset=count==1?0:(slot-phase)*direction;
             PopupWaveCell cell=popup_wave_cell(offset,tile,extra);
             float x=(layout.width-cell.size)*.5f+cell.center;
             if(x+cell.size<=0||x>=layout.width)continue;
             float y=(layout.height-cell.size)*.5f+sinf(offset*.65f+clock)*amplitude;
             int index=indices[(slot%count+count)%count];
-            PopupCard(index,(Rectangle){x,y,cell.size,cell.size},cell.focus,origin);
+            // Crop the facing edge without cutting through its rounded rim.
+            // At the ends, hide the duplicate sliver of a wrapped neighbor.
+            float wrap=Clamp(2*fabsf(offset)-count,0,1);
+            float trim=cell.trim+wrap*(tile-popup_wave_stride(tile));
+            if(offset>0)x+=trim;
+            int before=popupHitCount;
+            PopupCard(index,(Rectangle){x,y,cell.size-trim,cell.size},cell.focus,origin);
+            if(popupHitCount>before){
+                Rectangle clip={popupHitOffset,popupHitOffset,layout.width,layout.height};
+                Rectangle hit=GetCollisionRec(popupHits[before].rect,clip);
+                if(hit.width>0&&hit.height>0)popupHits[before].rect=hit;
+                else popupHitCount=before;
+            }
         }
         return;
     }
@@ -866,11 +884,6 @@ int carousel_popup_main(void) {
         BeginTextureMode(panel);ClearBackground(BLANK);
         SwitcherBackdrop(layout.width,layout.height,g_targetMode==MODE_WAVE);
         if(count)PopupImages(layout,count,indices,position,phase,false,(Vector2){0,0});
-        if(g_targetMode==MODE_WAVE){
-            // Partially visible cells must not accept clicks in the window padding.
-            Rectangle panelBounds={frame.padding,frame.padding,layout.width,layout.height};
-            for(int i=0;i<popupHitCount;i++)popupHits[i].rect=GetCollisionRec(popupHits[i].rect,panelBounds);
-        }
         if(!count) {
             DrawRectangleRounded((Rectangle){0,0,layout.width,layout.height},0.15f,8,AppTheme.bg);
             UiText(lab_tr("Carousel vuoto"),16,16,20,AppTheme.text);

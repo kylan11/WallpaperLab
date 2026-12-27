@@ -18,7 +18,8 @@ You’ll start with your own collection.*
 
 I test Wallpaper Lab on **Arch Linux x86_64 with Hyprland**. The
 [0.34.0-beta.3 release](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3)
-needs Python 3 and glibc 2.44 or newer.
+needs Python 3 and glibc 2.44 or newer. The compact Wave layout is in
+the **0.34.0-beta.4** [source build](#build-from-source).
 
 Download [Install-Wallpaper-Lab.sh](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Install-Wallpaper-Lab.sh)
 and run it from your download folder **without sudo**.

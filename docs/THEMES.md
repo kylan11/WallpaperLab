@@ -127,7 +127,8 @@ palette. Grid, River, Vertical and Wave always use the plain Default style in
 both the preview and the real popup. The Theme control and themed artwork have
 been removed from the switcher, including decorative bands and card motifs.
 The existing four layouts, zoom and motion settings are retained. The tray
-uses the selected switcher palette. The selection rim uses the active UI
+in Grid, River and Vertical uses the selected switcher palette. Wave leaves
+the space behind the covers transparent. All layouts omit card shadows. The selection rim uses the active UI
 accent, moving toward the tray text color only if contrast against the
 tray surface would otherwise fall below 3:1. This target applies to the
 palette colors. The underlying artwork can vary.

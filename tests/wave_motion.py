@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the native Wave popup on private Xvfb with five synthetic covers."""
 import argparse
-from itertools import combinations
 import json
 import os
 from pathlib import Path
@@ -47,27 +46,39 @@ def distance(frame):
 
 
 def verify(frames, name):
-    worst = duplicate = 0
     for frame in frames:
         assert frame['position'] == (frame['steps'] - 1) % len(COLORS), frame
         left = top = frame['padding']
         right = left + frame['width']
-        cells = [(i, max(x, left), min(x + w, right)) for i, x, _, w, _ in frame['hits']
-                 if x < right and x + w > left]
-        assert len(cells) >= 2, frame
-        for _, x, y, w, h in frame['hits']:
+        hits = frame['hits']
+        assert len(hits) >= 2, frame
+        for _, x, y, w, h in hits:
             assert x >= left - .2 and x + w <= right + .2, ('clickable outside Wave', frame)
             assert y >= top - .2 and y + h <= top + frame['height'] + .2, ('clipped Wave', frame)
-        for (i, start, end), (j, x, right_edge) in combinations(cells, 2):
-            overlap = min(end, right_edge) - max(start, x)
-            if i == j:
-                duplicate = max(duplicate, overlap)
-            else:
-                worst = max(worst, overlap)
-    # The trace reports hit cells, before the cover's visual gutter, rounded to 0.1 px.
-    assert worst <= .2, f'{name}: overlapping Wave targets by {worst:.1f} px'
-    assert duplicate <= .2, f'{name}: duplicate Wave hits for one card'
-    print(f'{name}: {len(frames)} frames, maximum hit overlap {worst:.1f} px', flush=True)
+        # Repeated favorites at opposite ends are fine. Two copies of the
+        # same cover under the focus would leave a ghost while scrolling.
+        for n, (i, x, _, w, _) in enumerate(hits):
+            for j, other, _, width, _ in hits[:n]:
+                if i == j:
+                    assert min(x+w, other+width) <= max(x, other)+.2, ('duplicate slot', frame)
+    print(f'{name}: {len(frames)} frames, bounded Wave slots', flush=True)
+
+
+def check_stack(image, frame):
+    hits = frame['hits']
+    center = image.width // 2
+    i, x, y, w, h = hits[-1]
+    assert i == frame['selected'], ('selected cover is behind another cover', hits)
+    for direction in (-1, 1):
+        cx = center + direction * .8 * frame['tile']
+        neighbor = min(hits, key=lambda hit: abs(hit[1] + hit[3]/2 - cx))
+        assert abs(neighbor[1] + neighbor[3]/2 - cx) < .3, ('detached covers', hits)
+        # On both sides the enlarged cover must own the overlap, visually
+        # and in the reverse draw order used for mouse input.
+        px, py = round(center + direction * frame['tile'] * .5), round(y+h/2)
+        assert neighbor[1] < px < neighbor[1]+neighbor[3]
+        assert image.getpixel((px, py)) == image.getpixel((center, py)), 'covered selection'
+    assert image.getpixel((center, round(y+h+2)))[3] == 0, 'shadow below selection'
 
 
 def check(app, root):
@@ -96,6 +107,26 @@ print(json.dumps([dict(name='other', width=1920, height=1080, focused=False, ref
             title=f'Cover {i}', type='web', file='index.html', preview='preview.png')))
         Image.new('RGB', (160, 160), color).save(project / 'preview.png')
         paths.append(str(project))
+    # A single cover exposes the whole background, including the area
+    # where a dark strip or selection shadow used to leak through.
+    (config / 'carousel.json').write_text(json.dumps(paths[:1]))
+    (config / 'settings.json').write_text(json.dumps(dict(
+        carousel_layout=3, switcher_zoom=132, reduce_motion=True)))
+    capture = root / 'single'
+    capture.mkdir()
+    trace = capture / 'trace.json'
+    env.update(WALLPAPER_LAB_POPUP_STATE=str(trace), WALLPAPER_LAB_POPUP_CAPTURE=str(capture),
+               WALLPAPER_LAB_POPUP_HIDDEN='1', LAB_TEST_REFRESH='60')
+    shot = capture / 'step-1-2.png'
+    with child([app, '--carousel-event', 'single', '1', '1', 'step'], env, capture / 'popup.log') as proc:
+        last = sample(proc, trace, lambda f: shot.exists() and shot.read_bytes().endswith(b'IEND\xaeB`\x82'))[-1]
+    assert len(last['hits']) == 1
+    with Image.open(shot) as im:
+        alpha = im.getchannel('A')
+        x, y = im.width // 2, im.height // 2
+        assert alpha.getpixel((x, y)) == 255, 'missing cover'
+        assert alpha.getpixel((last['padding'] + 1, y)) == 0, 'dark strip behind Wave'
+        assert alpha.getpixel((x, y + round(last['tile'] * .66) + 1)) == 0, 'shadow below Wave'
     (config / 'carousel.json').write_text(json.dumps(paths))
 
     for name in ('forward', 'reverse', 'reduced', 'rapid'):
@@ -144,7 +175,7 @@ print(json.dumps([dict(name='other', width=1920, height=1080, focused=False, ref
         move = [f for f in frames if f['steps'] == 2]
         assert len(move) > 2 and abs(distance(move[-1])) < 1, (name, move[-1:])
         settled = move[-1]
-        assert any(i == settled['selected'] and width > settled['tile'] * 1.3
+        assert any(i == settled['selected'] and width + 8 > settled['tile'] * 1.3
                    for i, _, _, width, _ in settled['hits']), ('lost zoom', settled)
         if name == 'reduced':
             assert all(f['hits'] == move[-1]['hits'] for f in move), 'reduced motion still drifts'
@@ -159,6 +190,8 @@ print(json.dumps([dict(name='other', width=1920, height=1080, focused=False, ref
             assert all(b <= a + .2 for a, b in zip(offsets, offsets[1:])), ('reversed motion', offsets)
         for step in (1, 2):
             with Image.open(capture / f'step-{step}-2.png') as image:
+                if name == 'reduced' and step == 2:
+                    check_stack(image.convert('RGBA'), settled)
                 pixel = image.convert('RGB').getpixel((image.width // 2, image.height // 2))
                 expected = bytes.fromhex(COLORS[step - 1][1:])
                 assert max(abs(a - b) for a, b in zip(pixel, expected)) < 5, (name, step, pixel)

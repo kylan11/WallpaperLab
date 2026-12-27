@@ -1,6 +1,9 @@
 # Install Wallpaper Lab on Arch Linux
 
 [**0.34.0-beta.3**](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3) is an open beta for **Arch Linux x86_64 with Hyprland**.
+The current source build, **0.34.0-beta.4**, restores overlapping Wave covers
+and removes carousel card shadows. The downloads below are still beta.3.
+
 Use an up-to-date system with **glibc 2.44 or newer**. Local media works without
 Steam. A fresh install leaves startup, global shortcuts and system login disabled.
 

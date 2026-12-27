@@ -79,14 +79,18 @@ int main(){
         for(int scale:{70,100,140})for(int zoom:{105,132,150}){
             auto frame=popup_frame_scaled(3,3,1200,900,scale,zoom);
             auto panel=frame.content;
-            check(panel.width>=ceilf(panel.tile*(2+zoom/100.f)),"Wave cannot fit two neighbors and the selected cover");
+            check(panel.width==ceilf(panel.tile*2.6f),"Wave should use the original compact strip width");
             check(frame.width<=1200&&frame.height<=900,"scaled Wave escaped output");
             float extra=panel.tile*(zoom/100.f-1);
             for(int step=-3000;step<3000;step++){
                 float d=step*.001f;
                 auto a=popup_wave_cell(d,panel.tile,extra);
                 auto b=popup_wave_cell(d+1,panel.tile,extra);
-                check(fabsf(b.center-a.center-(a.size+b.size)*.5f)<.001f,"Wave slot overlap or gap");
+                check(fabsf(b.center-a.center-.8f*panel.tile)<.001f,"Wave centers must keep the original pitch");
+                if(step==-500)
+                    check(fabsf(a.center+a.size*.5f-a.trim-POPUP_CARD_INSET)<.001f&&fabsf(b.center-b.size*.5f+b.trim+POPUP_CARD_INSET)<.001f,
+                          "Wave covers must meet when the front changes");
+                if(step==0)check(a.trim==0&&b.trim==0,"resting Wave covers must be uncut");
                 auto next=popup_wave_cell(d+.001f,panel.tile,extra);
                 check(next.center>=a.center&&next.center-a.center<.002f*panel.tile,"Wave position jumped");
             }

@@ -1,6 +1,6 @@
 # Wallpaper Lab user guide
 
-This guide describes **0.34.0-beta.3**, a pre-1.0 testing release. See
+This guide describes **0.34.0-beta.4**, a pre-1.0 testing release. See
 [beta status and known issues](STATUS.md) for verified scope and current limits.
 
 For installation, updates, rollback and removal, see the [installation guide](BETA.md).
@@ -360,9 +360,10 @@ wallpaper. An accent outline follows the selection. Grid supports hover
 selection and click confirmation. Other layouts
 allow click confirmation without moving their strips on hover.
 
-In Wave, neighboring covers make room as the selected cover grows. A long
-strip can show partial covers at either end. Only the visible part of each
-cell accepts clicks. Reduced motion keeps the wave still between selections.
+Wave layers the covers directly over the desktop, without a tray or drop
+shadows. The front cover takes the click where two covers overlap. A long
+strip can show partial covers at either end. Reduced motion keeps the wave
+still between selections.
 
 The switcher reads the focused Hyprland output when it opens. During
 navigation and fades it targets the rounded refresh rate, up to 240 FPS.

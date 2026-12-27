@@ -128,7 +128,7 @@ try:
    choose(20,layout);click(*g()['animation_controls'][0]);wait(lambda:s()['switcher_preview']);time.sleep(.5);shot('preview-theme-'+str(design)+'-layout-'+str(layout));esc();wait(lambda:not s()['switcher_preview'])
  close();ui=None;results['sixteen_switcher_previews']=True
  # Capture the actual compositor popups using the synthetic library, then cancel.
- # Match the translucent tray in the exported canvas. The rim follows
+ # Match the translucent tray except in Wave, which has none. The rim follows
  # the UI accent and is sampled separately in switcher_colors_integration.
  for design,palette,rgb in [(0,14,(24,26,30)),(1,28,(223,223,223)),(2,24,(51,35,26)),(3,31,(215,218,223))]:
   run(app,'--ui-option','ui_design',(design+1)%4);run(app,'--ui-option','switcher_palette',palette);run(app,'--ui-option','general_font_enabled',0)
@@ -143,7 +143,9 @@ try:
     state_=read_state(trace);assert(state_['design'],state_['theme'])==(0,palette)
     assert state_['font']==('Sans'if design==2 and layout==3 else['Sans','Sans','Oxanium','Silkscreen'][(design+1)%4]);assert state_['general_font_override']==(design==2 and layout==3)
     im=Image.open(capture/'step-1-2.png').convert('RGBA');margin=im.crop((0,0,im.width,10));assert max(px[3]for px in margin.get_flattened_data())==0,('decorative margin survived',design,layout)
-    matching=sum(1 for px in im.get_flattened_data()if 200<px[3]<240 and sum(abs(px[i]-rgb[i])for i in range(3))<8);assert matching>15,(design,layout,matching)
+    matching=sum(1 for px in im.get_flattened_data()if 200<px[3]<240 and sum(abs(px[i]-rgb[i])for i in range(3))<8)
+    if layout==3:assert matching<=15,('Wave tray survived',design,matching)
+    else:assert matching>15,(design,layout,matching)
     client=next(c for c in json.loads(run('hyprctl','clients','-j'))if c['pid']==child.pid);run('hyprctl','eval',f'hl.dispatch(hl.dsp.window.close({{window="pid:{child.pid}"}}))');child.wait(8)
    finally:
     if child.poll()is None:

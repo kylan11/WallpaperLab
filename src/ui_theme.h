@@ -211,6 +211,7 @@ static void ThemeWindowTrim(int sw,int sh){
 }
 // Plain Default styling is shared by the popup and all four previews.
 static void SwitcherBackdrop(int w,int h,bool wave){
- Rectangle tray=wave?(Rectangle){0,h*.29f,w,h*.42f}:(Rectangle){0,0,w,h};
+ if(wave)return;
+ Rectangle tray={0,0,w,h};
  DrawRectangleRounded(tray,Corners(tray,16),12,Fade(surface,.96f));
 }

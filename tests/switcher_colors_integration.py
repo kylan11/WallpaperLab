@@ -48,12 +48,13 @@ for n,palette in enumerate(ids):
    accent=bytes.fromhex(entries[saved['ui_theme']][-1])
    tray=bytes.fromhex(entries[palette][1])
    x,y,w,h=max((hit[1:] for hit in state['hits'] if hit[0]==state['selected']),key=lambda r:r[2])
-   # Skip the four-pixel gutter and sample the opaque part of the selected rim.
-   rim=im.getpixel((round(x)+5,round(y+h/2)))[:3]
+   # Wave reports the visible cover. Other layouts include the 4 px gutter.
+   edge=round(x)+(0 if layout==3 else 4)
+   rim=im.getpixel((edge+1,round(y+h/2)))[:3]
    assert contrast(rim,tray)>=3,(palette,layout,rim,contrast(rim,tray))
    if contrast(accent,tray)>=3:
     assert max(abs(a-b) for a,b in zip(accent,rim))<=2,(palette,layout,rim,accent)
-   assert im.getpixel((round(x)+7,round(y+h/2)))[:3]==(55,95,145),'rim obscures artwork'
+   assert im.getpixel((edge+3,round(y+h/2)))[:3]==(55,95,145),'rim obscures artwork'
    assert max(px[3]for px in im.crop((0,0,im.width,10)).get_flattened_data())==0,('decorations survived',palette,layout)
    results['native_popup_captures']+=1
   finally:

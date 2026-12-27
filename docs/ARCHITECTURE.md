@@ -235,17 +235,16 @@ UI's `ui_design` and `ui_theme`. Default offers 10 light and 10 dark palettes;
 the palette's mode is used consistently by settings, the live UI and the popup.
 Existing numeric palette IDs remain stable, with new entries appended.
 
-Wave draws one pass over the visible slots. Consecutive focus weights share
-the zoom width. Each center moves outward by half the extra width that its
-own cell does not use. Adjacent edges meet before the visual gutters, even
-at the halfway point and across the cyclic seam. The input rectangles are
-clipped to the same panel as the artwork. Reduced motion snaps the scroll
-position and holds the wave phase still.
+Wave draws visible slots once, from the outside toward the center, at
+80% of the tile width. When two cards exchange depth, their facing edges
+recede until the two rims meet. The focus changes sides at that point.
+Mouse input follows reverse paint order using the inset card bounds clipped
+to the panel. Reduced motion freezes the wave and snaps to the selected slot.
 
 The selection rim uses the main UI accent with a contrast adjustment cached
 by UI and tray palette. The renderer scopes a fixed Default override to popup rendering and restores
-the UI palette after each preview. Preview and popup share plain tray/card
-rendering without themed illustrations, card decorations or margin bands.
+the UI palette after each preview. Preview and popup omit card shadows.
+Only Grid, River and Vertical draw the tray.
 `switcher_theme` and `switcher_palette_<design>` have been retired. Migration
 maps old themed accents to the nearest Default accent in the same light/dark
 mode; existing Default selections remain unchanged. Font selection and reduced

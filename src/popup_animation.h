@@ -1,5 +1,6 @@
 #pragma once
 #include <math.h>
+#include "popup_layout.h"
 
 // Match the focused output during motion. While waiting for the next key,
 // use a refresh divisor close to 60 Hz and keep polling shortcut events.
@@ -42,14 +43,17 @@ static inline float popup_focus(float distance) {
     float t=fmaxf(0,1-fabsf(distance));return t*t*(3-2*t);
 }
 
-// Adjacent focus weights sum to one. Each cell takes its share of the
-// extra width and shifts the rest of the strip outwards by half that width.
-// The center and both edges are continuous through a focus change or wrap.
-typedef struct PopupWaveCell { float center, size, focus; } PopupWaveCell;
+// Zoom changes the cover, never the pitch. While two covers exchange
+// depth, trim their facing edges smoothly until they meet at the midpoint.
+// At that instant the paint order can reverse without a strip popping over.
+#define POPUP_CARD_INSET 4.f
+typedef struct PopupWaveCell { float center, size, focus, trim; } PopupWaveCell;
 static inline PopupWaveCell popup_wave_cell(float offset,float tile,float extra) {
     float focus=popup_focus(offset);
-    float shift=copysignf(.5f*extra*(1-focus),offset);
-    PopupWaveCell cell={offset*tile+shift,tile+extra*focus,focus};
+    float pitch=popup_wave_stride(tile);
+    float overlap=tile+.5f*extra-pitch-2*POPUP_CARD_INSET;
+    float handoff=popup_focus(2.f*fabsf(offset)-1.f);
+    PopupWaveCell cell={offset*pitch,tile+extra*focus,focus,.5f*overlap*handoff};
     return cell;
 }
 

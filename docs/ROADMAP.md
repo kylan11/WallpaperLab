@@ -1,7 +1,7 @@
 # Wallpaper Lab roadmap
 
 This record combines the application review in 0.32.0-beta.1 with the interface
-work in 0.33.0-beta.1 and switcher and startup corrections through 0.34.0-beta.3.
+work in 0.33.0-beta.1 and switcher and startup corrections through 0.34.0-beta.4.
 **Implemented** describes code in the published beta.
 **Partial** identifies the missing test or product capability. **Open** items
 need further work before a stable release. Each row points to a way to verify
@@ -61,6 +61,12 @@ Actual frame timing depends on hardware and compositor scheduling.
 | Login | Partial. [Supervisor tests](../tests/login_deploy_test.py) cover stalled exit, fallback, long credential entry and private process cleanup. Recheck a newly published bundle on hardware. |
 | Display recovery | Partial. Virtual output power, reconnect, mixed scales, independent video playback and fullscreen pause passed. Repeat with a real sleep cycle and physical cables. |
 | Release | Published as a [GitHub prerelease](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3). [Verification](../tests/RESULTS.md#public-release-verification) covers the tag, CI, rollback and public downloads. Follow the [release procedure](RELEASING.md) for future builds. |
+
+### Compact Wave — 0.34.0-beta.4
+
+Restore the original 80% pitch with a smooth handoff between foreground
+covers. Remove card shadows and the Wave tray. Check the single-cover alpha
+channel, selected cover, wrapping and motion with [Wave tests](../tests/wave_motion.py).
 
 ## Before stable 1.0
 
