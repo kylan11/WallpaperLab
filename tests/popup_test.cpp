@@ -9,7 +9,12 @@ void check(bool b,const char* text){if(!b)throw std::runtime_error(text);}
 int main(){
     auto root=fs::temp_directory_path()/("wallpaper-popup-test-"+std::to_string(getpid()));setenv("XDG_STATE_HOME",root.c_str(),1);
     try{
-        for(int frames:{30,60,120}) {
+        check(popup_target_fps(143.981,0,1)==144&&popup_target_fps(240.002,0,1)==240,"refresh rounding");
+        check(popup_target_fps(360,0,1)==240&&popup_target_fps(59.94,0,1)==60,"refresh limits");
+        check(popup_target_fps(0,0,1)==120&&popup_target_fps(NAN,0,1)==120,"unknown display");
+        check(popup_target_fps(144,0,0)==72&&popup_target_fps(240,0,0)==60,"settled cadence");
+        check(popup_target_fps(240,1,1)==45&&popup_target_fps(60,1,0)==45,"lightweight cap");
+        for(int frames:{30,60,120,144,240}) {
             float opening=0,closing=1;
             for(int n=0;n<frames;n++){
                 opening=popup_visibility(opening,0,1.f/frames);

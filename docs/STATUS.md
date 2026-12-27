@@ -1,9 +1,9 @@
 # Current beta status
 
-The **0.34.0-beta.2** branch fixes overlapping Wave covers and abrupt changes
-in stacking order. All four switcher layouts highlight the selection using
-the main theme accent. The selector now exits cleanly if the display or
-graphics context is unavailable. It remains a development beta. See the [combined
+The **0.34.0-beta.3** candidate keeps the Super control in place during
+shortcut capture, adapts switcher timing to the focused output and limits
+the wait for a stalled login compositor after a confirmed outcome. Native
+login remains experimental. See the [combined
 roadmap](ROADMAP.md), [UI checklist](ROADMAP.md#ui--interaction-and-feedback)
 and [verification report](../tests/RESULTS.md).
 
@@ -32,7 +32,8 @@ and [verification report](../tests/RESULTS.md).
 | 0.32.0-beta.1 | Library views, input, renderer, privacy, installer and contributor checks |
 | 0.33.0-beta.1 | Interaction feedback, reversible edits, navigation and loading states |
 | 0.34.0-beta.1 | Wave spacing, hit testing, reduced motion and switcher selection contrast |
-| **0.34.0-beta.2** | Controlled shutdown when the display or graphics context is unavailable |
+| 0.34.0-beta.2 | Controlled shutdown when the display or graphics context is unavailable |
+| **0.34.0-beta.3** | Shortcut capture, output-aware switcher timing and greeter recovery |
 
 The executable, build manifest, installer, full source archive and release tag
 use the same complete version. Subsequent releases use `0.x.y-beta.N` and GitHub's
@@ -86,8 +87,8 @@ login implementation uses native rendering and greetd, not an SDDM/QML runtime.
   contrast over every frame of a moving background.
 - Optional Astronaut fonts may fall back when absent. Only redistributable fonts
   are bundled; original theme wallpaper assets are excluded.
-- awww panoramic output is unsupported. Its actual daemon and every mixed-DPI
-  handoff were not revalidated in the latest desktop test pass.
+- awww panoramic output is unsupported. The real daemon passed tests on two
+  virtual outputs. Mixed-DPI handoff on physical monitors remains open.
 
 ## Verification and work before stable 1.0
 

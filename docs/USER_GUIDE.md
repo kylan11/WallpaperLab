@@ -1,6 +1,6 @@
 # Wallpaper Lab user guide
 
-This guide describes **0.34.0-beta.2**, a pre-1.0 testing release. See
+This guide describes **0.34.0-beta.3**, a pre-1.0 testing release. See
 [beta status and known issues](STATUS.md) for verified scope and current limits.
 
 For installation, updates, rollback and removal, see the [installation guide](BETA.md).
@@ -360,11 +360,19 @@ In Wave, neighboring covers make room as the selected cover grows. A long
 strip can show partial covers at either end. Only the visible part of each
 cell accepts clicks. Reduced motion keeps the wave still between selections.
 
+The switcher reads the focused Hyprland output when it opens. During
+navigation and fades it targets the rounded refresh rate, up to 240 FPS.
+Without usable refresh information it targets 120 FPS. Between moves it
+uses a lower rate near 60 FPS on fast displays. Lightweight mode caps it
+at 45 FPS. Actual frame delivery depends on the compositor and GPU.
+The desktop renderer keeps its own playback limit.
+
 Choose **Shortcut** in the carousel toolbar or its settings and press the
 combination. If the desktop intercepts the Super key, click **Super** in the
 recorder and then press the remaining keys. For example, click **Super** and
 press Tab to record Super+Tab. Click the button again to deselect it or press
-Esc to cancel and keep the previous binding.
+Esc to cancel and keep the previous binding. In Settings, cancellation leaves
+the shortcut page open. The Super button stays in place during recording.
 
 On Hyprland, activation checks
 conflicts, backs up configuration and manages an app-specific include/binding.

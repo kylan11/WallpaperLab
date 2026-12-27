@@ -222,6 +222,52 @@ else:
             self.assertEqual(s.main(),0)
         self.assertEqual(len(attempts),2)
         self.assertFalse((cache/'rescan').exists())
+    def test_compositor_stalled_after_greeter(self):
+        (self.root/'login.json').write_text('{}')
+        cache=self.root/'wallpaper-lab-login'
+        cache.mkdir()
+        def command(work,config):
+            # Wait longer for credentials than the patched exit grace. A stuck
+            # compositor exits on its own eventually so a regression stays finite.
+            script="""import os,time
+from pathlib import Path
+cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-lab-login'
+(cache/'ready').touch()
+time.sleep(.35)
+(cache/%r).touch()
+time.sleep(2)
+(cache/'overran').touch()
+"""%marker
+            return [sys.executable,'-I','-c',script]
+        for marker in ('session-started','failed'):
+            with self.subTest(marker=marker):
+                (cache/'overran').unlink(missing_ok=True)
+                (cache/'session-started').touch()  # A previous login is not an acknowledgement.
+                with patch.dict(os.environ,{'XDG_RUNTIME_DIR':str(self.root),'GREETD_SOCK':'fixture'}), \
+                     patch.object(s.sys,'argv',['session',str(self.root)]),patch.object(s,'compositor_command',command), \
+                     patch.object(s,'EXIT_GRACE',.05),patch.object(s.syslog,'syslog'),patch.object(s.os,'execvp') as fallback:
+                    result=s.main()
+                if marker=='session-started':
+                    self.assertEqual(result,0)
+                    fallback.assert_not_called()
+                else:
+                    self.assertTrue((cache/'failed').exists())
+                    fallback.assert_called_once_with('agreety',['agreety','--cmd','/usr/bin/start-hyprland'])
+                self.assertFalse((cache/'overran').exists(),'supervisor waited indefinitely after '+marker)
+    def test_login_wait_survives_fallback_renderer(self):
+        # A retry removes the first renderer's ready file. The compositor
+        # startup deadline must stay disarmed even after a long login.
+        ready=self.root/'ready'
+        ready.touch()
+        def wait(readers,writers,errors,timeout):
+            if ready.exists():
+                ready.unlink()
+                return [],[],[]
+            return readers,[],[]
+        with subprocess.Popen([sys.executable,'-I','-c','pass']) as child, \
+             patch.object(s.select,'select',side_effect=wait) as poll,patch.object(child,'poll',return_value=None):
+            s.wait_for_compositor(child,self.root,deadline=0)
+            self.assertEqual(poll.call_count,2)
     def test_greeter_diagnostics(self):
         layer=dict(namespace='wallpaper-lab-login',pid=98)
         data={'DP-1':{'levels':{'3':[layer]}},'DP-2':{'levels':{'3':[layer|dict(pid=99)]}}}
@@ -264,4 +310,47 @@ else:
             self.assertIsNone(child.poll());s.stop_child(child,identity);self.assertIsNotNone(child.poll())
         finally:
             if child.poll()is None:child.terminate();child.wait()
+    def test_group_leader_exits_before_stubborn_descendant(self):
+        script="""import os,signal,time
+if not os.fork():
+    signal.signal(signal.SIGTERM,signal.SIG_IGN)
+    print(os.getpid(),flush=True)
+time.sleep(10)
+"""
+        outside=subprocess.Popen(['/usr/bin/sleep','10'],start_new_session=True)
+        leader=subprocess.Popen([sys.executable,'-I','-c',script],start_new_session=True,stdout=subprocess.PIPE)
+        with leader.stdout:
+            pid=int(leader.stdout.readline())
+        fd=os.pidfd_open(pid)
+        identity=s.process_identity(leader.pid)
+        member=s.process_identity(pid)
+        try:
+            with self.assertRaises(ValueError):s.stop_child(leader,(identity[0],'wrong'),group=True)
+            self.assertIsNone(leader.poll())
+            with patch.object(s,'STOP_GRACE',.15,create=True):
+                s.stop_child(leader,identity,group=True)
+            self.assertIsNotNone(leader.returncode)
+            self.assertIsNone(outside.poll())
+            self.assertTrue(s.select.select([fd],[],[],0)[0],'stubborn member still running at handoff')
+        finally:
+            if not s.select.select([fd],[],[],0)[0] and s.process_identity(pid)==member:
+                s.signal.pidfd_send_signal(fd,s.signal.SIGKILL)
+            os.close(fd)
+            for child in (leader,outside):
+                if child.poll() is None:child.terminate();child.wait()
+    def test_inside_failure_releases_compositor(self):
+        cache=self.root/'wallpaper-lab-login'
+        cache.mkdir()
+        (cache/'ready').touch()
+        for started in (False,True):
+            (cache/'failed').unlink(missing_ok=True)
+            if started:(cache/'session-started').touch()
+            with patch.dict(os.environ,{'XDG_RUNTIME_DIR':str(self.root)}), \
+                 patch.object(s.sys,'argv',['session','--inside',str(self.root)]), \
+                 patch.object(s,'inside',side_effect=OSError('fixture')),patch.object(s.syslog,'syslog'), \
+                 patch.object(s,'hypr_query') as query:
+                self.assertEqual(s.main(),0 if started else 1)
+            self.assertEqual((cache/'session-started').exists(),started)
+            self.assertEqual((cache/'failed').exists(),not started)
+            query.assert_called_once_with('eval','hl.dispatch(hl.dsp.exit())',timeout=.5)
 if __name__=='__main__':unittest.main()

@@ -1,6 +1,16 @@
 #pragma once
 #include <math.h>
 
+// Match the focused output during motion. While waiting for the next key,
+// use a refresh divisor close to 60 Hz and keep polling shortcut events.
+static inline int popup_target_fps(double refresh,int lightweight,int moving) {
+    int fps=refresh>=24 && isfinite(refresh)?(int)round(fmin(refresh,240)):120;
+    if(lightweight)return fps<45?fps:45;
+    if(moving)return fps;
+    int divisor=(fps+30)/60;
+    return divisor>1?(fps+divisor/2)/divisor:fps;
+}
+
 // Use the same curve and speed in both directions, including reversal mid-fade.
 static inline float popup_visibility_timed(float current, int closing, float dt,float duration) {
     float next=current+(closing?-1.f:1.f)*fmaxf(dt,0)/fmaxf(.01f,duration);

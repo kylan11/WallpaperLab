@@ -76,6 +76,7 @@ json switcherDemoProcess;
 std::string activePath;
 std::string shortcutLabel;
 int popupMaxWidth=800,popupMaxHeight=640;
+double popupRefresh=0;
 json settings={{"mode","span"},{"screen",0},{"fps",60},{"muted",true},{"disable_mouse",true},{"disable_parallax",true},{"disable_particles",false}};
 std::string errorMessage,statusMessage;
 std::future<std::string> pending;
@@ -539,6 +540,7 @@ void init(bool popupOnly=false,bool probeVideos=false,bool interactive=false,boo
         for(auto& m:rows)if(m.value("focused",false)&&!m.value("disabled",false)){
             double scale=std::max(0.25,m.value("scale",1.0));int width=m.value("width",1000),height=m.value("height",800);
             if(m.value("transform",0)%2)std::swap(width,height);
+            if(m.contains("refreshRate")&&m["refreshRate"].is_number())popupRefresh=m["refreshRate"].get<double>();
             popupMaxWidth=std::clamp(int(width/scale*0.8),1,800);popupMaxHeight=std::clamp(int(height/scale*0.8),1,640);
         }
         displayDraft=displayCanvas(displayData,settings);
@@ -1159,6 +1161,7 @@ int lab_popup_poll(int* steps,int* released){
     }catch(const std::exception& e){errorMessage=e.what();return -1;}
 }
 int lab_popup_selection(int count,int current,int steps){return popupSelection(count,current,steps);}
+double lab_popup_refresh(){return popupRefresh;}
 int lab_popup_max_width(){return popupMaxWidth;}
 int lab_popup_max_height(){return popupMaxHeight;}
 void lab_shutdown(){lab_color_pick_cancel();if(loginStillJob.valid())try{loginStillJob.get();}catch(...){}lab_login_save();lab_login_stop_preview();if(loginJob.valid()){loginJob.wait();lab_login_poll();lab_login_stop_preview();}if(integrationJob.valid())try{integrationJob.get();}catch(...){}if(fileJob.valid())try{fileJob.get();}catch(...){}workshop::shutdown();lab_record_shortcut(0);if(catalogScan.valid())try{catalogScan.get();}catch(...){}while(pending.valid()){lab_poll();if(pending.valid())std::this_thread::sleep_for(std::chrono::milliseconds(20));}try{flushPlacements();}catch(...){}stop(previewProcess);stop(switcherDemoProcess);if(switcherDemoProcess.contains("pid")){int status;waitpid(switcherDemoProcess["pid"].get<int>(),&status,WNOHANG);}}

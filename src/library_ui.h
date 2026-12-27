@@ -555,8 +555,11 @@ static int PageFooter(Rectangle area,int current,int pages,bool busy){
 }
 static float CompactGlyphWidth(const char* label){return UiMeasure(label,15)+54;}
 static float ShortcutInline(float x,float y,float available){
-    const char* label=recordingKey?lab_tr("Inserisci shortcut"):lab_tr("Shortcut");
-    float width=fminf(CompactGlyphWidth(label),available-86);
+    // Keep Super at its first visible position even as the caption changes.
+    const char* idle=lab_tr("Shortcut");
+    const char* prompt=lab_tr("Inserisci shortcut");
+    const char* label=recordingKey?prompt:idle;
+    float width=fminf(fmaxf(CompactGlyphWidth(idle),CompactGlyphWidth(prompt)),available-86);
     shortcutControl=(Rectangle){x,y,width,36};Color old=AppTheme.border;if(recordingKey)AppTheme.border=(Color){113,223,158,255};
     if(recordingKey)ThemePanel((Rectangle){x,y,width,36},.22f,8,(Color){26,89,55,255});
     if(GlyphButton((Rectangle){x,y,width,36},UI_KEY,recordingKey,!applying,label)){SetRecording(!recordingKey);isSearching=false;notice[0]=0;}

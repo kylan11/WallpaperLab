@@ -272,12 +272,20 @@ else: print('[]')
         wait_for(lambda: read('ui.style')['settings_tab']==2 and read()['shortcut'][0]>0)
 
         def record(keys, expected, virtual=False):
+            # The Super control appears on the first recording frame.
+            # Its first hit target must still work when the longer label is drawn.
+            first_target=read()['shortcut_super']
             click(read()['shortcut'])
             wait_for(lambda: read('ui')['recording'])
             if virtual:
-                click(read()['shortcut_super'])
+                geometry=root/'ui.geometry'
+                stamp=geometry.stat().st_mtime_ns
+                wait_for(lambda: geometry.stat().st_mtime_ns!=stamp)
+                assert read()['shortcut_super']==first_target, (first_target,read()['shortcut_super'])
+                click(first_target)
             event('key','--delay','0',keys)
             wait_for(lambda: not read('ui')['recording'])
+            assert read('ui')['settings'], 'Cancel must leave shortcut settings open'
             assert read('config/wallpaper-lab/shortcut.json')=={'combo':expected,'enabled':True},keys
             print('PASS carousel',keys,expected,flush=True)
 

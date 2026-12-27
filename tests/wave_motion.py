@@ -76,6 +76,17 @@ def check(app, root):
     env = os.environ.copy()
     env.update({f'XDG_{key}_HOME': str(root / key.lower()) for key in ('CONFIG', 'STATE', 'DATA', 'CACHE')})
     env.update(HOME=str(root), WALLPAPER_LAB_LIBRARY=str(root / 'library'), WALLPAPER_LAB_UI_READ_ONLY='1')
+    # Supply the two focused-output refresh rates independently of the test host.
+    hyprctl = root / 'hyprctl'
+    hyprctl.write_text("""#!/usr/bin/env python3
+import json, os, sys
+hz = float(os.environ['LAB_TEST_REFRESH'])
+print(json.dumps([dict(name='other', width=1920, height=1080, focused=False, refreshRate=60),
+                  dict(name='target', width=2560, height=1440, focused=True, refreshRate=hz)]
+                 if sys.argv[1] == 'monitors' else []))
+""")
+    hyprctl.chmod(0o755)
+    env['PATH'] = str(root) + os.pathsep + env['PATH']
     paths = []
     for i, color in enumerate(COLORS):
         project = root / 'library' / str(1000 + i)
@@ -88,6 +99,8 @@ def check(app, root):
     (config / 'carousel.json').write_text(json.dumps(paths))
 
     for name in ('forward', 'reverse', 'reduced', 'rapid'):
+        hz = dict(forward=143.981, reverse=240.002, reduced=240.002, rapid=0)[name]
+        env['LAB_TEST_REFRESH'] = str(hz)
         capture = root / name
         capture.mkdir()
         trace = capture / 'trace.json'
@@ -120,6 +133,11 @@ def check(app, root):
                                      abs(distance(f)) < 1 and captured(2)))
         (capture / 'frames.json').write_text(json.dumps(frames))
         verify(frames, name)
+        expected = dict(forward=144, reverse=240, reduced=60, rapid=120)[name]
+        assert max(f['target_fps'] for f in frames) == expected, name
+        if name != 'rapid':
+            assert any(f['steps'] == 1 and f['target_fps'] == (72 if name == 'forward' else 60)
+                       for f in frames), ('no settled cadence', name)
         if name == 'rapid':
             assert frames[-1]['position'] == 1
             continue

@@ -2,6 +2,9 @@
 from pathlib import Path
 import json,os,re,select,signal,socket,subprocess,sys,syslog,tempfile,time
 
+EXIT_GRACE=5.0
+STOP_GRACE=5.0
+
 
 def monitor_rule(screen,preferred=False):
     name=screen.get('name','')
@@ -79,6 +82,26 @@ def process_identity(pid):
     proc=Path('/proc',str(pid))
     return ((proc/'stat').read_text().rsplit(')',1)[1].split()[19],str((proc/'exe').resolve()))
 
+def wait_group_exit(leader,fd,timeout):
+    # Keep the original leader unreaped so the group ID cannot be reused.
+    # Only a forced shutdown reaches this scan, never the normal login path.
+    deadline=time.monotonic()+timeout
+    if not select.select([fd],[],[],timeout)[0]:return False
+    while True:
+        for entry in os.listdir('/proc'):
+            if not entry.isdecimal():continue
+            pid=int(entry)
+            if pid==leader:continue
+            try:
+                if os.getpgid(pid)!=leader or os.getsid(pid)!=leader:continue
+                state=Path('/proc',entry,'stat').read_text().rsplit(')',1)[1].split()[0]
+                if state not in ('Z','X'):break
+            except (FileNotFoundError,ProcessLookupError):continue
+        else:return True
+        remaining=deadline-time.monotonic()
+        if remaining<=0:return False
+        time.sleep(min(.1,remaining))
+
 def stop_child(child,identity,group=False):
     if child.poll()is not None:return
     def owned():
@@ -88,14 +111,21 @@ def stop_child(child,identity,group=False):
     except ProcessLookupError:return
     try:
         if not owned():raise ValueError('Login renderer identity changed')
-        def send(sig):
-            if group and os.getpgid(child.pid)==child.pid:os.killpg(child.pid,sig)
-            else:signal.pidfd_send_signal(fd,sig)
-        send(signal.SIGTERM)
-        try:child.wait(timeout=5)
+        if group and os.getpgid(child.pid)==os.getsid(child.pid)==child.pid:
+            os.killpg(child.pid,signal.SIGTERM)
+            if not wait_group_exit(child.pid,fd,STOP_GRACE):
+                if not select.select([fd],[],[],0)[0] and not owned():
+                    raise ValueError('Greeter compositor identity changed')
+                os.killpg(child.pid,signal.SIGKILL)
+                if not wait_group_exit(child.pid,fd,STOP_GRACE):
+                    raise subprocess.TimeoutExpired(child.args,STOP_GRACE)
+            child.wait()
+            return
+        signal.pidfd_send_signal(fd,signal.SIGTERM)
+        try:child.wait(timeout=STOP_GRACE)
         except subprocess.TimeoutExpired:
-            if owned():send(signal.SIGKILL)
-            child.wait(timeout=5)
+            if owned():signal.pidfd_send_signal(fd,signal.SIGKILL)
+            child.wait(timeout=STOP_GRACE)
     finally:os.close(fd)
 
 
@@ -279,8 +309,43 @@ def inside(bundle):
     return 1
 
 
+def wait_for_compositor(child,cache,deadline):
+    """Bound startup and teardown while allowing unlimited time for login."""
+    fd=os.pidfd_open(child.pid)
+    ready=False
+    try:
+        while child.poll() is None:
+            if (cache/'session-started').exists() or (cache/'failed').exists():
+                # The exit dispatch can time out or go unanswered. Leave
+                # cleanup to the caller's identity-checked process group.
+                if not select.select([fd],[],[],EXIT_GRACE)[0]:
+                    syslog.syslog('Wallpaper Lab: greeter compositor exit timed out')
+                return
+            # The fallback renderer can remove the original readiness marker.
+            ready=ready or (cache/'ready').exists()
+            if not ready:
+                if (cache/'rescan').exists():
+                    select.select([fd],[],[],2)
+                    return
+                if time.monotonic()>=deadline:return
+            # A normal compositor exit wakes immediately even during idle login.
+            if select.select([fd],[],[],1.0 if ready else .1)[0]:return
+    finally:os.close(fd)
+
+
 def main():
-    if len(sys.argv)==3 and sys.argv[1]=='--inside':return inside(Path(sys.argv[2]).resolve())
+    if len(sys.argv)==3 and sys.argv[1]=='--inside':
+        try:return inside(Path(sys.argv[2]).resolve())
+        except Exception as error:
+            # A failed fallback spawn may leave a ready compositor with no UI.
+            # Never log authentication data or undo an acknowledged login.
+            syslog.syslog('Wallpaper Lab: greeter failed ('+type(error).__name__+')')
+            cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-lab-login'
+            started=(cache/'session-started').exists()
+            try:
+                if not started:(cache/'failed').touch(mode=0o600)
+            finally:hypr_query('eval','hl.dispatch(hl.dsp.exit())',timeout=.5)
+            return 0 if started else 1
     if len(sys.argv)!=2 or not os.getenv('GREETD_SOCK'):raise ValueError('This session must be launched by greetd')
     bundle=Path(sys.argv[1]).resolve();state=Path('/var/lib/wallpaper-lab-login')
     with tempfile.TemporaryDirectory(prefix='wallpaper-lab-greeter-',dir=os.environ['XDG_RUNTIME_DIR'])as directory:
@@ -300,14 +365,7 @@ def main():
                 try:identity=process_identity(child.pid)
                 except OSError:identity=None
                 if identity:
-                    try:
-                        while child.poll()is None and not(cache/'ready').exists()and time.monotonic()<deadline:
-                            if (cache/'rescan').exists():
-                                try:child.wait(timeout=2)
-                                except subprocess.TimeoutExpired:pass
-                                break
-                            time.sleep(.1)
-                        if(cache/'ready').exists():child.wait()
+                    try:wait_for_compositor(child,cache,deadline)
                     finally:stop_child(child,identity,group=True)
             if not (cache/'rescan').exists() or any((cache/n).exists() for n in ('ready','failed','session-started')):break
             (cache/'rescan').unlink()

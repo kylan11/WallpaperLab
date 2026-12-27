@@ -1,7 +1,7 @@
 # Wallpaper Lab roadmap
 
 This record combines the application review in 0.32.0-beta.1 with the interface
-work in 0.33.0-beta.1 and switcher and startup corrections through 0.34.0-beta.2.
+work in 0.33.0-beta.1 and switcher and startup corrections through 0.34.0-beta.3.
 **Implemented** describes code in the beta branch.
 **Partial** identifies the missing test or product capability. **Open** items
 need further work before a stable release. Each row points to a way to verify
@@ -18,7 +18,7 @@ current evidence.
 | P0 | Native login | Partial. Optional deployment and recovery checks exist. Resolve the reported compositor teardown crash and repeat real authentication, keyring, fallback and cold-boot checks before recommending it for routine use. |
 | P1 | Performance | Implemented. Bound thumbnail work, reuse query results, throttle idle input and keep media queries off the rendering path. Compare the selector and renderer separately using [recorded workloads](RENDERER_AND_IDLE_CHECKS.md). |
 | P1 | Library and input | Implemented. Keep Classic and the three selectable views. Verify Unicode search, rapid clicks, small windows, both Super keys and the in-app Super modifier with [private input tests](../tests/library_input.py). |
-| P1 | Workshop and desktop integrations | Partial. Local imports, Caelestia, media, simulated awww and compositor fixtures have coverage. Repeat with a real Steam subscription and download, an active awww daemon and mixed-DPI outputs. |
+| P1 | Workshop and desktop integrations | Partial. Local imports, Caelestia, media, authenticated Steam search and real awww playback on virtual outputs have coverage. Verify a new Steam subscription and download and physical mixed-DPI outputs. |
 | P1 | Multiple displays | Partial. Private output reconnect and restore checks exist. Repeat on physical displays through disconnect, sleep and resume across drivers. |
 | P1 | Languages and appearance | Implemented. Audit the source catalog and diagnostic routes, check glyphs and rotate all palettes, languages and available font choices in [gallery tests](../tests/gallery_graphics.py). Native-speaker review and full assistive technology coverage remain open. |
 | P2 | Contributor readiness | Implemented. Keep public build instructions, pinned patch queues, CI, security reporting, issue forms, licensing and release exports aligned. Follow [Contributing](../CONTRIBUTING.md) and [Releasing](RELEASING.md). |
@@ -51,6 +51,16 @@ Actual frame timing depends on hardware and compositor scheduling.
 | Selection | Thin UI accent on the independently chosen tray. Check all 760 palette pairs in the preferences test and sample [rendered pixels](../tests/switcher_colors_integration.py). |
 | Window startup | The library, preview and shortcut now report an unavailable display or graphics context and exit cleanly. [Check both failures](../tests/display_unavailable.py) with an isolated profile. |
 | Physical confirmation | Super+Tab was confirmed on Hyprland with 0.33. Repeat Wave transitions on the intended displays at their native refresh rates. |
+
+### Desktop release candidate checks — 0.34.0-beta.3
+
+| Area | Evidence and remaining work |
+| --- | --- |
+| Shortcut capture | Implemented. [Input regression](../tests/library_input.py) checks that the Super target stays put and Esc leaves Settings open before the next recording. |
+| Carousel timing | Implemented. [Wave](../tests/wave_motion.py) checks 144 and 240 Hz targets, lower settled cadence, missing refresh information and reduced motion. Verify presentation on physical displays. |
+| Login | Partial. [Supervisor tests](../tests/login_deploy_test.py) cover stalled exit, fallback, long credential entry and private process cleanup. Recheck a newly published bundle on hardware. |
+| Display recovery | Partial. Virtual output power, reconnect, mixed scales, independent video playback and fullscreen pause passed. Repeat with a real sleep cycle and physical cables. |
+| Release | Keep the beta label. Check the [test record](../tests/RESULTS.md), branch CI, archives, rollback and [release procedure](RELEASING.md) before publication. |
 
 ## Before stable 1.0
 

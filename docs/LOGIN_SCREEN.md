@@ -354,7 +354,17 @@ If the selected scene fails to initialize, the supervisor tries the static nativ
 background with the same login UI. If the private compositor or native greeter
 cannot start, it falls back to the package's terminal agreety on the allocated VT.
 The compositor startup deadline is 75 seconds, including a possible 30-second
-renderer attempt and native-background fallback. A graphics driver/VT/PAM failure
+renderer attempt and native-background fallback. Once the greeter is ready,
+there is no deadline for entering credentials. After it acknowledges a session
+or reports failure, the supervisor allows five seconds for the private
+compositor to exit before starting bounded cleanup. This grace period excludes
+marker detection and process cleanup time. A normal exit wakes the supervisor
+immediately. A helper killed before it can report an outcome or a process that
+leaves the private group may still require manual recovery.
+
+These changes apply to newly published login bundles. Updating only the
+desktop application leaves an existing login bundle unchanged.
+A graphics driver/VT/PAM failure
 can still prevent these fallbacks; they are not a replacement for a recovery TTY.
 
 The **Login screen** integration toggle changes editor visibility only. To

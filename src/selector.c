@@ -787,7 +787,10 @@ int carousel_popup_main(void) {
         StopPopupLoaders(loaders);
         return LAB_POPUP_WINDOW_ERROR;
     }
-    SetAppIcon();InitBackdrop();SetExitKey(KEY_NULL);SetTargetFPS(lab_option("simple_ui")?45:120);
+    SetAppIcon();InitBackdrop();SetExitKey(KEY_NULL);
+    const int lightweight=lab_option("simple_ui");
+    const int activeFPS=popup_target_fps(lab_popup_refresh(),lightweight,1);
+    const int settledFPS=popup_target_fps(lab_popup_refresh(),lightweight,0);
     InitPopupImages();
     RenderTexture2D panel=LoadRenderTexture(layout.width,layout.height);
     RenderTexture2D canvas=LoadRenderTexture(frame.width,frame.height);
@@ -842,6 +845,7 @@ int carousel_popup_main(void) {
         if(closing&&visibility<=0)break;
         const float duration=lab_option("switcher_motion")/1000.f;
         bool reduced=lab_option("reduce_motion");
+        bool moving=closing||visibility<1;
         // Only Grid needs an independent zoom track per cover. The moving
         // layouts derive focus from one continuous scroll position.
         if(g_targetMode==MODE_GRID)for(int j=0;j<count;j++){
@@ -849,9 +853,13 @@ int carousel_popup_main(void) {
             if(reduced)zoomMotion[i]=(PopupMotion){j==position,0};
             else popup_motion_timed(&zoomMotion[i],j==position?1:0,dt,duration);
             wallpapers[i].hoverAnim=Clamp(zoomMotion[i].value,0,1);
+            if(fabsf(zoomMotion[i].value-(j==position))>.002f)moving=true;
         }
         if(reduced)scrollMotion=(PopupMotion){targetPhase,0};
         else popup_motion_timed(&scrollMotion,targetPhase,dt,duration);
+        if(g_targetMode!=MODE_GRID&&fabsf(scrollMotion.value-targetPhase)>.002f)moving=true;
+        const int targetFPS=moving?activeFPS:settledFPS;
+        SetTargetFPS(targetFPS);
         float phase=count>0?fmodf(scrollMotion.value+count,count):0;
         UploadImages();
         popupHitCount=0;popupHitOffset=frame.padding;
@@ -879,7 +887,7 @@ int carousel_popup_main(void) {
         // Report the same frame's selection and clipped hit targets.
         float focus=position<0?0:g_targetMode==MODE_GRID?wallpapers[indices[position]].hoverAnim:
                     popup_focus(popup_distance(position,phase,count));
-        const char* popupTrace=getenv("WALLPAPER_LAB_POPUP_STATE");if(popupTrace){FILE* f=fopen(popupTrace,"w");if(f){fprintf(f,"{\"design\":%d,\"theme\":%d,\"font\":\"%s\",\"general_font_override\":%s,\"selected\":%d,\"position\":%d,\"baseline\":%d,\"steps\":%d,\"padding\":%d,\"width\":%d,\"height\":%d,\"tile\":%d,\"focus\":%.3f,\"hits\":[",ActiveThemeDesign(),themeId,lab_font_family(),lab_option("general_font_enabled")?"true":"false",position>=0?indices[position]:-1,position,baseline,steps,frame.padding,layout.width,layout.height,layout.tile,focus);for(int hit=0;hit<popupHitCount;hit++){PopupHit h=popupHits[hit];fprintf(f,"%s[%d,%.1f,%.1f,%.1f,%.1f]",hit?",":"",h.index,h.rect.x,h.rect.y,h.rect.width,h.rect.height);}fprintf(f,"]}\n");fclose(f);}}
+        const char* popupTrace=getenv("WALLPAPER_LAB_POPUP_STATE");if(popupTrace){FILE* f=fopen(popupTrace,"w");if(f){fprintf(f,"{\"design\":%d,\"theme\":%d,\"font\":\"%s\",\"general_font_override\":%s,\"selected\":%d,\"position\":%d,\"baseline\":%d,\"steps\":%d,\"padding\":%d,\"width\":%d,\"height\":%d,\"tile\":%d,\"target_fps\":%d,\"focus\":%.3f,\"hits\":[",ActiveThemeDesign(),themeId,lab_font_family(),lab_option("general_font_enabled")?"true":"false",position>=0?indices[position]:-1,position,baseline,steps,frame.padding,layout.width,layout.height,layout.tile,targetFPS,focus);for(int hit=0;hit<popupHitCount;hit++){PopupHit h=popupHits[hit];fprintf(f,"%s[%d,%.1f,%.1f,%.1f,%.1f]",hit?",":"",h.index,h.rect.x,h.rect.y,h.rect.width,h.rect.height);}fprintf(f,"]}\n");fclose(f);}}
 
         if(captureDir&&!closing){
             if(captureStep!=steps){captureStep=steps;captureStage=0;captureStart=GetTime();}

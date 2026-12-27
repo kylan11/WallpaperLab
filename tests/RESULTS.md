@@ -8,9 +8,62 @@ outside Git under `local/` or isolated XDG directories.
 
 ## Current beta baseline
 
-The current source version is **0.34.0-beta.2**. Earlier 1.x–2.x labels below identify
+The current source version is **0.34.0-beta.3**. Earlier 1.x–2.x labels below identify
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
+
+## Desktop release candidate — 0.34.0-beta.3, 2026-12-27
+
+- The previous Arch input job timed out when recording after Escape. The
+  [input test](library_input.py) reproduced a 60 px shift in the Super target
+  after the first frame. Its original center could cancel recording instead.
+  Reserving the wider caption keeps both targets fixed. Physical Super keys,
+  virtual Super, Escape and immediate re-recording passed in private Xvfb.
+- Release and Clang ASan/UBSan each passed 33/33 CTest cases and the native
+  input and Wave checks. Leak detection was off. Prebuilt engine dependencies
+  were outside sanitizer coverage.
+- [Login deployment](login_deploy_test.py) passed 19 tests. A simulated
+  compositor that lingered for 8.5 seconds after success or failure was
+  released in about 6.1 seconds with the default grace and detection interval.
+  Normal simulated exit took 0.37 seconds. A separate process-group fixture
+  verified termination of a resistant descendant in three repeat checks.
+  This does not resolve the historical DRM crash or validate real PAM recovery.
+
+### Selector timing
+
+The comparison used a private 1600 × 1000 Xvfb display, software rendering
+with three worker threads, five synthetic covers, Wave at 100% size, 132%
+zoom, 24 px amplitude and 350 ms motion. Each case warmed up for 1.4 seconds,
+then held for five seconds and advanced 25 times in five seconds. The
+Hyprland monitor fixture reported 143.981 or 240.002 Hz. Each row represents
+one trial. CPU is the median of quarter-second process samples from procfs,
+where 100% represents one CPU core. Intervals use post-draw trace timestamps.
+
+| Focused output | Phase | Median interval, beta.2 → beta.3 | Median CPU, beta.2 → beta.3 |
+| --- | --- | --- | --- |
+| 144 Hz | Held | 8.33 → 13.89 ms | 108 → 68% |
+| 144 Hz | Scrolling | 8.33 → 6.94 ms | 108 → 135% |
+| 240 Hz | Held | 8.33 → 16.67 ms | 104 → 56% |
+| 240 Hz | Scrolling | 8.33 → 4.17 ms | 116 → 207% |
+
+Higher active cadence costs more CPU in software rendering. Held cadence
+reduces work. Neither trace timestamps nor the configured FPS measure real
+presentation. These numbers exclude the separate desktop renderer.
+
+### Earlier installed baseline checked on the same day
+
+The cold boot used a 0.30.2-beta.1 greeter and 0.34.0-beta.2 desktop.
+Login, keyring unlock and both wallpaper layers were observed. One clean
+boot cannot rule out an intermittent compositor failure.
+
+On beta.2, authenticated Steam search returned 50 results without a
+subscription change. The offline fixture covered 22 languages. Local catalog
+indexing does not prove scene compatibility. A real awww 0.12.1 daemon passed
+24 checks on two private Sway outputs, including GIF playback and final
+pixels for 14 effects. Hyprland monitor queries were simulated. Separate
+native renderer checks covered ten dual-output handoffs, corrupt replacement
+rejection, scale changes, fullscreen pause, virtual output power cycling and
+reverse-order reconnection. System suspend and physical unplug remain open.
 
 ## Window startup and shortcut regression — 0.34.0-beta.2, 2026-12-26
 

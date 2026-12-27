@@ -214,6 +214,7 @@ int lab_record_shortcut(int enabled);
 int lab_set_shortcut(const char *combo,int enabled);
 int lab_popup_poll(int *steps,int *released);
 int lab_popup_selection(int count,int current,int steps);
+double lab_popup_refresh(void);
 int lab_popup_max_width(void);
 int lab_popup_max_height(void);
 enum { LAB_POPUP_WINDOW_ERROR = -2 };
