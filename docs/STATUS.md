@@ -1,19 +1,15 @@
 # Current beta status
 
-The [**0.34.0-beta.4** release](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.4)
-restores compact Wave spacing, removes
-card shadows in all four layouts and leaves the desktop visible behind Wave.
+The [**0.34.0-beta.5 release**](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.5)
+reduces CPU use when the library sits idle and speeds up repeated carousel
+commands. The built-in renderer handles most imported PNG and JPEG images
+directly, skips unchanged video frames and fixes a particle shader error.
+See the [performance checks](../tests/RESULTS.md#performance-checks) for the
+workloads and results.
 
-It keeps the Super button in place while recording shortcuts. The carousel adapts
-to the focused display’s refresh rate. After a confirmed login or failure,
-the supervisor limits how long it waits for a stalled compositor to exit. Native
-login remains experimental. See the [combined
-roadmap](ROADMAP.md), [UI checklist](ROADMAP.md#ui--interaction-and-feedback)
-and [verification report](../tests/RESULTS.md).
-
-The **0.34.0-beta.5** development build limits idle repaints, repairs a particle
-shader error and reduces work for local still images, videos and carousel input.
-See [performance checks](../tests/RESULTS.md#performance-checks) for scope and limits.
+Native login remains experimental. See the [combined roadmap](ROADMAP.md),
+[UI checklist](ROADMAP.md#ui--interaction-and-feedback) and
+[verification report](../tests/RESULTS.md).
 
 ## Version mapping and release policy
 
@@ -42,8 +38,8 @@ See [performance checks](../tests/RESULTS.md#performance-checks) for scope and l
 | 0.34.0-beta.1 | Wave spacing, hit testing, reduced motion and switcher selection contrast |
 | 0.34.0-beta.2 | Controlled shutdown when the display or graphics context is unavailable |
 | 0.34.0-beta.3 | Shortcut capture, output-aware switcher timing and greeter recovery |
-| **0.34.0-beta.4** | Compact Wave stack and shadow-free switcher cards |
-| 0.34.0-beta.5 | Development build with idle, rendering and carousel changes |
+| 0.34.0-beta.4 | Compact Wave stack and shadow-free switcher cards |
+| **0.34.0-beta.5** | Lower idle CPU use, native local stills, faster carousel input and video frame reuse |
 
 The executable, build manifest, installer, full source archive and release tag
 use the same complete version. Subsequent releases use `0.x.y-beta.N` and GitHub's

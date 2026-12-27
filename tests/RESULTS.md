@@ -14,7 +14,7 @@ known issues and release criteria are tracked in [beta status](../docs/STATUS.md
 
 ## Performance checks
 
-The 0.34.0-beta.5 development build was compared with beta.4 on the same
+The 0.34.0-beta.5 build was compared with beta.4 on the same
 Ryzen 7 7700X and RTX 5070, using private headless Sway sessions at 1920 × 1080.
 The desktop renderer kept running. These are warm samples from one machine.
 CPU percentages refer to one logical core. Protocol traces count submitted
@@ -75,6 +75,22 @@ library input checks under Xvfb. Leak detection was disabled and prebuilt
 libraries were outside sanitizer coverage. The installer tests cover both
 launcher formats. Physical Hyprland timing, low-end GPUs, real audio and
 long-session memory behavior remain unverified in this pass.
+
+### Beta.5 release checks
+
+The [tested commit](https://github.com/scolapvsta/WallpaperLab/commit/1f2a95953738ec5af11003a181327989c9b37946)
+passed [CI](https://github.com/scolapvsta/WallpaperLab/actions/runs/52183296176).
+The packaged build ran on a two-monitor Hyprland desktop. The existing
+wallpaper appeared on both outputs after the upgrade. The launcher, menu
+entry, startup setting, Super+Tab binding and saved preferences were verified.
+The host used private copies of several Arch libraries. These are separate
+from the public installer, which checks for system packages.
+
+Offline tests with simulated package queries covered a fresh installation,
+upgrading with an active wallpaper, failed upgrade recovery and removal.
+A separate beta.4 to beta.5 upgrade exercised repeat and release events
+and restored the previous launcher and receipt. The full source archive
+passed standalone patch application and all 205 patched file comparisons.
 
 ## Compact Wave — 0.34.0-beta.4, 2026-12-27
 

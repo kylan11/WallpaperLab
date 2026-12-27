@@ -1,7 +1,8 @@
 # Wallpaper Lab roadmap
 
 This record combines the application review in 0.32.0-beta.1 with the interface
-work in 0.33.0-beta.1 and switcher and startup corrections through 0.34.0-beta.4.
+work in 0.33.0-beta.1 and the startup, switcher and performance changes through
+0.34.0-beta.5.
 **Implemented** describes code in the published beta.
 **Partial** identifies the missing test or product capability. **Open** items
 need further work before a stable release. Each row points to a way to verify
@@ -10,7 +11,7 @@ current evidence.
 
 ## Performance work in 0.34.0-beta.5
 
-The following changes are in development. See [measurements and remaining checks](../tests/RESULTS.md#performance-checks).
+These changes shipped in [beta.5](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.5). See [measurements and remaining checks](../tests/RESULTS.md#performance-checks).
 
 | Priority | Change | Follow-up |
 | --- | --- | --- |

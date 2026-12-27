@@ -1,11 +1,9 @@
 # Install Wallpaper Lab on Arch Linux
 
-[**0.34.0-beta.4**](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.4) is an open beta for **Arch Linux x86_64 with Hyprland**.
-This release brings back the compact Wave layout and removes shadows from the carousel.
-
-The development branch builds **0.34.0-beta.5**. For a local build, follow
-the [source instructions](../README.md#build-from-source). The downloads below
-are for the published version.
+[**0.34.0-beta.5**](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.5) is an open beta for **Arch Linux x86_64 with Hyprland**.
+If you saved the install script from an earlier release, download it again.
+Each copy installs the version it shipped with. Close the library window
+before updating. You can leave your wallpaper running.
 
 Use an up-to-date system with **glibc 2.44 or newer**. Local media works without
 Steam. A fresh install leaves startup, global shortcuts and system login disabled.
@@ -16,7 +14,7 @@ Steam. A fresh install leaves startup, global shortcuts and system login disable
 
 ## Install
 
-Download [Install-Wallpaper-Lab.sh](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Install-Wallpaper-Lab.sh).
+Download [Install-Wallpaper-Lab.sh](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.5/Install-Wallpaper-Lab.sh).
 Open a terminal in the download directory and run the helper as your **regular user**.
 
 ```sh
@@ -29,13 +27,13 @@ installer and checks it against the release checksum before running it.
 ### Manual download
 
 If you want to keep a copy for later, save the
-[installer](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run)
-and [SHA256SUMS](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/SHA256SUMS)
+[installer](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.5/Wallpaper-Lab-0.34.0-beta.5-Arch-x86_64.run)
+and [SHA256SUMS](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.5/SHA256SUMS)
 in the same directory. Check the installer and run it only if the check passes.
 
 ```sh
-grep -F '  Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run' SHA256SUMS | sha256sum --check - &&
-  bash Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run
+grep -F '  Wallpaper-Lab-0.34.0-beta.5-Arch-x86_64.run' SHA256SUMS | sha256sum --check - &&
+  bash Wallpaper-Lab-0.34.0-beta.5-Arch-x86_64.run
 ```
 
 Use the official release for both files. A matching checksum detects corruption.
@@ -141,6 +139,10 @@ exists. Restore the launcher with mode 0755 and the matching receipt with mode
 0600, then run `~/.local/bin/wallpaper-lab --restore`. Leave current preferences
 in place and never copy an old PID record into the live state directory.
 
+If you removed the old runtime, use the beta.5 installer to
+[uninstall](#verify-or-uninstall) first. Then reinstall from the
+[beta.4 release](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.4).
+
 ## Verify or uninstall
 
 **Check the installer.** Use the [manual download](#manual-download) files.
@@ -148,7 +150,7 @@ The following verifies the embedded payload, dependencies and CLI without
 replacing the installation or downloading Steamworks.
 
 ```sh
-bash Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run --check
+bash Wallpaper-Lab-0.34.0-beta.5-Arch-x86_64.run --check
 ```
 
 **Remove the beta.** First disable any startup hooks, shortcuts or integrations
@@ -157,7 +159,7 @@ you no longer want. If you deployed system login, follow the
 Run this only when you are ready to uninstall.
 
 ```sh
-bash Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run --uninstall
+bash Wallpaper-Lab-0.34.0-beta.5-Arch-x86_64.run --uninstall
 ```
 
 This stops the current Wallpaper Lab renderer and removes the matching beta
