@@ -30,12 +30,16 @@ space around the stack transparent.
   Software captures test geometry and pixels. Physical presentation timing
   on a mixed-refresh desktop still needs visual confirmation.
 
+The installed [Wave build](https://github.com/scolapvsta/WallpaperLab/commit/08ee7eb5709249e9c519c18709345c83fea77d0b)
+passed seven isolated installer checks, 32 popup captures and seven preview
+clicks. The upgrade preserved both display assignments, preferences and
+Super+Tab. The maintainer confirmed the new layout on Hyprland.
+
 ## Desktop beta — 0.34.0-beta.3, 2026-12-27
 
 ### Public release verification
 
-- [GitHub prerelease](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3) and tag
-  `v0.34.0-beta.3` point to [e752d26](https://github.com/scolapvsta/WallpaperLab/commit/e752d26e66cd3588900eb48d7680ba48385aeed9).
+- The former `v0.34.0-beta.3` prerelease used [e752d26](https://github.com/scolapvsta/WallpaperLab/commit/e752d26e66cd3588900eb48d7680ba48385aeed9).
   Both [CI jobs](https://github.com/scolapvsta/WallpaperLab/actions/runs/52151073569) passed on this revision.
 - The packaged runtime passed seven isolated offline checks and nine checks in
   the active upgrade suite, including forced rollback. Tests used extracted

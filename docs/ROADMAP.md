@@ -60,7 +60,7 @@ Actual frame timing depends on hardware and compositor scheduling.
 | Carousel timing | Implemented. [Wave](../tests/wave_motion.py) checks 144 and 240 Hz targets, lower settled cadence, missing refresh information and reduced motion. Verify presentation on physical displays. |
 | Login | Partial. [Supervisor tests](../tests/login_deploy_test.py) cover stalled exit, fallback, long credential entry and private process cleanup. Recheck a newly published bundle on hardware. |
 | Display recovery | Partial. Virtual output power, reconnect, mixed scales, independent video playback and fullscreen pause passed. Repeat with a real sleep cycle and physical cables. |
-| Release | Published as a [GitHub prerelease](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3). [Verification](../tests/RESULTS.md#public-release-verification) covers the tag, CI, rollback and public downloads. Follow the [release procedure](RELEASING.md) for future builds. |
+| Release | Superseded by [0.34.0-beta.4](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.4). [Verification](../tests/RESULTS.md#public-release-verification) covers the tag, CI, rollback and public downloads. Follow the [release procedure](RELEASING.md) for future builds. |
 
 ### Compact Wave — 0.34.0-beta.4
 

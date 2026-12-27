@@ -1,8 +1,7 @@
 # Install Wallpaper Lab on Arch Linux
 
-[**0.34.0-beta.3**](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3) is an open beta for **Arch Linux x86_64 with Hyprland**.
-The current source build, **0.34.0-beta.4**, restores overlapping Wave covers
-and removes carousel card shadows. The downloads below are still beta.3.
+[**0.34.0-beta.4**](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.4) is an open beta for **Arch Linux x86_64 with Hyprland**.
+This release brings back the compact Wave layout and removes shadows from the carousel.
 
 Use an up-to-date system with **glibc 2.44 or newer**. Local media works without
 Steam. A fresh install leaves startup, global shortcuts and system login disabled.
@@ -13,7 +12,7 @@ Steam. A fresh install leaves startup, global shortcuts and system login disable
 
 ## Install
 
-Download [Install-Wallpaper-Lab.sh](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Install-Wallpaper-Lab.sh).
+Download [Install-Wallpaper-Lab.sh](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Install-Wallpaper-Lab.sh).
 Open a terminal in the download directory and run the helper as your **regular user**.
 
 ```sh
@@ -26,13 +25,13 @@ installer and checks it against the release checksum before running it.
 ### Manual download
 
 If you want to keep a copy for later, save the
-[installer](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run)
-and [SHA256SUMS](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/SHA256SUMS)
+[installer](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run)
+and [SHA256SUMS](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/SHA256SUMS)
 in the same directory. Check the installer and run it only if the check passes.
 
 ```sh
-grep -F '  Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run' SHA256SUMS | sha256sum --check - &&
-  bash Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run
+grep -F '  Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run' SHA256SUMS | sha256sum --check - &&
+  bash Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run
 ```
 
 Use the official release for both files. A matching checksum detects corruption.
@@ -144,7 +143,7 @@ The following verifies the embedded payload, dependencies and CLI without
 replacing the installation or downloading Steamworks.
 
 ```sh
-bash Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run --check
+bash Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run --check
 ```
 
 **Remove the beta.** First disable any startup hooks, shortcuts or integrations
@@ -153,7 +152,7 @@ you no longer want. If you deployed system login, follow the
 Run this only when you are ready to uninstall.
 
 ```sh
-bash Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run --uninstall
+bash Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run --uninstall
 ```
 
 This stops the current Wallpaper Lab renderer and removes the matching beta

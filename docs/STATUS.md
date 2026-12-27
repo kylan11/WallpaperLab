@@ -1,10 +1,10 @@
 # Current beta status
 
-The **0.34.0-beta.4** source build restores compact Wave spacing, removes
+The [**0.34.0-beta.4** release](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.4)
+restores compact Wave spacing, removes
 card shadows in all four layouts and leaves the desktop visible behind Wave.
 
-The [**0.34.0-beta.3** release](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3)
-keeps the Super button in place while recording shortcuts. The carousel adapts
+It keeps the Super button in place while recording shortcuts. The carousel adapts
 to the focused display’s refresh rate. After a confirmed login or failure,
 the supervisor limits how long it waits for a stalled compositor to exit. Native
 login remains experimental. See the [combined

@@ -9,7 +9,7 @@ and you can flip through them without opening the library.
 
 [**Download the Arch Linux beta**](#download-and-install) · [User guide](docs/USER_GUIDE.md) · [Known issues](docs/STATUS.md#known-issues-and-limits)
 
-![Wallpaper Lab in Studio view, with the library on the left and a sunset over a lake on the right](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Wallpaper-Lab-Studio.png)
+![Wallpaper Lab in Studio view, with the library on the left and a sunset over a lake on the right](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Wallpaper-Lab-Studio.png)
 
 *Studio view with the 2077 theme. The landscapes in these screenshots are examples.
 You’ll start with your own collection.*
@@ -17,11 +17,10 @@ You’ll start with your own collection.*
 ## Download and install
 
 I test Wallpaper Lab on **Arch Linux x86_64 with Hyprland**. The
-[0.34.0-beta.3 release](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3)
-needs Python 3 and glibc 2.44 or newer. The compact Wave layout is in
-the **0.34.0-beta.4** [source build](#build-from-source).
+[0.34.0-beta.4 release](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.4)
+needs Python 3 and glibc 2.44 or newer.
 
-Download [Install-Wallpaper-Lab.sh](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Install-Wallpaper-Lab.sh)
+Download [Install-Wallpaper-Lab.sh](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Install-Wallpaper-Lab.sh)
 and run it from your download folder **without sudo**.
 
 ```sh
@@ -31,8 +30,8 @@ sh Install-Wallpaper-Lab.sh
 The script downloads the installer, checks its SHA-256 checksum and installs
 Wallpaper Lab in your home directory. It asks before installing system packages.
 
-For a manual install, get the [.run file](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run)
-and [SHA256SUMS](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/SHA256SUMS).
+For a manual install, get the [.run file](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Wallpaper-Lab-0.34.0-beta.4-Arch-x86_64.run)
+and [SHA256SUMS](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/SHA256SUMS).
 The [install guide](docs/BETA.md#manual-download) covers verification, updates,
 rollback and removal.
 
@@ -57,7 +56,7 @@ I use <kbd>Super</kbd> + <kbd>Tab</kbd>. Hold Super and tap Tab to browse,
 then let go to apply your pick. Press Esc to keep the current wallpaper.
 
 <p align="center">
-  <img src="https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Wallpaper-Lab-Wave.png" width="620" alt="The Wave carousel with the selected wallpaper raised above the other favorites">
+  <img src="https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Wallpaper-Lab-Wave.png" width="620" alt="The Wave carousel with the selected wallpaper raised above the other favorites">
 </p>
 
 The layout above is **Wave**. You can also choose Grid, River or Vertical.
@@ -69,7 +68,7 @@ If you’d rather see a larger preview before changing the desktop, go to
 **Settings → Appearance → Library view** and choose **Cinema**. Pick a
 [monitor](docs/USER_GUIDE.md#library-and-displays) and press Enter when you’re ready.
 
-![Cinema view with a wide preview above the other wallpapers in the library](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Wallpaper-Lab-Cinema.png)
+![Cinema view with a wide preview above the other wallpapers in the library](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Wallpaper-Lab-Cinema.png)
 
 To get the same wallpapers back after a reboot, turn on **Settings → General →
 Restore wallpaper at sign-in**. This works with your existing login screen.
@@ -93,7 +92,7 @@ thing you can send. Please [report security issues privately](SECURITY.md#report
 
 ## Build from source
 
-The [full source archive](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Wallpaper-Lab-0.34.0-beta.3-source.tar.xz)
+The [full source archive](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Wallpaper-Lab-0.34.0-beta.4-source.tar.xz)
 includes the pinned submodules. GitHub’s automatic archives leave them out.
 
 <details>
