@@ -32,9 +32,10 @@ known issues and release criteria are tracked in [beta status](../docs/STATUS.md
   passed mute and unmute checks on isolated PipeWire. The host unmute check
   failed with very low per-stream gain on both beta.2 and beta.3.
 
-The documentation pass checked relative links and anchors across 35 Markdown
-files and matched all eight versioned README links against the published tag
-and asset list. All 33 Release CTest cases passed again.
+After the README rewrite, all 146 relative links and anchors across 35 Markdown
+files resolved. The eight versioned README links matched the release tag and
+asset list. GitHub’s Markdown renderer kept the icon and all three screenshots.
+All 33 Release CTest cases passed again.
 
 ### Input and login checks
 
