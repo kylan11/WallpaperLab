@@ -1,0 +1,234 @@
+diff --git a/src/WallpaperEngine/Data/LocalImage.h b/src/WallpaperEngine/Data/LocalImage.h
+new file mode 100644
+index 0000000..b92681b
+--- /dev/null
++++ b/src/WallpaperEngine/Data/LocalImage.h
+@@ -0,0 +1,13 @@
++#pragma once
++
++#include <string>
++
++namespace WallpaperEngine::Data {
++// Preserve the exact wrapper of existing imports. Edited pages still run as web projects.
++inline std::string localImagePage (const std::string& media) {
++    return "<!doctype html><meta charset='utf-8'><style>"
++           "html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}"
++           "img{display:block;width:100%;height:100%;object-fit:cover}</style>"
++           "<img draggable='false' src='" + media + "'>";
++}
++}
+diff --git a/src/WallpaperEngine/Data/Model/StillImage.h b/src/WallpaperEngine/Data/Model/StillImage.h
+new file mode 100644
+index 0000000..929504e
+--- /dev/null
++++ b/src/WallpaperEngine/Data/Model/StillImage.h
+@@ -0,0 +1,14 @@
++#pragma once
++
++#include "Wallpaper.h"
++
++namespace WallpaperEngine::Data::Model {
++class StillImage final : public Wallpaper {
++public:
++    using Wallpaper::Wallpaper;
++    // Keep the decoded RGBA buffer below 256 MB. Larger imports retain their web renderer.
++    static bool supportedSize (int w, int h) {
++        return w > 0 && h > 0 && w <= 16384 && h <= 16384 && int64_t (w) * h <= 64000000;
++    }
++};
++}
+diff --git a/src/WallpaperEngine/Data/Parsers/ProjectParser.cpp b/src/WallpaperEngine/Data/Parsers/ProjectParser.cpp
+--- a/src/WallpaperEngine/Data/Parsers/ProjectParser.cpp
++++ b/src/WallpaperEngine/Data/Parsers/ProjectParser.cpp
+@@ -1,9 +1,12 @@
+ #include <algorithm>
++#include <string_view>
+ 
+ #include "ProjectParser.h"
+ #include "WallpaperEngine/Logging/Log.h"
+ 
+ #include "WallpaperParser.h"
++#include "WallpaperEngine/Data/LocalImage.h"
++#include "WallpaperEngine/Data/Model/StillImage.h"
+ 
+ #include "PropertyParser.h"
+ #include "WallpaperEngine/Data/Model/Wallpaper.h"
+@@ -11,6 +14,62 @@
+ 
+ using namespace WallpaperEngine::Data::Parsers;
+ 
++namespace {
++// Inspect container headers only, with bounded work even for malformed imports.
++// Animated PNG, embedded orientation and color profiles need browser support.
++bool simpleImage (std::istream& input, bool png) {
++    auto matches = [&] (std::string_view expected) {
++        for (unsigned char c : expected) if (input.get () != c) return false;
++        return true;
++    };
++    if (!matches (png ? "\x89PNG\r\n\x1a\n" : "\xff\xd8")) return false;
++    size_t budget = 1024 * 1024;
++    for (unsigned i = 0; i < 512 && input; ++i) {
++        size_t length = 0;
++        if (png) {
++            for (int j = 0; j < 4; ++j) length = length * 256 + input.get ();
++            char type[4];
++            if (!input.read (type, 4)) return false;
++            const std::string_view chunk (type, 4);
++            if (!i && (chunk != "IHDR" || length != 13)) return false;
++            if (chunk == "IDAT") return true;
++            if (chunk == "acTL" || chunk == "eXIf" || chunk == "iCCP" || chunk == "IEND") return false;
++            length += 4; // CRC
++        } else {
++            if (input.get () != 0xff) return false;
++            const auto marker = input.get ();
++            if (marker == 0xda) return true; // Start of scan
++            if (marker == 0xe1 || marker == 0xe2) return false; // EXIF or ICC
++            const int hi = input.get ();
++            const int lo = input.get ();
++            if (!input || hi * 256 + lo < 2) return false;
++            length = hi * 256 + lo - 2;
++        }
++        if (length > budget) return false;
++        input.ignore (length);
++        budget -= length;
++    }
++    return false;
++}
++
++std::string localStill (const JSON& data, const AssetLocator& assets) {
++    if (!data.contains ("lab_origin") || data["lab_origin"] != "local" ||
++        !data.contains ("lab_media_kind") || data["lab_media_kind"] != "image" ||
++        !data.contains ("lab_media_file") || !data["lab_media_file"].is_string ()) return {};
++    if (!data.contains ("lab_width") || !data["lab_width"].is_number_integer () ||
++        !data.contains ("lab_height") || !data["lab_height"].is_number_integer () ||
++        !StillImage::supportedSize (data["lab_width"], data["lab_height"])) return {};
++    const auto media = data["lab_media_file"].get<std::string> ();
++    if (media != "media.png" && media != "media.jpg" && media != "media.jpeg") return {};
++    const auto page = WallpaperEngine::Data::localImagePage (media);
++    auto html = assets.read ("index.html");
++    std::string actual (page.size (), '\0');
++    if (!html->read (actual.data (), actual.size ()) || actual != page || html->get () != EOF) return {};
++    if (!simpleImage (*assets.read (media), media == "media.png")) return {};
++    return media;
++}
++}
++
+ static int backgroundId = 0;
+ 
+ ProjectUniquePtr ProjectParser::parse (const JSON& data, AssetLocatorUniquePtr container) {
+@@ -41,7 +100,15 @@
+ 	.assetLocator = std::move (container),
+     });
+ 
+-    result->wallpaper = WallpaperParser::parse (data.require ("file", "Project's main file missing"), *result);
++    const auto file = data.require ("file", "Project's main file missing");
++    if (result->type == Project::Type_Web && file == "index.html") {
++        const auto media = localStill (data, *result->assetLocator);
++        if (!media.empty ()) {
++            result->wallpaper = std::make_unique<StillImage> (WallpaperData { media, *result });
++            return result;
++        }
++    }
++    result->wallpaper = WallpaperParser::parse (file, *result);
+ 
+     return result;
+ }
+diff --git a/src/WallpaperEngine/Render/CWallpaper.cpp b/src/WallpaperEngine/Render/CWallpaper.cpp
+--- a/src/WallpaperEngine/Render/CWallpaper.cpp
++++ b/src/WallpaperEngine/Render/CWallpaper.cpp
+@@ -2,6 +2,7 @@
+ #include "CWallpaper.h"
+ #include "WallpaperEngine/Logging/Log.h"
+ #include "WallpaperEngine/Render/Wallpapers/CScene.h"
++#include "WallpaperEngine/Render/Wallpapers/CStillImage.h"
+ #include "WallpaperEngine/Render/Wallpapers/CVideo.h"
+ #include "WallpaperEngine/Render/Wallpapers/CWeb.h"
+ 
+@@ -367,6 +368,12 @@
+ 	);
+     }
+ 
++    if (wallpaper.is<StillImage> ()) {
++        return std::make_unique<WallpaperEngine::Render::Wallpapers::CStillImage> (
++            wallpaper, context, audioContext, scalingMode, clampMode
++        );
++    }
++
+     if (wallpaper.is<Video> ()) {
+ 	return std::make_unique<WallpaperEngine::Render::Wallpapers::CVideo> (
+ 	    wallpaper, context, audioContext, scalingMode, clampMode
+diff --git a/src/WallpaperEngine/Render/Wallpapers/CStillImage.h b/src/WallpaperEngine/Render/Wallpapers/CStillImage.h
+new file mode 100644
+index 0000000..9f56ded
+--- /dev/null
++++ b/src/WallpaperEngine/Render/Wallpapers/CStillImage.h
+@@ -0,0 +1,69 @@
++#pragma once
++
++#include <cstdio>
++#include <memory>
++#include <stb_image.h>
++#include "WallpaperEngine/Data/Model/StillImage.h"
++#include "WallpaperEngine/Render/CWallpaper.h"
++#include "WallpaperEngine/Render/Helpers/RenderQuality.h"
++
++namespace WallpaperEngine::Render::Wallpapers {
++class CStillImage final : public CWallpaper {
++public:
++    CStillImage (const Wallpaper& wallpaper, RenderContext& context, AudioContext& audioContext,
++                 const WallpaperState::TextureUVsScaling& scalingMode, const uint32_t& clampMode)
++        : CWallpaper (wallpaper, context, audioContext, scalingMode, clampMode) {
++        const auto path = getAssetLocator ().physicalPath (wallpaper.filename);
++        const auto close = [] (FILE* f) { std::fclose (f); };
++        std::unique_ptr<FILE, decltype (close)> file (std::fopen (path.c_str (), "rb"), close);
++        int channels = 0;
++        GLint limit = 0;
++        glGetIntegerv (GL_MAX_TEXTURE_SIZE, &limit);
++        if (!file || !stbi_info_from_file (file.get (), &width, &height, &channels) ||
++            !StillImage::supportedSize (width, height) || width > limit || height > limit)
++            throw std::runtime_error ("Invalid or oversized local image");
++
++        int w = 0, h = 0;
++        std::unique_ptr<stbi_uc, decltype (&stbi_image_free)> pixels (
++            stbi_load_from_file (file.get (), &w, &h, &channels, STBI_rgb_alpha), stbi_image_free);
++        if (!pixels || w != width || h != height) throw std::runtime_error ("Cannot decode local image");
++
++        // Match the import page's black background, including transparent PNG edges.
++        if (channels == 2 || channels == 4) {
++            for (auto p = pixels.get (); p != pixels.get () + size_t (w) * h * 4; p += 4) {
++                for (int c = 0; c < 3; ++c) p[c] = (p[c] * p[3] + 127) / 255;
++                p[3] = 255;
++            }
++        }
++
++        const auto& output = context.getOutput ();
++        m_sceneScale = Quality::targetScale (w, h, output.getFullWidth (), output.getFullHeight ());
++        setupFramebuffers ();
++        width = m_sceneFBO->getTextureWidth (0);
++        height = m_sceneFBO->getTextureHeight (0);
++        auto upload = [&] (GLuint texture) {
++            glBindTexture (GL_TEXTURE_2D, texture);
++            glTexSubImage2D (GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.get ());
++        };
++        if (width == w && height == h) {
++            upload (getWallpaperTexture ());
++        } else {
++            // The source is temporary. Keep only the selected resolution on the GPU.
++            CFBO source ("local-image", TextureFormat_ARGB8888, clampMode, 1, w, h, w, h);
++            upload (source.getTextureID (0));
++            glBindFramebuffer (GL_READ_FRAMEBUFFER, source.getFramebuffer ());
++            glBindFramebuffer (GL_DRAW_FRAMEBUFFER, getWallpaperFramebuffer ());
++            glBlitFramebuffer (0, 0, w, h, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_LINEAR);
++            glBindFramebuffer (GL_FRAMEBUFFER, getWallpaperFramebuffer ());
++        }
++    }
++
++    int getWidth () const override { return width; }
++    int getHeight () const override { return height; }
++    std::optional<uint64_t> frameRevision () const override { return 0; }
++
++private:
++    void renderFrame (const glm::ivec4&) override { }
++    int width = 0, height = 0;
++};
++}

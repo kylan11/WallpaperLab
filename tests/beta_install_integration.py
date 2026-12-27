@@ -14,6 +14,7 @@ receipt=home/'data/wallpaper-lab/installation.json';first=json.loads(receipt.rea
 with zipfile.ZipFile(installer) as z:
  manifest=json.loads(z.read('manifest.json'))
 results['source_commit_matches']=run(launcher,'--build-commit').strip()==manifest['source_commit']
+results['carousel_helper_installed']=first.get('fast_events') is True and (runtime/'carousel_event.py').is_file() and 'carousel_event.py' in launcher.read_text()
 if a.offline:results['steam_runtime_absent']=not (runtime/'lib/libsteam_api.so').exists()
 else:results['workshop_runtime_hash_verified']=(runtime/'lib/libsteam_api.so').exists()
 prefs=home/'config/wallpaper-lab/settings.json';prefs.parent.mkdir(parents=True,exist_ok=True);prefs.write_text(json.dumps({'ui_design':3,'theme_scoped_v3':True,'ui_theme':17,'muted':True,'beta_sentinel':'keep'}));before=prefs.read_bytes()

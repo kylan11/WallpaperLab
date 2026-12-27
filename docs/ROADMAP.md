@@ -8,6 +8,16 @@ need further work before a stable release. Each row points to a way to verify
 the result. The [test report](../tests/RESULTS.md) separates historical and
 current evidence.
 
+## Performance work in 0.34.0-beta.5
+
+The following changes are in development. See [measurements and remaining checks](../tests/RESULTS.md#performance-checks).
+
+| Priority | Change | Follow-up |
+| --- | --- | --- |
+| P0 | Wait for input or the idle deadline after Wayland buffer events. Restore particle includes guarded by the depth sampler. | Repeat on physical outputs and check depth-enabled materials against reference scenes. |
+| P1 | Render eligible local PNG and JPEG files directly, including during transitions. Deliver repeat and release events through the installed launcher when the host already owns the session. | Measure a wider range of imports, keyboard layouts and cold launches. |
+| P2 | Skip unchanged video presentations, bound River drawing to visible slots, index favorites and throttle inspector reads. | Profile decoder wakeups, shared-source mirror playback and thumbnail queue pressure separately. |
+
 ## Application readiness
 
 | Priority | Area | Status and verification |

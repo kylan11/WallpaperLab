@@ -85,10 +85,19 @@ def validate_runtime(stage,version,commit=None):
   clean=env|{'HOME':tmp,**{'XDG_'+key+'_HOME':str(P(tmp)/key) for key in ('DATA','STATE','CONFIG','CACHE')}}
   subprocess.run([str(stage/'wallpaper-lab'),'--list'],env=clean,stdout=subprocess.DEVNULL,check=True,timeout=60)
 
-def launcher_text(runtime,developer=False,legacy=False):
+def launcher_text(runtime,developer=False,legacy=False,fast_events=False):
  directory='"$HOME/.local/share/wallpaper-lab/runtime"' if legacy else shlex.quote(str(runtime))
  deps=':$runtime_dir/deps' if developer else ''
- return f'#!/bin/sh\nruntime_dir={directory}\nexport LD_LIBRARY_PATH="$runtime_dir:$runtime_dir/lib{deps}${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}"\ncd "$runtime_dir" || exit 1\nexec "$runtime_dir/wallpaper-lab" "$@"\n'
+ events = """if [ "$#" = 5 ] && [ "$1" = --carousel-event ] && { [ "$4" != 1 ] || [ "$5" = commit ]; }; then
+    /usr/bin/python3 -IS "$runtime_dir/carousel_event.py" "$2" "$3" "$4" "$5" && exit 0
+fi
+""" if fast_events else ''
+ return f'''#!/bin/sh
+runtime_dir={directory}
+export LD_LIBRARY_PATH="$runtime_dir:$runtime_dir/lib{deps}${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}"
+cd "$runtime_dir" || exit 1
+{events}exec "$runtime_dir/wallpaper-lab" "$@"
+'''
 
 def menu_text(launcher,icon,legacy=False):
  desktop_exec=str(launcher).replace('\\','\\\\').replace('"','\\"').replace('`','\\`').replace('$','\\$').replace('%','%%')
@@ -118,7 +127,7 @@ def installation(base,launcher):
  state=json.loads(receipt.read_text());runtime=P(state['runtime'])
  if runtime.parent!=base/'releases' or runtime.name=='..' or runtime.is_symlink() or (base/'releases').is_symlink() or (runtime/'wallpaper-lab').is_symlink():
   raise RuntimeError('Invalid installation receipt.')
- expected=launcher_text(runtime,state.get('kind')=='developer')
+ expected=launcher_text(runtime,state.get('kind')=='developer',fast_events=state.get('fast_events',False))
  if not launcher.is_file() or launcher.read_bytes()!=expected.encode():
   raise RuntimeError('Launcher was modified or no longer matches the receipt. Preserving installation.')
  return runtime,state
@@ -186,8 +195,10 @@ def publish(base,launcher,data,extracted,release,svg,developer=False):
    print('Keeping modified file:',path)
    del resources[path]
  files={path.name:sha(content) for path,content in resources.items()}
- resources[launcher]=launcher_text(runtime,developer)
+ fast_events=(extracted/'carousel_event.py').is_file()
+ resources[launcher]=launcher_text(runtime,developer,fast_events=fast_events)
  info={'version':release,'kind':'developer' if developer else 'beta','runtime':str(runtime),'backup':str(backups),'files':files}
+ if fast_events:info['fast_events']=True
  if old_runtime:info['previous_runtime']=str(old_runtime)
  resources[receipt]=json.dumps(info,indent=2)+'\n'
  originals={}

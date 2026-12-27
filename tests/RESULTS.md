@@ -8,9 +8,73 @@ outside Git under `local/` or isolated XDG directories.
 
 ## Current beta baseline
 
-The current source version is **0.34.0-beta.4**. Earlier 1.x–2.x labels below identify
+The current source version is **0.34.0-beta.5**. Earlier 1.x–2.x labels below identify
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
+
+## Performance checks
+
+The 0.34.0-beta.5 development build was compared with beta.4 on the same
+Ryzen 7 7700X and RTX 5070, using private headless Sway sessions at 1920 × 1080.
+The desktop renderer kept running. These are warm samples from one machine.
+CPU percentages refer to one logical core. Protocol traces count submitted
+buffers and cannot tell when a physical monitor displayed them.
+
+### Selector
+
+| Workload | beta.4 | beta.5 |
+| --- | ---: | ---: |
+| Idle library, 144 Hz, median CPU in two runs | 46.82%, 46.84% | 3.90%, 3.89% |
+| Idle library, 144 Hz, EGL submissions/s | 826 | 29.2 |
+| Simple UI, 144 Hz, EGL submissions/s | 929 | 12.0 |
+| Horizontal River, 2,048 favorites, mean host CPU | 17.5% | 9.1% |
+| Repeated command to popup state, 144 Hz, median | 64.0 ms | 26.7 ms |
+| Repeated command to popup state, 240 Hz, median | 59.2 ms | 22.7 ms |
+
+The library showed 100 synthetic entries with static covers, design 2 and
+theme 3. CPU sampling lasted five seconds after three seconds of warmup.
+Separate Wayland traces used the last five seconds of buffer timestamps.
+At 60 and 240 Hz, beta.5 also submitted 29.2 buffers/s in normal mode and
+12.0 in simple mode. The [visible idle regression](selector_idle_benchmark.py)
+uses a different theme and checks both redraws and timer progress.
+
+All four layouts reached all 25 steps in separate five-second bursts with
+2,048 favorites at 144 Hz. That is one complete run per layout. The latency
+probe used five Wave covers, 132% zoom, 350 ms motion and 40 repeat commands
+per rate through the installed beta.4 launcher and a staged beta.5 launcher.
+At 144 Hz the median time to the event file fell from 51.2 to 16.0 ms.
+This excludes cold opening, physical input and scan-out. The first step
+still uses the application. Repeat and release can use the helper only
+while a host owns the matching session.
+
+### Built-in renderer
+
+* **Imported PNG.** Two visits to the same 1080p image before and after a
+  switch used 10 processes each in beta.4 and one each in beta.5. Median
+  proportional memory across each process tree fell from 646 and 607 MiB
+  to 158 and 198 MiB. All observed processes exited. The
+  [graphics test](native_image_graphics.py) checked PNG transparency,
+  JPEG, transforms, snapshots and original files at 100%, 75% or 50% scale.
+* **Six PNG changes.** At a 60 fps cap, median command return fell from
+  858 to 626 ms and observed completion from 1,565 to 1,332 ms. Each new
+  700 ms fade produced 43 frames and the previous renderer retired.
+* **Video.** A synthetic 1080p H.264 clip at 24 fps with NVDEC and a 60 fps
+  cap submitted 299 buffers in each five-second baseline and 120 in each
+  repeat. The driver still checks for updates at the cap. The
+  [cadence test](video_cadence_graphics.py) also covered two virtual outputs,
+  slow playback, resize, capture and transitions. This does not measure power.
+* **Scene.** Four particle objects that failed shader compilation in beta.4
+  loaded again. Five NVIDIA C7050 warnings remain. The
+  [shader test](particle_shader_test.cpp) checks the conditional sampler and
+  overrides. Depth-enabled visual fidelity still needs a reference comparison.
+  At 60 fps, median framebuffer allocation for the repaired scene was
+  827 MiB at 100% scale and 597 MiB at 75% in single untraced runs.
+
+Release and ASan/UBSan builds each passed 35 CTest cases, Wave motion and
+library input checks under Xvfb. Leak detection was disabled and prebuilt
+libraries were outside sanitizer coverage. The installer tests cover both
+launcher formats. Physical Hyprland timing, low-end GPUs, real audio and
+long-session memory behavior remain unverified in this pass.
 
 ## Compact Wave — 0.34.0-beta.4, 2026-12-27
 

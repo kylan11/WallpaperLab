@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure CPU time for an idle hidden library with a fixed, synthetic catalog."""
+"""Measure CPU time for an idle library with a fixed, synthetic catalog."""
 
 import argparse
 import json
@@ -18,7 +18,7 @@ def sample(proc):
     return time.monotonic(), (int(stat[11]) + int(stat[12])) / os.sysconf('SC_CLK_TCK')
 
 
-def measure(app, root, simple, seconds):
+def measure(app, root, simple, seconds, visible):
     config = root / 'config/wallpaper-lab'
     config.mkdir(parents=True, exist_ok=True)
     (config / 'settings.json').write_text(json.dumps({
@@ -38,20 +38,28 @@ def measure(app, root, simple, seconds):
     env.update({f'XDG_{key}_HOME': str(root / key.lower()) for key in ('CONFIG', 'STATE', 'CACHE', 'DATA')})
     env.update(HOME=str(root), WALLPAPER_LAB_LIBRARY=str(library), WALLPAPER_LAB_UI_HIDDEN='1',
                WALLPAPER_LAB_UI_READ_ONLY='1', WALLPAPER_LAB_UI_STATE=str(root / 'ui'))
+    if visible:
+        del env['WALLPAPER_LAB_UI_HIDDEN']
     with child([app], env, root / 'selector.log') as proc:
         deadline = time.monotonic() + 15
         while not (root / 'ui').exists():
             assert time.monotonic() < deadline and proc.poll() is None, root / 'selector.log'
             time.sleep(.05)
-        time.sleep(3)
+        time.sleep(5 if visible else 3)
         assert json.loads((root / 'ui').read_text())['results'] == 100
         before = (root / 'ui').stat().st_mtime_ns
         start, ticks = sample(proc)
-        time.sleep(seconds)
+        rates = []
+        for _ in range(seconds):
+            time.sleep(1)
+            rates.append(json.loads((root / 'ui.style').read_text())['fps'])
+        # Unrelated compositor callbacks must not turn a settled window into a busy loop.
+        if visible:
+            assert max(rates) <= 35, ('unbounded idle redraws', rates)
         end, total = sample(proc)
         assert (root / 'ui').stat().st_mtime_ns > before, 'idle selector stopped servicing timers'
         assert not (root / 'state/wallpaper-lab/running.json').exists()
-    return {'simple_ui': simple, 'seconds': round(end-start, 3),
+    return {'simple_ui': simple, 'sampled_fps': rates, 'seconds': round(end-start, 3),
             'cpu_percent_one_core': round(100*(total-ticks)/(end-start), 2)}
 
 
@@ -60,12 +68,13 @@ if __name__ == '__main__':
     parser.add_argument('--app', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--seconds', type=int, default=5)
+    parser.add_argument('--visible', action='store_true', help='Use a private display to test a mapped window')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     root = Path(tempfile.mkdtemp(dir=args.output.resolve(), prefix='selector-idle-'))
     print('Evidence', root, flush=True)
     results = []
     for simple in (False, True):
-        results.append(measure(args.app.resolve(), root / ('simple' if simple else 'normal'), simple, args.seconds))
+        results.append(measure(args.app.resolve(), root / ('simple' if simple else 'normal'), simple, args.seconds, args.visible))
         print(results[-1], flush=True)
     (root / 'results.json').write_text(json.dumps(results, indent=2))

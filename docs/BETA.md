@@ -3,6 +3,10 @@
 [**0.34.0-beta.4**](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.4) is an open beta for **Arch Linux x86_64 with Hyprland**.
 This release brings back the compact Wave layout and removes shadows from the carousel.
 
+The development branch builds **0.34.0-beta.5**. For a local build, follow
+the [source instructions](../README.md#build-from-source). The downloads below
+are for the published version.
+
 Use an up-to-date system with **glibc 2.44 or newer**. Local media works without
 Steam. A fresh install leaves startup, global shortcuts and system login disabled.
 
@@ -128,8 +132,9 @@ Upgrades preserve the startup preference and shortcuts. An existing managed
 startup opt-in gains the Hyprland user target hook described in the
 [user guide](USER_GUIDE.md#session-start-and-resource-settings).
 
-For a manual rollback, the simplest option is to rerun the previous trusted
-installer. To use a backup instead, close the selector and run
+For a manual rollback from beta.5 to beta.4, use the matching backup. The
+beta.4 installer will refuse to overwrite the newer shortcut launcher.
+Close the selector and run
 `~/.local/bin/wallpaper-lab --stop`. Choose a backup containing both
 `launcher` and `installation.json`. Check that its referenced runtime still
 exists. Restore the launcher with mode 0755 and the matching receipt with mode

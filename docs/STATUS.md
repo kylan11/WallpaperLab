@@ -11,6 +11,10 @@ login remains experimental. See the [combined
 roadmap](ROADMAP.md), [UI checklist](ROADMAP.md#ui--interaction-and-feedback)
 and [verification report](../tests/RESULTS.md).
 
+The **0.34.0-beta.5** development build limits idle repaints, repairs a particle
+shader error and reduces work for local still images, videos and carousel input.
+See [performance checks](../tests/RESULTS.md#performance-checks) for scope and limits.
+
 ## Version mapping and release policy
 
 | Label | Meaning |
@@ -39,6 +43,7 @@ and [verification report](../tests/RESULTS.md).
 | 0.34.0-beta.2 | Controlled shutdown when the display or graphics context is unavailable |
 | 0.34.0-beta.3 | Shortcut capture, output-aware switcher timing and greeter recovery |
 | **0.34.0-beta.4** | Compact Wave stack and shadow-free switcher cards |
+| 0.34.0-beta.5 | Development build with idle, rendering and carousel changes |
 
 The executable, build manifest, installer, full source archive and release tag
 use the same complete version. Subsequent releases use `0.x.y-beta.N` and GitHub's

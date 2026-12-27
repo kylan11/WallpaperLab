@@ -67,9 +67,14 @@ class InstallerTest(unittest.TestCase):
         patch.object(mod.subprocess,'run',return_value=CompletedProcess([],0,'{"alive":false}')):
     for svg in (b'<svg id="first"/>',b'<svg id="updated"/>'):
      files={'runtime/wallpaper-lab':b'fixture','arch-dependencies.json':b'{}','wallpaper-lab.svg':svg}
+     if b'updated' in svg:files['runtime/carousel_event.py']=b'# fixture'
      with archive(files) as z:
       manifest=mod.verify(z)
       mod.install(z,manifest,args)
+      launcher=home/'.local/bin/wallpaper-lab'
+      runtime,receipt=mod.installation(data/'wallpaper-lab',launcher)
+      self.assertEqual(receipt.get('fast_events',False),b'updated' in svg)
+      self.assertEqual('carousel_event.py' in launcher.read_text(),b'updated' in svg)
       lines=desktop.read_text().splitlines()
       self.assertEqual([s for s in lines if s.startswith('Icon=')],['Icon='+str(icon)])
       self.assertIn('StartupWMClass=wallpaper-lab',lines)

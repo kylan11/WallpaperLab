@@ -70,6 +70,12 @@ bool displayDirty=false;
 std::string displayMessage,displayInfo;
 std::vector<int> carouselOrder;
 json carousel=json::array(), shortcut, popupSnapshot, placements=json::object();
+std::vector<bool> favoriteItems;
+void indexCarousel(){
+    carouselOrder=carouselItems(carousel,items);
+    favoriteItems.assign(items.size(),false);
+    for(int i:carouselOrder)favoriteItems[i]=true;
+}
 std::vector<ResolutionFilter> resolutions;
 bool switcherDemo=false;std::chrono::steady_clock::time_point demoStarted;
 json switcherDemoProcess;
@@ -284,7 +290,13 @@ void stop(const json& process,bool clearExternal=false) {
 }
 json running() {try{return readJson(stateDir()/"running.json");}catch(...){return json::object();}}
 json selectedRunning(const json& selection=settings){auto process=running();if(process.contains("outputs")){int screen=std::clamp(selection.value("screen",0),0,std::max(0,(int)monitors.size()-1));if(monitors.empty())return json::object();return process["outputs"].value(monitors[screen],json::object());}return process;}
-void refreshRunning(){auto process=selectedRunning();activePath=owned(process)?process.value("path",std::string()):std::string();}
+bool activeAwww=false;
+void refreshRunning(){
+    auto process=selectedRunning();
+    bool valid=owned(process);
+    activePath=valid?process.value("path",std::string()):std::string();
+    activeAwww=valid&&process.value("backend",std::string())=="awww";
+}
 std::vector<lab::RenderGpu> renderGpuList;
 std::vector<std::string> renderArgs(const Item& item,const json& prefs,bool preview) {
     if(!item.reason.empty())throw std::runtime_error(item.reason);
@@ -554,7 +566,7 @@ void init(bool popupOnly=false,bool probeVideos=false,bool interactive=false,boo
         items=interactive?scanForSelector(libraryRoots(),startupVideos):scan(libraryRoots(),probeVideos);
     }
     resolutions=resolutionFilters(items);
-    carouselOrder=carouselItems(carousel,items);
+    indexCarousel();
 }
 // XDG starts a short-lived controller. The owned renderer is the only
 // Wallpaper Lab process needed after the session has been restored.
@@ -762,7 +774,7 @@ int lab_rescan_ready(){
     if(!catalogScan.valid()||catalogScan.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return 0;
     try{auto next=catalogScan.get();auto filters=resolutionFilters(next);stagedItems=std::move(next);stagedResolutions=std::move(filters);stagedCatalogReady=true;return 1;}catch(const std::exception& e){errorMessage=e.what();return -1;}
 }
-void lab_rescan_commit(){catalogReplaced=true;stagedCatalogReady=false;items.swap(stagedItems);carouselOrder=carouselItems(carousel,items);stagedItems.clear();resolutions.swap(stagedResolutions);stagedResolutions.clear();refreshRunning();}
+void lab_rescan_commit(){catalogReplaced=true;stagedCatalogReady=false;items.swap(stagedItems);indexCarousel();stagedItems.clear();resolutions.swap(stagedResolutions);stagedResolutions.clear();refreshRunning();}
 int lab_count(){return std::min((int)items.size(),2048);}
 const char* lab_title(int i){return items.at(i).title.c_str();}
 const char* lab_preview(int i){return items.at(i).preview.c_str();}
@@ -779,7 +791,7 @@ const char* lab_status(){
     statusMessage=lab_tr(mode=="span"?"Panoramico":mode=="mirror"?"Duplicato":"Singolo");
     if(mode=="single"&&!monitors.empty())statusMessage+=" / "+monitors[std::clamp(settings.value("screen",0),0,(int)monitors.size()-1)];
     else statusMessage+=" / "+std::string(lab_tr("Monitor"))+": "+std::to_string(monitors.size());
-    auto active=selectedRunning();bool awww=owned(active)&&active.value("backend",std::string())=="awww";
+    bool awww=activeAwww;
     statusMessage+="    "+std::string(awww?"awww / ":"")+std::to_string(settings.value(awww?"awww_fps":"fps",awww?144:60))+" FPS";
     if(!awww)statusMessage+="    "+std::string(lab_tr(settings.value("muted",true)?"Audio disattivato":"Audio attivo"));return statusMessage.c_str();
 }
@@ -816,7 +828,7 @@ int lab_poll(){
        (sessionFrameDirty?std::chrono::steady_clock::now()>=frameRefreshAfter:integrationDirty))startIntegrationJob();
     if(!pending.valid()||pending.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return 0;
     errorMessage=pending.get();
-    if(deletingIndex>=0){if(errorMessage.empty()){items[deletingIndex].reason="Sfondo spostato nel cestino";carousel=loadCarousel();carouselOrder=carouselItems(carousel,items);deletedResult=deletingIndex;}deletingIndex=-1;}
+    if(deletingIndex>=0){if(errorMessage.empty()){items[deletingIndex].reason="Sfondo spostato nel cestino";carousel=loadCarousel();indexCarousel();deletedResult=deletingIndex;}deletingIndex=-1;}
     try{flushPlacements();}catch(const std::exception& e){errorMessage=e.what();}
     try{refreshRunning();}catch(const std::exception& e){errorMessage=e.what();}
     if(queuedSelection>=0){int next=queuedSelection;queuedSelection=-1;if(next!=lab_current())return lab_start(next,0)?0:-1;}
@@ -895,8 +907,13 @@ int lab_variant_set(int i,int v){return guarded([&]{
 int lab_live_frame(int i,unsigned char* pixels,int capacity,int* width,int* height){
     static auto sent=std::chrono::steady_clock::time_point{};static int lastItem=-1;static uint32_t lastPid=0,lastSequence=0;
     if(i<0||i>=lab_count())return 0;
-    auto current=selectedRunning();if(!owned(current)||current.value("path",std::string())!=items[i].path)return 0;
     auto now=std::chrono::steady_clock::now();
+    static auto nextRead=std::chrono::steady_clock::time_point{};
+    static int lastRead=-1;
+    if(lastRead==i&&now<nextRead)return 0;
+    lastRead=i;
+    nextRead=now+std::chrono::milliseconds(83);
+    auto current=selectedRunning();if(!owned(current)||current.value("path",std::string())!=items[i].path)return 0;
     try{
         if(lastItem!=i||now-sent>std::chrono::milliseconds(500)){
             auto screen=std::clamp(settings.value("screen",0),0,std::max(0,int(monitors.size())-1));
@@ -926,7 +943,7 @@ int lab_width(int i){return items.at(i).width;}
 int lab_height(int i){return items.at(i).height;}
 int lab_audio(int i){return items.at(i).audio;}
 const char* lab_reason(int i){static std::string text;text=localizedDiagnostic(items.at(i).reason);return text.c_str();}
-int lab_favorite(int i){return i>=0&&i<lab_count()&&std::find(carousel.begin(),carousel.end(),json(items[i].path))!=carousel.end();}
+int lab_favorite(int i){return i>=0&&i<(int)favoriteItems.size()&&favoriteItems[i];}
 int lab_carousel_count(){return carouselOrder.size();}
 int lab_carousel_item(int index){const auto& order=carouselOrder;return index>=0&&index<(int)order.size()?order[index]:-1;}
 static CarouselEdit lastEdit;
@@ -937,7 +954,7 @@ int lab_favorite_change(int i,int direction){
         if(!direction&&!lab_favorite(i)&&!items[i].reason.empty())throw std::runtime_error(items[i].reason);
         auto edit=changeCarousel(items.at(i).path,direction);
         carousel=edit.after;
-        carouselOrder=carouselItems(carousel,items);
+        indexCarousel();
         changed=edit.before!=edit.after;
         if(changed)lastEdit=std::move(edit);
     });
@@ -948,7 +965,7 @@ int lab_undo_favorite(){
         undoCarousel(lastEdit);
         carousel=std::move(lastEdit.before);
         lastEdit={};
-        carouselOrder=carouselItems(carousel,items);
+        indexCarousel();
     });
 }
 int lab_change_view(int expected,int value){
@@ -969,7 +986,7 @@ int lab_next(int direction){
 }
 void lab_refresh(){
     if(pending.valid())return;
-    try{startupRegistered=startupEnabled();settings=loadSettings();setLanguage(languageIndex(settings.value("language",std::string("it"))));if(appliedFamily!=effectiveFont()||appliedWeight!=settings.value("font_weight",1))resolveFonts();placements=loadPlacements();carousel=loadCarousel();carouselOrder=carouselItems(carousel,items);shortcut=shortcutSettings();refreshRunning();if(!displayDirty)displayDraft=displayCanvas(displayData,settings);}catch(const std::exception& e){errorMessage=e.what();}
+    try{startupRegistered=startupEnabled();settings=loadSettings();setLanguage(languageIndex(settings.value("language",std::string("it"))));if(appliedFamily!=effectiveFont()||appliedWeight!=settings.value("font_weight",1))resolveFonts();placements=loadPlacements();carousel=loadCarousel();indexCarousel();shortcut=shortcutSettings();refreshRunning();if(!displayDirty)displayDraft=displayCanvas(displayData,settings);}catch(const std::exception& e){errorMessage=e.what();}
 }
 static json workshopView;
 void lab_ws_tick(){workshopView=workshop::snapshot();}

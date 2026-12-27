@@ -722,14 +722,18 @@ static void PopupImages(PopupLayout layout, int count, int* indices, int positio
     // repeated key events cannot leave multiple independently growing outlines.
     bool vertical=g_targetMode==MODE_RIVER_V;
     float extent=vertical?layout.height:layout.width;
-    int closest=count>0?((int)floorf(phase+0.5f)%count):0;
-    for(int pass=0;pass<(enlarged?3:1);pass++)for(int j=0;j<count;j++) {
+    const int radius=popup_river_radius(extent,layout.tile);
+    const int closest=(((int)floorf(phase+.5f)%count)+count)%count;
+    const float direction=lab_option("switcher_reverse")?-1:1;
+    const float zoom=lab_option("switcher_zoom")/100.f-1;
+    for(int pass=enlarged?1:0;pass<(enlarged?3:1);pass++)for(int n=0;n<count&&n<=2*radius;n++) {
+        const int j=popup_river_slot(n,phase,count,radius);
         float d=popup_distance(j,phase,count);
         for(int copy=count==1?0:-1;copy<=(count==1?0:1);copy++) {
-            float offset=(d+copy*count)*(lab_option("switcher_reverse")?-1:1);
+            float offset=(d+copy*count)*direction;
             float focus=popup_focus(offset);
             if(enlarged&&(focus<=0||pass!=(j==closest?2:1)))continue;
-            float size=layout.tile*(1+(enlarged?(lab_option("switcher_zoom")/100.f-1)*focus:0));
+            float size=layout.tile*(1+(enlarged?zoom*focus:0));
             float along=extent/2+offset*layout.tile-size/2;
             float cross=(layout.tile-size)/2;
             if(along+size < -36||along>extent+36)continue;

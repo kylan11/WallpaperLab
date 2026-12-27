@@ -1,0 +1,84 @@
+diff --git a/src/WallpaperEngine/Render/Shaders/ShaderUnit.cpp b/src/WallpaperEngine/Render/Shaders/ShaderUnit.cpp
+--- a/src/WallpaperEngine/Render/Shaders/ShaderUnit.cpp
++++ b/src/WallpaperEngine/Render/Shaders/ShaderUnit.cpp
+@@ -165,7 +165,13 @@
+ 	// replace the first two letters with a comment so the filelength doesn't change
+ 	this->m_preprocessed = this->m_preprocessed.replace (start, 2, "//");
+ 
+-	this->m_includes += content;
++	// Hoisting the soft-blend helper out of its conditional must not expose
++	// the depth lookup when the shader has not defined its sampler alias.
++	if (filename == "common_softblending.h") {
++	    this->m_includes += "#ifdef SOFTBLEND_DEPTH_SAMPLER\n" + content + "#endif\n";
++	} else {
++	    this->m_includes += content;
++	}
+ 
+ 	// go to the end of the line
+ 	end = start;
+@@ -647,7 +653,7 @@
+ 	this->m_final += VERTEX_SHADER_DEFINES;
+     }
+ 
+-    std::map<std::string, bool> addedCombos;
++    ComboMap addedCombos;
+ 
+     for (const auto& [name, value] : this->m_overrideCombos) {
+ 	std::string uppercase;
+@@ -655,7 +661,7 @@
+ 
+ 	if (!addedCombos.contains (uppercase)) {
+ 	    this->m_final += DEFINE_COMBO (uppercase, value);
+-	    addedCombos.emplace (uppercase, true);
++	    addedCombos.emplace (uppercase, value);
+ 	}
+     }
+ 
+@@ -666,7 +672,7 @@
+ 
+ 	if (!addedCombos.contains (uppercase)) {
+ 	    this->m_final += DEFINE_COMBO (uppercase, value);
+-	    addedCombos.emplace (uppercase, true);
++	    addedCombos.emplace (uppercase, value);
+ 	}
+     }
+ 
+@@ -676,7 +682,7 @@
+ 
+ 	if (!addedCombos.contains (uppercase)) {
+ 	    this->m_final += DEFINE_COMBO (uppercase, value);
+-	    addedCombos.emplace (uppercase, true);
++	    addedCombos.emplace (uppercase, value);
+ 	}
+     }
+ 
+@@ -687,7 +693,7 @@
+ 
+ 	    if (!addedCombos.contains (uppercase)) {
+ 		this->m_final += DEFINE_COMBO (uppercase, value);
+-		addedCombos.emplace (uppercase, true);
++		addedCombos.emplace (uppercase, value);
+ 	    }
+ 	}
+ 
+@@ -697,9 +703,17 @@
+ 
+ 	    if (!addedCombos.contains (uppercase)) {
+ 		this->m_final += DEFINE_COMBO (uppercase, value);
+-		addedCombos.emplace (uppercase, true);
+-	    }
+-	}
++		addedCombos.emplace (uppercase, value);
++	    }
++	}
++    }
++
++    // Uniform metadata is scanned before GLSL conditionals are evaluated.
++    // Use the effective combo (including material overrides) to avoid resolving
++    // the inactive soft-blend depth target for every particle pass.
++    if (const auto soft = addedCombos.find ("SOFTBLENDING");
++        soft != addedCombos.end () && soft->second == 0 && this->m_content.find ("SOFTBLEND_DEPTH_SAMPLER") != std::string::npos) {
++        std::erase_if (this->m_defaultTextures, [] (const auto& entry) { return entry.second == "_rt_FullDepthBuffer"; });
+     }
+ 
+     // this should be the rest of the shader

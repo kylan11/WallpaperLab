@@ -165,8 +165,14 @@ the historical 1,000-page author limit.
 `local_library.hpp` uses argv-based subprocesses for ffprobe/FFmpeg. It validates
 extensions and dimensions, copies to hidden staging, generates metadata and a
 thumbnail, then publishes with rename. Scans ignore staging. Import identity
-hashes canonical path, size and modification time. Images become managed web
-projects with `object-fit: cover`; videos keep native media files. An app-managed
+hashes canonical path, size and modification time. Images retain a managed web page
+with `object-fit: cover` for compatibility. The engine can display a PNG or
+JPEG directly if the import markers, filename and original wrapper match.
+Animated PNG, recognized EXIF or ICC metadata and declared dimensions over
+64 megapixels or 16,384 pixels per side select the web path. Videos use mpv.
+The renderer skips unchanged presentations for native stills and video,
+tracking the source revision, placement and output geometry per viewport.
+Transitions and capture requests still trigger composition. An app-managed
 empty asset directory permits local media without Steam assets. Manually placed
 scene projects may still need upstream assets.
 

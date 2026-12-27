@@ -103,7 +103,7 @@ add_test(NAME gif-timing COMMAND gif-test)
 
 install(TARGETS wallpaper-lab RUNTIME DESTINATION . COMPONENT app)
 install(DIRECTORY assets/fonts DESTINATION . COMPONENT app)
-install(FILES assets/caelestia_palette.py assets/caelestia_cli.py DESTINATION . COMPONENT app)
+install(FILES assets/caelestia_palette.py assets/caelestia_cli.py assets/carousel_event.py DESTINATION . COMPONENT app)
 configure_file(assets/caelestia_palette.py caelestia_palette.py COPYONLY)
 configure_file(assets/caelestia_cli.py caelestia_cli.py COPYONLY)
 
@@ -126,6 +126,14 @@ target_link_options(scene-parser-test PRIVATE "-Wl,-rpath-link,${CMAKE_CURRENT_S
 set_target_properties(scene-parser-test PROPERTIES BUILD_RPATH "${ENGINE_BUILD}/output;${CMAKE_CURRENT_SOURCE_DIR}/local/sysroot/usr/lib")
 add_test(NAME scene-parser COMMAND scene-parser-test)
 set_tests_properties(scene-parser PROPERTIES ENVIRONMENT "LD_LIBRARY_PATH=${ENGINE_BUILD}/output:${CMAKE_CURRENT_SOURCE_DIR}/local/sysroot/usr/lib")
+add_executable(particle-shader-test tests/particle_shader_test.cpp)
+target_include_directories(particle-shader-test PRIVATE vendor/engine/src vendor/engine/src/External/json/include "${CMAKE_CURRENT_SOURCE_DIR}/local/sysroot/usr/include")
+target_link_libraries(particle-shader-test PRIVATE engine "-Wl,--no-as-needed" cef "-Wl,--as-needed")
+target_link_options(particle-shader-test PRIVATE "-Wl,-rpath-link,${CMAKE_CURRENT_SOURCE_DIR}/local/sysroot/usr/lib" "-Wl,-rpath-link,${ENGINE_BUILD}/output")
+set_target_properties(particle-shader-test PROPERTIES BUILD_RPATH "${ENGINE_BUILD}/output;${CMAKE_CURRENT_SOURCE_DIR}/local/sysroot/usr/lib")
+add_test(NAME particle-shader COMMAND particle-shader-test)
+set_tests_properties(particle-shader PROPERTIES ENVIRONMENT "LD_LIBRARY_PATH=${ENGINE_BUILD}/output:${CMAKE_CURRENT_SOURCE_DIR}/local/sysroot/usr/lib")
+add_test(NAME carousel-launcher COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/carousel_launcher_test.py")
 
 add_executable(i18n-test tests/i18n_test.cpp src/i18n.cpp "${TRANSLATIONS_HEADER}")
 target_include_directories(i18n-test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/generated" vendor/engine/src/External/json/include)

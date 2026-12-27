@@ -9,6 +9,16 @@ void check(bool b,const char* text){if(!b)throw std::runtime_error(text);}
 int main(){
     auto root=fs::temp_directory_path()/("wallpaper-popup-test-"+std::to_string(getpid()));setenv("XDG_STATE_HOME",root.c_str(),1);
     try{
+        for(int count:{1,2,5,16,2048})for(float phase:{0.f,.5f,count-.3f,1.3f}){
+            const int radius=popup_river_radius(1920,160);
+            check(radius<=9,"River work should be bounded by visible tiles");
+            for(int j=0;j<count;++j)if(fabsf(popup_distance(j,phase,count))*160<=960+120+36){
+                bool found=false;
+                for(int n=0;n<count&&n<=2*radius;n++)
+                    found|=popup_river_slot(n,phase,count,radius)==j;
+                check(found,"River omitted a visible tile at wrap");
+            }
+        }
         check(popup_target_fps(143.981,0,1)==144&&popup_target_fps(240.002,0,1)==240,"refresh rounding");
         check(popup_target_fps(360,0,1)==240&&popup_target_fps(59.94,0,1)==60,"refresh limits");
         check(popup_target_fps(0,0,1)==120&&popup_target_fps(NAN,0,1)==120,"unknown display");

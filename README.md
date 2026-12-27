@@ -92,6 +92,9 @@ thing you can send. Please [report security issues privately](SECURITY.md#report
 
 ## Build from source
 
+This branch builds **0.34.0-beta.5**. The download links above still point to
+the published beta.4. The [test notes](tests/RESULTS.md) cover what changed.
+
 The [full source archive](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.4/Wallpaper-Lab-0.34.0-beta.4-source.tar.xz)
 includes the pinned submodules. GitHub’s automatic archives leave them out.
 

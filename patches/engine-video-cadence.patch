@@ -1,0 +1,283 @@
+diff --git a/src/WallpaperEngine/Render/CWallpaper.cpp b/src/WallpaperEngine/Render/CWallpaper.cpp
+index 6c8aae8..a61e7bb 100644
+--- a/src/WallpaperEngine/Render/CWallpaper.cpp
++++ b/src/WallpaperEngine/Render/CWallpaper.cpp
+@@ -200,9 +200,7 @@ void CWallpaper::updateUVs (const glm::ivec4& viewport, const bool vflip) {
+     }
+ }
+ 
+-void CWallpaper::render (
+-    const glm::ivec4& viewport, const bool vflip, const glm::ivec2& globalPosition, const glm::ivec2& logicalSize
+-) {
++void CWallpaper::updateFrame (const glm::ivec4& viewport) {
+     // Get current frame counter from the driver to avoid redundant scene renders
+     const uint32_t currentFrame = this->getContext ().getDriver ().getFrameCounter ();
+     const bool needsSceneRender = (currentFrame != this->m_lastRenderedFrame);
+@@ -220,6 +218,13 @@ void CWallpaper::render (
+     }
+ #if !NDEBUG
+     glPopDebugGroup ();
++#endif /* !NDEBUG */
++}
++
++void CWallpaper::compose (
++    const glm::ivec4& viewport, const bool vflip, const glm::ivec2& globalPosition, const glm::ivec2& logicalSize
++) {
++#if !NDEBUG
+     glPushDebugGroup (GL_DEBUG_SOURCE_APPLICATION, 0, -1, "Rendering scene to output");
+ #endif /* !NDEBUG */
+ 
+diff --git a/src/WallpaperEngine/Render/CWallpaper.h b/src/WallpaperEngine/Render/CWallpaper.h
+index cd547d9..c4e6ba5 100644
+--- a/src/WallpaperEngine/Render/CWallpaper.h
++++ b/src/WallpaperEngine/Render/CWallpaper.h
+@@ -47,10 +47,14 @@ public:
+     virtual ~CWallpaper () override;
+     virtual bool isReady () const { return true; }
+ 
+-    /**
+-     * Performs a render pass of the wallpaper
+-     */
+-    void render (
++    /** Sources with a stable texture between updates can skip unchanged presentations. */
++    virtual std::optional<uint64_t> frameRevision () const { return std::nullopt; }
++
++    /** Update a shared source at most once per driver tick, before checking each output. */
++    void updateFrame (const glm::ivec4& viewport);
++
++    /** Composite the current texture into the destination. */
++    void compose (
+ 	const glm::ivec4& viewport, const bool vflip, const glm::ivec2& globalPosition = { 0, 0 },
+ 	const glm::ivec2& logicalSize = { 0, 0 }
+     );
+diff --git a/src/WallpaperEngine/Render/Drivers/GLFWOpenGLDriver.cpp b/src/WallpaperEngine/Render/Drivers/GLFWOpenGLDriver.cpp
+index c6ac4b9..27104c8 100644
+--- a/src/WallpaperEngine/Render/Drivers/GLFWOpenGLDriver.cpp
++++ b/src/WallpaperEngine/Render/Drivers/GLFWOpenGLDriver.cpp
+@@ -89,6 +89,10 @@ GLFWOpenGLDriver::GLFWOpenGLDriver (const char* windowTitle, ApplicationContext&
+     if (context.settings.render.mode == ApplicationContext::EXPLICIT_WINDOW
+ 	|| context.settings.render.mode == ApplicationContext::NORMAL_WINDOW) {
+ 	m_output = new WallpaperEngine::Render::Drivers::Output::GLFWWindowOutput (context, *this);
++        glfwSetWindowUserPointer (m_window, m_output->getViewports ().at ("default"));
++        glfwSetWindowRefreshCallback (m_window, [] (GLFWwindow* window) {
++            static_cast<Output::OutputViewport*> (glfwGetWindowUserPointer (window))->presented.reset ();
++        });
+     }
+ #ifdef ENABLE_X11
+     else {
+@@ -134,11 +138,17 @@ void GLFWOpenGLDriver::dispatchEventQueue () {
+     static float startTime, endTime, minimumTime = 1.0f / this->m_context.settings.render.maximumFPS;
+     // get the start time of the frame
+     startTime = this->getRenderTime ();
+-    // clear the screen
+-    glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
++    // A deferred window still has its cleared back buffer. X11 desktop
++    // viewports share a readback buffer and always render together.
++    const auto& viewports = this->m_output->getViewports ();
++    if (viewports.size () != 1 || !viewports.begin ()->second->deferred) {
++        glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
++    }
+ 
+-    for (const auto& [screen, viewport] : this->m_output->getViewports ()) {
++    bool present = false;
++    for (const auto& [screen, viewport] : viewports) {
+ 	this->getApp ().update (viewport);
++        present |= !viewport->deferred;
+     }
+ 
+     // read the full texture into the image
+@@ -169,7 +179,7 @@ void GLFWOpenGLDriver::dispatchEventQueue () {
+     // update the output with the given image
+     this->m_output->updateRender ();
+     // do buffer swapping first
+-    glfwSwapBuffers (this->m_window);
++    if (present) glfwSwapBuffers (this->m_window);
+     // poll for events
+     glfwPollEvents ();
+     // increase frame counter
+diff --git a/src/WallpaperEngine/Render/Drivers/Output/OutputViewport.h b/src/WallpaperEngine/Render/Drivers/Output/OutputViewport.h
+index 5e90115..783e28c 100644
+--- a/src/WallpaperEngine/Render/Drivers/Output/OutputViewport.h
++++ b/src/WallpaperEngine/Render/Drivers/Output/OutputViewport.h
+@@ -3,6 +3,9 @@
+ #include <glm/vec2.hpp>
+ #include <glm/vec4.hpp>
+ #include <string>
++#include <cstdint>
++#include <optional>
++#include <glm/vec3.hpp>
+ 
+ namespace WallpaperEngine::Render::Drivers::Output {
+ class OutputViewport {
+@@ -20,6 +23,18 @@ public:
+     /** Whether this viewport is single in the framebuffer or shares space with more viewports */
+     bool single;
+ 
++    // A shared texture can reach independent outputs on different driver ticks.
++    struct Presentation {
++        uint64_t revision;
++        glm::ivec4 viewport, span;
++        glm::ivec2 position, size;
++        glm::vec3 placement, basic, geometry;
++        glm::vec4 more;
++        bool operator== (const Presentation&) const = default;
++    };
++    std::optional<Presentation> presented;
++    bool deferred = false;
++
+     /**
+      * Activates output's context for drawing
+      */
+diff --git a/src/WallpaperEngine/Render/Drivers/Output/WaylandOutputViewport.cpp b/src/WallpaperEngine/Render/Drivers/Output/WaylandOutputViewport.cpp
+index 0f6e276..cea57c4 100644
+--- a/src/WallpaperEngine/Render/Drivers/Output/WaylandOutputViewport.cpp
++++ b/src/WallpaperEngine/Render/Drivers/Output/WaylandOutputViewport.cpp
+@@ -286,6 +286,8 @@ void WaylandOutputViewport::destroyLS () {
+ 	cursorSurface = nullptr;
+     }
+ 
++    presented.reset ();
++    deferred = false;
+     callbackInitialized = false;
+     rendering = false;
+ }
+@@ -322,6 +324,7 @@ void WaylandOutputViewport::resize () {
+ 	return;
+     }
+ 
++    presented.reset ();
+     wl_egl_window_resize (this->eglWindow, this->size.x * this->scale, this->size.y * this->scale, 0, 0);
+ 
+     this->getDriver ()->getOutput ().reset ();
+diff --git a/src/WallpaperEngine/Render/Drivers/WaylandOpenGLDriver.cpp b/src/WallpaperEngine/Render/Drivers/WaylandOpenGLDriver.cpp
+index a66941a..0283514 100644
+--- a/src/WallpaperEngine/Render/Drivers/WaylandOpenGLDriver.cpp
++++ b/src/WallpaperEngine/Render/Drivers/WaylandOpenGLDriver.cpp
+@@ -469,6 +469,12 @@ void WaylandOpenGLDriver::dispatchEventQueue () {
+     // get the start time of the frame
+     startTime = this->getRenderTime ();
+ 
++    // Without a swap there is no new wl_surface.frame callback. Recheck only
++    // deferred outputs at the capped driver cadence until they submit again.
++    for (const auto& viewport : this->getOutput ().getViewports () | std::views::values) {
++        if (viewport->deferred) this->getApp ().update (viewport);
++    }
++
+     // Covered outputs may stop sending frame callbacks. Keep servicing signals,
+     // Chromium and audio without waiting indefinitely for a compositor event.
+     while (wl_display_prepare_read (m_waylandContext.display) != 0) {
+diff --git a/src/WallpaperEngine/Render/RenderContext.cpp b/src/WallpaperEngine/Render/RenderContext.cpp
+index 7a4d2d8..40adeec 100644
+--- a/src/WallpaperEngine/Render/RenderContext.cpp
++++ b/src/WallpaperEngine/Render/RenderContext.cpp
+@@ -10,6 +10,7 @@
+ #include "Helpers/LiveFeed.h"
+ #include "Helpers/LoginOverlay.h"
+ #include "Helpers/Transition.h"
++#include "Helpers/WallpaperPlacement.h"
+ #include "RenderContext.h"
+ 
+ #include "WallpaperEngine/Data/Model/Project.h"
+@@ -22,6 +23,7 @@ RenderContext::RenderContext (
+     m_textureCache (std::make_unique<TextureCache> (*this)) { }
+ 
+ void RenderContext::render (Drivers::Output::OutputViewport* viewport) {
++    viewport->deferred = false;
+     viewport->makeCurrent ();
+ 
+ #if !NDEBUG
+@@ -67,7 +69,29 @@ void RenderContext::render (Drivers::Output::OutputViewport* viewport) {
+             size = { calibrated.z, calibrated.w };
+         }
+         sourceReady=ref->second->isReady();
+-        ref->second->render (viewport->viewport, this->getOutput ().renderVFlip (), position, size);
++        ref->second->updateFrame (viewport->viewport);
++        const auto revision = ref->second->frameRevision ();
++        if (revision && sourceReady && !labLoginActive () && !m_app.getDestinationFramebuffer ()
++            && !getOutput ().haveImageBuffer () && !std::getenv ("WALLPAPER_LAB_SPAN_CAPTURE")) {
++            const auto* span = ref->second->getSpanInfo ();
++            const auto& placement = Helpers::WallpaperPlacement::configured ();
++            const auto tuning = Helpers::imageAdjustments ();
++            const Drivers::Output::OutputViewport::Presentation frame {
++                *revision, viewport->viewport, span ? span->totalBounds : glm::ivec4 (0), position, size,
++                { placement.x, placement.y, placement.zoom }, tuning.basic, tuning.geometry, tuning.more
++            };
++            if (viewport->presented == frame && !Helpers::liveFeedRequested ()) {
++                viewport->deferred = true;
++#if !NDEBUG
++                glPopDebugGroup ();
++#endif
++                return;
++            }
++            viewport->presented = frame;
++        } else {
++            viewport->presented.reset ();
++        }
++        ref->second->compose (viewport->viewport, this->getOutput ().renderVFlip (), position, size);
+     }
+ 
+ #if !NDEBUG
+@@ -99,6 +123,8 @@ void RenderContext::render (Drivers::Output::OutputViewport* viewport) {
+     }
+     bool stable = sourceReady;
+     Helpers::transitionFrame(viewport->name,viewport->viewport,sourceReady,stable);
++    // Keep drawing during transition startup, the gate wait and every blend step.
++    if (!stable) viewport->presented.reset ();
+     Helpers::publishLiveFrame(viewport->name,viewport->viewport,stable);
+     if (labLoginActive()) wallpaper_lab_login_draw(viewport->name.c_str(),viewport->viewport.x,viewport->viewport.y,viewport->viewport.z,viewport->viewport.w);
+     viewport->swapOutput ();
+@@ -107,6 +133,8 @@ void RenderContext::render (Drivers::Output::OutputViewport* viewport) {
+ void RenderContext::setWallpaper (const std::string& display, std::shared_ptr<CWallpaper> wallpaper) {
+     wallpaper->setDestinationFramebuffer (this->m_app.getDestinationFramebuffer ());
+     this->m_wallpapers.insert_or_assign (display, wallpaper);
++    const auto& outputs = getOutput ().getViewports ();
++    if (const auto output = outputs.find (display); output != outputs.end ()) output->second->presented.reset ();
+ }
+ 
+ void RenderContext::setPause (const bool newState) const {
+diff --git a/src/WallpaperEngine/Render/Wallpapers/CVideo.h b/src/WallpaperEngine/Render/Wallpapers/CVideo.h
+index 75788a0..f84dac4 100644
+--- a/src/WallpaperEngine/Render/Wallpapers/CVideo.h
++++ b/src/WallpaperEngine/Render/Wallpapers/CVideo.h
+@@ -23,6 +23,8 @@ public:
+ 
+     [[nodiscard]] bool isReady () const override { return m_player && m_player->hasRenderedFrame (); }
+ 
++    std::optional<uint64_t> frameRevision () const override { return m_player->frameRevision (); }
++
+     void setPause (bool newState) override;
+ 
+ protected:
+diff --git a/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.cpp b/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.cpp
+index 8f6da8d..be97227 100644
+--- a/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.cpp
++++ b/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.cpp
+@@ -209,6 +209,8 @@ void GLPlayer::render () const {
+ 	if (result < 0) {
+ 	    sLog.exception ("Cannot render video frame: ", mpv_error_string (result));
+ 	}
++	// Also propagate mpv redraws, e.g. after a decoder reconfiguration.
++	++m_revision;
+ 	if (newFrame && m_configured) {
+ 	    m_presented = true;
+ 	}
+diff --git a/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.h b/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.h
+index 5296848..9749a11 100644
+--- a/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.h
++++ b/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.h
+@@ -47,6 +47,7 @@ public:
+     void clearPaused ();
+ 
+     void render () const;
++    [[nodiscard]] uint64_t frameRevision () const { return m_revision; }
+     [[nodiscard]] bool hasRenderedFrame () const { return m_presented; }
+ 
+     int getWidth () const;
+@@ -67,6 +68,7 @@ protected:
+     mutable int64_t m_width;
+     mutable int64_t m_height;
+     mutable bool m_configured = false;
++    mutable uint64_t m_revision = 0;
+     mutable bool m_presented = false;
+     mpv_handle* m_handle = nullptr;
+     mpv_render_context* m_renderContext = nullptr;

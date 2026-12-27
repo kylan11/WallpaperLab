@@ -1,0 +1,141 @@
+diff --git a/src/platforms/rcore_desktop_glfw.c b/src/platforms/rcore_desktop_glfw.c
+--- a/src/platforms/rcore_desktop_glfw.c
++++ b/src/platforms/rcore_desktop_glfw.c
+@@ -1085,6 +1085,7 @@
+ // A finite wait keeps timers and worker completions moving without spinning.
+ // PollInputEvents resets edge-triggered input before GLFW delivers new events.
+ static double eventWaitTimeout = 0.0;
++static bool windowEventReceived = false;
+ 
+ void SetEventWaitTimeout(double seconds)
+ {
+@@ -1264,7 +1265,19 @@
+     CORE.Window.resizedLastFrame = false;
+ 
+     if (CORE.Window.eventWaiting) glfwWaitEvents();     // Wait for in input events before continue (drawing is paused)
+-    else if (eventWaitTimeout > 0.0) glfwWaitEventsTimeout(eventWaitTimeout);
++    else if (eventWaitTimeout > 0.0)
++    {
++        // Wayland buffer releases can wake GLFW immediately after every swap.
++        // Keep the original deadline, but let user and window events through.
++        const double deadline = glfwGetTime() + eventWaitTimeout;
++        windowEventReceived = false;
++        double remaining = eventWaitTimeout;
++        do
++        {
++            glfwWaitEventsTimeout(remaining);
++            remaining = deadline - glfwGetTime();
++        } while (remaining > 0.0 && !windowEventReceived && !glfwWindowShouldClose(platform.handle));
++    }
+     else glfwPollEvents();      // Poll input events: keyboard/mouse/window events (callbacks) -> Update keys state
+ 
+     // While window minimized, stop loop execution
+@@ -1733,6 +1746,7 @@
+ // NOTE: Window resizing not allowed by default
+ static void WindowSizeCallback(GLFWwindow *window, int width, int height)
+ {
++    windowEventReceived = true;
+     // Reset viewport and projection matrix for new size
+     SetupViewport(width, height);
+ 
+@@ -1751,18 +1765,21 @@
+ }
+ static void WindowPosCallback(GLFWwindow* window, int x, int y)
+ {
++    windowEventReceived = true;
+     // Set current window position
+     CORE.Window.position.x = x;
+     CORE.Window.position.y = y;
+ }
+ static void WindowContentScaleCallback(GLFWwindow *window, float scalex, float scaley)
+ {
++    windowEventReceived = true;
+     CORE.Window.screenScale = MatrixScale(scalex, scaley, 1.0f);
+ }
+ 
+ // GLFW3 WindowIconify Callback, runs when window is minimized/restored
+ static void WindowIconifyCallback(GLFWwindow *window, int iconified)
+ {
++    windowEventReceived = true;
+     if (iconified) CORE.Window.flags |= FLAG_WINDOW_MINIMIZED;  // The window was iconified
+     else CORE.Window.flags &= ~FLAG_WINDOW_MINIMIZED;           // The window was restored
+ }
+@@ -1770,6 +1787,7 @@
+ // GLFW3 WindowMaximize Callback, runs when window is maximized/restored
+ static void WindowMaximizeCallback(GLFWwindow *window, int maximized)
+ {
++    windowEventReceived = true;
+     if (maximized) CORE.Window.flags |= FLAG_WINDOW_MAXIMIZED;  // The window was maximized
+     else CORE.Window.flags &= ~FLAG_WINDOW_MAXIMIZED;           // The window was restored
+ }
+@@ -1777,6 +1795,7 @@
+ // GLFW3 WindowFocus Callback, runs when window get/lose focus
+ static void WindowFocusCallback(GLFWwindow *window, int focused)
+ {
++    windowEventReceived = true;
+     if (focused) CORE.Window.flags &= ~FLAG_WINDOW_UNFOCUSED;   // The window was focused
+     else CORE.Window.flags |= FLAG_WINDOW_UNFOCUSED;            // The window lost focus
+ }
+@@ -1784,6 +1803,7 @@
+ // GLFW3 Window Drop Callback, runs when drop files into window
+ static void WindowDropCallback(GLFWwindow *window, int count, const char **paths)
+ {
++    windowEventReceived = true;
+     if (count > 0)
+     {
+         // In case previous dropped filepaths have not been freed, we free them
+@@ -1812,6 +1832,7 @@
+ // GLFW3 Keyboard Callback, runs on key pressed
+ static void KeyCallback(GLFWwindow *window, int key, int scancode, int action, int mods)
+ {
++    windowEventReceived = true;
+     if (key < 0) return;    // Security check, macOS fn key generates -1
+ 
+     // WARNING: GLFW could return GLFW_REPEAT, we need to consider it as 1
+@@ -1851,6 +1872,7 @@
+ // GLFW3 Char Callback, get unicode codepoint value
+ static void CharCallback(GLFWwindow *window, unsigned int codepoint)
+ {
++    windowEventReceived = true;
+     //TRACELOG(LOG_DEBUG, "Char Callback: Codepoint: %i", codepoint);
+ 
+     // NOTE: Registers any key down considering OS keyboard layout but
+@@ -1870,6 +1892,7 @@
+ // GLFW3 Mouse Button Callback, runs on mouse button pressed
+ static void MouseButtonCallback(GLFWwindow *window, int button, int action, int mods)
+ {
++    windowEventReceived = true;
+     // WARNING: GLFW could only return GLFW_PRESS (1) or GLFW_RELEASE (0) for now,
+     // but future releases may add more actions (i.e. GLFW_REPEAT)
+     if (button < 0 || button >= MAX_MOUSE_BUTTONS || button >= MAX_TOUCH_POINTS) return;
+@@ -1915,6 +1938,7 @@
+ // GLFW3 Cursor Position Callback, runs on mouse move
+ static void MouseCursorPosCallback(GLFWwindow *window, double x, double y)
+ {
++    windowEventReceived = true;
+     CORE.Input.Mouse.currentPosition.x = (float)x;
+     CORE.Input.Mouse.currentPosition.y = (float)y;
+     CORE.Input.Touch.position[0] = CORE.Input.Mouse.currentPosition;
+@@ -1946,12 +1970,14 @@
+ // GLFW3 Scrolling Callback, runs on mouse wheel
+ static void MouseScrollCallback(GLFWwindow *window, double xoffset, double yoffset)
+ {
++    windowEventReceived = true;
+     CORE.Input.Mouse.currentWheelMove = (Vector2){ (float)xoffset, (float)yoffset };
+ }
+ 
+ // GLFW3 CursorEnter Callback, when cursor enters the window
+ static void CursorEnterCallback(GLFWwindow *window, int enter)
+ {
++    windowEventReceived = true;
+     if (enter) CORE.Input.Mouse.cursorOnScreen = true;
+     else CORE.Input.Mouse.cursorOnScreen = false;
+ }
+@@ -1959,6 +1985,7 @@
+ // GLFW3 Joystick Connected/Disconnected Callback
+ static void JoystickCallback(int jid, int event)
+ {
++    windowEventReceived = true;
+     if (event == GLFW_CONNECTED)
+     {
+         strcpy(CORE.Input.Gamepad.name[jid], glfwGetJoystickName(jid));

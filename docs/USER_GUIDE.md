@@ -1,6 +1,6 @@
 # Wallpaper Lab user guide
 
-This guide describes **0.34.0-beta.4**, a pre-1.0 testing release. See
+This guide describes **0.34.0-beta.5**, a pre-1.0 development build. See
 [beta status and known issues](STATUS.md) for verified scope and current limits.
 
 For installation, updates, rollback and removal, see the [installation guide](BETA.md).
@@ -317,8 +317,11 @@ reuses the existing import.
 
 Accepted images: PNG, JPEG, WebP, GIF, BMP, TIFF and AVIF. Accepted video containers:
 MP4, WebM, MKV, MOV, AVI and M4V. Installed FFmpeg and renderer codecs determine
-actual playback. Images use an app-managed web project; videos use the video
-renderer. These imports do not require Wallpaper Engine's Steam assets. The file
+actual playback. With the built-in backend, ordinary PNG and JPEG imports now
+render directly, including existing imports. The app keeps the original files
+and their local web pages. Animated formats, modified pages and images with
+recognized orientation or color metadata still use the web renderer. Videos
+use the video renderer. These imports do not require Wallpaper Engine's Steam assets. The file
 picker does not import arbitrary projects or executables.
 
 Cards distinguish Steam and Local sources. **Settings → Libraries** selects the

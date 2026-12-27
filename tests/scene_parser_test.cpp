@@ -1,3 +1,5 @@
+#include "WallpaperEngine/Data/Parsers/ProjectParser.h"
+#include "WallpaperEngine/Data/Model/StillImage.h"
 #include "WallpaperEngine/Data/Parsers/ObjectParser.h"
 #include "WallpaperEngine/Data/Parsers/PropertyParser.h"
 #include "WallpaperEngine/Data/Model/Property.h"
@@ -11,7 +13,51 @@ using WallpaperEngine::Data::JSON::JSON;
 using namespace WallpaperEngine::Data::Model;
 using WallpaperEngine::Data::Parsers::ObjectParser;
 static void check(bool ok) { if (!ok) throw std::runtime_error("Scene parser regression"); }
+static void checkLocalImages() {
+    using namespace std::string_literals;
+    const auto png = "\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\1\0\0\0\1\x08\x02\0\0\0\0\0\0\0"s;
+    const auto idat = "\0\0\0\1IDAT"s;
+    const auto jpeg = "\xff\xd8\xff\xe0\0\x04JF\xff\xda"s;
+    auto native = [](const std::string& media, const std::string& bytes, bool local=true, std::string edit={}) {
+        auto filesystem = std::make_unique<WallpaperEngine::FileSystem::Container>();
+        // Literal legacy wrapper guards compatibility independently of the current importer.
+        auto html = "<!doctype html><meta charset='utf-8'><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}img{display:block;width:100%;height:100%;object-fit:cover}</style><img draggable='false' src='" + media + "'>";
+        if (edit == "script") html += "<script></script>";
+        if (edit == "source") html.replace(html.find(media), media.size(), "media.jpg");
+        filesystem->getVFS().add("index.html", html);
+        filesystem->getVFS().add(media, bytes);
+        JSON meta = {{"type","web"},{"title","Local image"},{"file","index.html"},{"preview","preview.png"},
+                     {"lab_media_kind","image"},{"lab_media_file",media},{"lab_width",1},{"lab_height",1}};
+        if (local) meta["lab_origin"] = "local";
+        auto project = WallpaperEngine::Data::Parsers::ProjectParser::parse(meta,
+            std::make_unique<WallpaperEngine::Assets::AssetLocator>(std::move(filesystem)));
+        if (project->wallpaper->is<Web>()) {
+            check(project->wallpaper->filename == "index.html");
+            return false;
+        }
+        check(project->wallpaper->is<StillImage>() && project->wallpaper->filename == media);
+        return true;
+    };
+    check(StillImage::supportedSize(7680,4320) && !StillImage::supportedSize(16384,16384));
+    check(native("media.png", png + idat));
+    check(native("media.jpg", jpeg));
+    check(native("media.jpeg", jpeg));
+    check(!native("media.png", png + "\0\0\0\x08" "acTL"s + std::string(12, '\0') + idat));
+    check(!native("media.jpg", "\xff\xd8\xff\xe1\0\x06Exif\xff\xda"s));
+    check(!native("media.png", png + "\0\0\0\0iCCP\0\0\0\0"s + idat));
+    check(!native("media.png", png + "\0\0\0\0eXIf\0\0\0\0"s + idat));
+    check(!native("media.gif", "GIF89a"));
+    check(!native("media.webp", "RIFF"));
+    check(!native("media.avif", "ftypavis"));
+    check(!native("media.png", "GIF89a"));
+    check(!native("media.png", png));
+    check(!native("media.png", png + idat, false));
+    check(!native("media.png", png + idat, true, "script"));
+    check(!native("media.png", png + idat, true, "source"));
+    check(!native("../media.png", png + idat));
+}
 int main() {
+    checkLocalImages();
     Project project {};
     JSON object = {{"id",1},{"name","Text"},{"text",""},{"size","2 2"},{"padding","32.00000 16.00000"},{"visible",false}};
     auto parsed = ObjectParser::parse(object, project);
@@ -62,5 +108,5 @@ void main() { v_TexCoord = vec4(0.5); gl_Position = vec4(0,0,0,1); })";
     check(!compiled.first.empty() && !compiled.second.empty());
     const std::string narrow = "varying vec2 v_TexCoord; vec2 uv = v_TexCoord;";
     check(narrowTexCoordExpressions(narrow) == narrow);
-    std::cout << "Vector/uniform/default padding and recoverable type errors passed\n";
+    std::cout << "Local image routing, vector/uniform/default padding and recoverable type errors passed\n";
 }

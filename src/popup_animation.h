@@ -38,6 +38,15 @@ static inline float popup_distance(int index,float phase,int count) {
     if(count<=1)return 0;
     float d=index-phase;return d-floorf((d+count/2.f)/count)*count;
 }
+// Include the offscreen card margin and the largest (150%) focus card.
+static inline int popup_river_radius(float extent,float tile){
+    return (int)ceilf((extent*.5f+36)/tile+1.25f);
+}
+static inline int popup_river_slot(int n,float phase,int count,int radius){
+    if(count<=2*radius+1)return n;
+    int slot=((int)floorf(phase+.5f)-radius+n)%count;
+    return slot<0?slot+count:slot;
+}
 // Compact smooth bump: at most two adjacent cards share one focus envelope.
 static inline float popup_focus(float distance) {
     float t=fmaxf(0,1-fabsf(distance));return t*t*(3-2*t);
