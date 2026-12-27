@@ -1,8 +1,9 @@
 # Current beta status
 
-The **0.34.0-beta.3** candidate keeps the Super control in place during
-shortcut capture, adapts switcher timing to the focused output and limits
-the wait for a stalled login compositor after a confirmed outcome. Native
+The [**0.34.0-beta.3** release](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3)
+keeps the Super button in place while recording shortcuts. The carousel adapts
+to the focused display’s refresh rate. After a confirmed login or failure,
+the supervisor limits how long it waits for a stalled compositor to exit. Native
 login remains experimental. See the [combined
 roadmap](ROADMAP.md), [UI checklist](ROADMAP.md#ui--interaction-and-feedback)
 and [verification report](../tests/RESULTS.md).
@@ -87,6 +88,9 @@ login implementation uses native rendering and greetd, not an SDDM/QML runtime.
   contrast over every frame of a moving background.
 - Optional Astronaut fonts may fall back when absent. Only redistributable fonts
   are bundled; original theme wallpaper assets are excluded.
+- If web audio is very quiet after unmuting, check the per-stream level in
+  the desktop mixer. One PipeWire session showed unusually low gain. The
+  same mute and unmute checks passed in an isolated session.
 - awww panoramic output is unsupported. The real daemon passed tests on two
   virtual outputs. Mixed-DPI handoff on physical monitors remains open.
 

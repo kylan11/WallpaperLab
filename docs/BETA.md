@@ -1,62 +1,44 @@
-# Wallpaper Lab open beta — Arch Linux x86_64
+# Install Wallpaper Lab on Arch Linux
 
-Version: **0.34.0-beta.3** (the executable reports the complete beta version).
-This is a testing release, not stable 1.0. It includes all features formerly
-labeled through 2.5.1. The version reset does not reset preferences or presets.
-See [status and known issues](STATUS.md) before enabling system login.
-The package includes the native app, patched renderer, web support and themed
-switchers, optional awww/Caelestia controls and the native login editor with ten
-Astronaut UI presets. greetd, Hyprland and administrator authentication are required
-only when publishing the optional login screen for boot. Installing this package
-alone does not activate it. Settings, wallpaper libraries, Steam account data and credentials
-are excluded.
+[**0.34.0-beta.3**](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3) is an open beta for **Arch Linux x86_64 with Hyprland**.
+Use an up-to-date system with **glibc 2.44 or newer**. Local media works without
+Steam. A fresh install leaves startup, global shortcuts and system login disabled.
 
-This beta restores a native wallpaper frame per connected output in Single,
-Mirror and Span without requiring a desktop shell integration. An existing
-unmodified Wallpaper Lab background entry using `--restore` is backed up and
-migrated. Edited startup files remain user-controlled. See the
-[session guide](USER_GUIDE.md#session-start-and-resource-settings) for file locations
-and recovery. A fresh installation leaves startup disabled.
-
-Aspect-ratio filters are available in Playback, Library and Login screen.
-Settings → Integrations offers the optional greetd packages. Installation and
-publishing the login draft remain separate actions.
-
-## Resource use
-
-Open **Settings → General** for optional wallpaper-only startup and the
-lightweight selector. Use **Settings → Playback** for internal resolution
-and GPU power saving. Reapply the wallpaper to change renderer settings.
-[Session and quality guide](USER_GUIDE.md#session-start-and-resource-settings)
-covers compatibility, defaults and trade-offs.
-
-The installer streams the payload during verification and extraction. By
-default it installs Chromium's US English fallback and matching system language
-packs. Add `--all-cef-locales` if this installation serves multiple browser
-locales. All Wallpaper Lab translations remain available in either case.
-Chromium remains a required library for the integrated web renderer. Its complete
-third-party notices are in `licenses/CEF-CREDITS.html.gz` (read with `zcat`).
-
-The selector opens while missing video dimensions are read in the background.
-Subsequent scans reuse the dimensions
-of files whose size and modification time match. The Workshop preview cache
-targets 32 MiB plus any excess needed by the displayed result page. Native
-login stills target 24 MiB. Both contain regenerable previews only.
+[Install](#install) · [Update or roll back](#updates-and-rollback) ·
+[Verify or uninstall](#verify-or-uninstall) · [Troubleshooting](#troubleshooting-and-feedback) ·
+[Known issues](STATUS.md#known-issues-and-limits)
 
 ## Install
 
-1. Update Arch normally before testing; the build needs glibc >= 2.44.
-2. Use `Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run` from a verified build or
-   the matching tag when available under [Releases](https://github.com/scolapvsta/WallpaperLab/releases).
-   A source version alone does not establish that a binary has been published.
-3. From a terminal in that folder, run:
+Download [Install-Wallpaper-Lab.sh](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Install-Wallpaper-Lab.sh).
+Open a terminal in the download directory and run the helper as your **regular user**.
 
-   ```sh
-   bash Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run
-   ```
+```sh
+sh Install-Wallpaper-Lab.sh
+```
 
-Run as your desktop user. The installer asks before installing missing Arch
-packages through sudo/pacman. It does not perform an unattended system upgrade.
+The helper needs Bash, curl, awk and sha256sum. It downloads the versioned
+installer and checks it against the release checksum before running it.
+
+### Manual download
+
+If you want to keep a copy for later, save the
+[installer](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run)
+and [SHA256SUMS](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.3/SHA256SUMS)
+in the same directory. Check the installer and run it only if the check passes.
+
+```sh
+grep -F '  Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run' SHA256SUMS | sha256sum --check - &&
+  bash Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run
+```
+
+Use the official release for both files. A matching checksum detects corruption.
+It cannot establish the identity of the publisher.
+
+### During setup
+
+The installer asks before installing missing Arch packages through sudo/pacman.
+It does not perform an unattended system upgrade.
 It offers to prepare Workshop support by downloading the separate Valve runtime
 from the pinned steamworks.js package; both archive and library hashes are
 checked, and no npm/JavaScript code is executed. Internet is needed for missing
@@ -79,12 +61,49 @@ An existing native Steam install is recommended for this release; Flatpak Steam
 catalog paths are detected, but native Steam API connectivity under Flatpak has
 not been certified.
 
+## After installation
+
+Drag an image or video into the library and choose a display. See the
+[library guide](USER_GUIDE.md#library-and-displays) for how each view applies a wallpaper.
+
+With startup enabled, the app restores a frame per connected output in Single,
+Mirror and Span without requiring a desktop shell integration. An existing
+unmodified Wallpaper Lab background entry using `--restore` is backed up and
+migrated. Edited startup files remain user-controlled. See the
+[session guide](USER_GUIDE.md#session-start-and-resource-settings) for file locations
+and recovery. A fresh installation leaves startup disabled.
+
+The optional [login editor](LOGIN_SCREEN.md) is in **Settings → Integrations**.
+Installing greetd and publishing a system login screen are separate actions.
+Review recovery instructions first. The login handoff is experimental.
+
+### Resource use
+
+Open **Settings → General** for optional wallpaper-only startup and the
+lightweight selector. Use **Settings → Playback** for internal resolution
+and GPU power saving. Reapply the wallpaper to change renderer settings.
+[Session and quality guide](USER_GUIDE.md#session-start-and-resource-settings)
+covers compatibility, defaults and trade-offs.
+
+The installer streams the payload during verification and extraction. By
+default it installs Chromium's US English fallback and matching system language
+packs. Add `--all-cef-locales` if this installation serves multiple browser
+locales. All Wallpaper Lab translations remain available in either case.
+Chromium remains a required library for the integrated web renderer. Its complete
+third-party notices are in `licenses/CEF-CREDITS.html.gz` (read with `zcat`).
+
+The selector opens while missing video dimensions are read in the background.
+Subsequent scans reuse the dimensions
+of files whose size and modification time match. The Workshop preview cache
+targets 32 MiB plus any excess needed by the displayed result page. Native
+login stills target 24 MiB. Both contain regenerable previews only.
+
 ## Updates and rollback
 
 Run the selected beta installer in the same way. Installers replace the runtime
 only after validation; they do not compare versions numerically. Moving from a
-legacy 1.x/2.x installation to 0.25.0-beta.1 therefore retains configuration,
-wallpapers and personal login presets. This is a feature-continuation upgrade.
+legacy 1.x/2.x installation to the current beta preserves configuration,
+wallpapers and personal login presets.
 A previously published system login bundle is separate. Provision the matching
 [administrative helper](LOGIN_SCREEN.md#install-the-trusted-login-component) before using **Apply at next boot**
 to update that bundle after checking the new runtime in Live preview.
@@ -117,19 +136,27 @@ in place and never copy an old PID record into the live state directory.
 
 ## Verify or uninstall
 
+**Check the installer.** Use the [manual download](#manual-download) files.
+The following verifies the embedded payload, dependencies and CLI without
+replacing the installation or downloading Steamworks.
+
 ```sh
-sha256sum -c SHA256SUMS
 bash Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run --check
+```
+
+**Remove the beta.** First disable any startup hooks, shortcuts or integrations
+you no longer want. If you deployed system login, follow the
+[recovery instructions](LOGIN_SCREEN.md#recovery-and-removal) before removing the app.
+Run this only when you are ready to uninstall.
+
+```sh
 bash Wallpaper-Lab-0.34.0-beta.3-Arch-x86_64.run --uninstall
 ```
 
-`--check` verifies the embedded payload, dependencies and CLI, without replacing
-an installation or downloading Steamworks. `--uninstall` stops this app's current
-renderer and removes the matching beta launcher and unchanged menu resources.
-A developer installation or a mismatched receipt stops the removal. Preferences,
-imported wallpapers, release backups, startup hooks, shortcuts and the separate
-login deployment remain in place. Disable any integrations you no longer want
-in Settings before removing the launcher.
+This stops the current Wallpaper Lab renderer and removes the matching beta
+launcher and unchanged menu resources. A developer installation or a mismatched
+receipt stops removal. Preferences, imported wallpapers, backups, startup hooks,
+shortcuts and any separate login deployment remain in place.
 
 Other flags: `--no-launch`, `--skip-steam`, `--yes` (accept installer prompts;
 pacman may still request authentication/confirmation). Dependencies remain normal
@@ -149,7 +176,7 @@ system packages. The installer intentionally does not remove them on uninstall.
   Not all scene/SceneScript features from Windows Wallpaper Engine are supported.
 - **Other desktop:** include compositor/version; Hyprland is the tested baseline.
 
-Use the repository bug-report form. Include app/compositor/GPU versions and
+Use the [beta bug form](https://github.com/scolapvsta/WallpaperLab/issues/new?template=beta-bug.yml). Include app/compositor/GPU versions and
 reproduction steps, and review any logs before sharing. Reports are manual;
 no telemetry or automatic log upload is added by the installer.
 

@@ -12,7 +12,31 @@ The current source version is **0.34.0-beta.3**. Earlier 1.x–2.x labels below 
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
 
-## Desktop release candidate — 0.34.0-beta.3, 2026-12-27
+## Desktop beta — 0.34.0-beta.3, 2026-12-27
+
+### Public release verification
+
+- [GitHub prerelease](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.3) and tag
+  `v0.34.0-beta.3` point to [e752d26](https://github.com/scolapvsta/WallpaperLab/commit/e752d26e66cd3588900eb48d7680ba48385aeed9).
+  Both [CI jobs](https://github.com/scolapvsta/WallpaperLab/actions/runs/52151073569) passed on this revision.
+- The packaged runtime passed seven isolated offline checks and nine checks in
+  the active upgrade suite, including forced rollback. Tests used extracted
+  Arch libraries and simulated package queries. The source archive audit
+  covered 12,473 entries and 188 reconstructed patched inputs.
+- All seven public assets were downloaded without credentials and compared
+  byte for byte with their originals. The helper, Arch installer and full
+  source archive passed the published SHA-256 checks. The remaining files
+  are the checksum list and three UI captures made with synthetic artwork.
+- Authenticated Steam search returned 50 results. Six simulated download
+  cases passed. A live subscription and download remain untested. Web audio
+  passed mute and unmute checks on isolated PipeWire. The host unmute check
+  failed with very low per-stream gain on both beta.2 and beta.3.
+
+The documentation pass checked relative links and anchors across 35 Markdown
+files and matched all eight versioned README links against the published tag
+and asset list. All 33 Release CTest cases passed again.
+
+### Input and login checks
 
 - The previous Arch input job timed out when recording after Escape. The
   [input test](library_input.py) reproduced a 60 px shift in the Super target

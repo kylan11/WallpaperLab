@@ -7,6 +7,10 @@ For installation, updates, rollback and removal, see the [installation guide](BE
 The current release targets Arch Linux x86_64 with Hyprland. Project compatibility
 depends on the features used by each wallpaper.
 
+[Import local files](#local-media-and-library-folders) · [Library and displays](#library-and-displays) ·
+[Workshop](#workshop) · [Shortcuts](#carousel-and-shortcuts) · [Appearance](#appearance-and-languages) ·
+[Playback permissions](#playback-permissions) · [Login screen](#optional-native-login-screen)
+
 ## Session start and resource settings
 
 In **Settings → General**, turn on **Restore wallpaper at sign-in** after
@@ -474,6 +478,10 @@ separate lifetimes. The kernel releases the library lock even after a crash.
 
 ## Optional Caelestia integration
 
+**Settings → Integrations → Caelestia** reveals the **Integrations** tab.
+Disabling it hides the tab while preserving your choices. The login editor
+has its own independent switch.
+
 Enable **Settings → Integrations → Caelestia → Wallpaper colors** to derive shell
 colors from a wallpaper. **Colour source monitor** chooses the output whose
 wallpaper supplies the shared palette, independently of the currently selected
@@ -663,7 +671,9 @@ current login service unchanged until you choose **Apply at next boot**.
 The workspace has two tabs: **Wallpapers**, combining the supported-first library,
 monitor preview and the shared library image inspector; and **Login UI editor**, with Clock,
 Date and Login UI widgets. Single mode exposes monitor tabs to assign different
-wallpapers. Unsupported entries are grouped at the end with individual reasons.
+wallpapers. **Copy settings from Library** imports desktop edits for the selected
+wallpaper into the separate login draft. Unsupported entries appear at the end
+with individual reasons.
 
 Open **Login UI display** at the top of either tab's right panel. Choose the
 monitor by number, connector and model or select **All displays**. The clock,
@@ -695,9 +705,9 @@ changing the desktop wallpaper.
 
 Cards use library posters. The editor asynchronously caches a native scene frame
 at its source aspect ratio. Live preview renders the actual scene and accepts
-throwaway test text to try password animations. It never authenticates, starts a
-session or persists input. The session selector opens a dropdown; Esc dismisses
-an open menu before closing the preview.
+dummy input to try password animations. Never enter your actual password.
+The preview does not lock the screen, authenticate, start a session or save input.
+Esc dismisses the session dropdown before closing the preview.
 
 **Apply at next boot** copies the selected project, dependencies, engine assets,
 font, profile and runtime into a standalone system bundle. Administrator
@@ -711,31 +721,3 @@ Cancelling authentication leaves the current installation and settings intact.
 Read [Login screen](LOGIN_SCREEN.md) for prerequisites, recovery and test limits.
 This replaces the retired SDDM preview integration. Existing SDDM system packages
 and historical user settings are retained for recovery.
-
-## Caelestia integration
-
-The independent **Settings → Integrations → Caelestia** switch reveals the
-**Integrations** launcher tab. Configure source monitor, palette and brightness
-there. Disabling it hides that tab and preserves its choices; native login-screen
-preferences remain independent.
-
-## Optional native login screen
-
-Enable **Settings → Integrations → Login screen** and open its launcher tab.
-Caelestia has its own activation switch and remains independent.
-
-- **Wallpapers** combines the shared search/filter library, selected-wallpaper
-  inspector, image/crop edits, display preview, output layout and FPS. Single
-  mode keeps image choices and adjustments per output. **Copy settings from Library**
-  imports the selected wallpaper's desktop edits into this separate login draft.
-- **Login UI editor** contains Clock, Date and Login UI. Enable grid/snapping to
-  align widgets; edit each widget's font, colors and text effects. Welcome can
-  be custom or time-based. Use a bundled Astronaut design or save a UI-only preset.
-- **Complete presets** in Wallpapers additionally retain the wallpaper/layout;
-  UI-only presets preserve those choices. Reset and preset changes have backups.
-- **Live preview** renders animation and lets you type disposable test text.
-  **Apply at next boot** separately publishes the current draft through greetd.
-  Preview is not a screen lock, and installing the application does not activate
-  system login automatically.
-
-Read [login setup, recovery and limitations](LOGIN_SCREEN.md) before publication.

@@ -6,8 +6,8 @@ exact version, installation method and commit if available.
 
 ## Report privately
 
-Use the repository’s [private vulnerability form](https://github.com/scolapvsta/WallpaperLab/security/advisories/new)
-when available. If GitHub does not offer that option, open a public issue
+Use the [private vulnerability form](https://github.com/scolapvsta/WallpaperLab/security/advisories/new).
+If you cannot access the form, open a public issue
 asking only for a private security contact. Keep all technical details private
 until a maintainer provides a private channel. See
 [GitHub’s reporting guide](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately).
