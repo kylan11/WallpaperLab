@@ -10,6 +10,24 @@ class LoginDeployment(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(prefix='login-tests-');self.root=Path(self.temp.name)
     def tearDown(self):self.temp.cleanup()
+    def test_greeter_rejects_private_system_libraries_even_with_old_pins(self):
+        runtime=self.root/'runtime';(runtime/'lib').mkdir(parents=True);(runtime/'deps').mkdir()
+        for name in ['wallpaper-studio','liblinux-wallpaperengine-lib.so','login_session.py','lib/libkissfft-float.so.131','lib/libsteam_api.so']:
+            (runtime/name).touch()
+        clean=d.runtime_hashes(runtime)
+        self.assertIn('runtime/lib/libkissfft-float.so.131',clean)
+        self.assertNotIn('runtime/lib/libsteam_api.so',clean)
+        pins=self.root/'runtime.json'
+        for name in ['deps/libmpv.so.2','lib/libglfw.so.3','lib/libdisplay-info.so.3']:
+            file=runtime/name;file.touch()
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(ValueError,'Unexpected.*library'):d.runtime_hashes(runtime)
+                old=clean|{'runtime/'+name:d.digest(file)}
+                pins.write_text(json.dumps(old))
+                with patch.object(d,'admin_file',return_value=pins),self.assertRaisesRegex(ValueError,'Unexpected.*library'):
+                    d.verify_runtime(old)
+            file.unlink()
+
     def test_copy_boundaries(self):
         source=self.root/'source';source.mkdir();(source/'file').write_text('safe');hashes={'file':hashlib.sha256(b'safe').hexdigest()}
         d.copy_manifest(source,self.root/'valid',hashes);self.assertEqual((self.root/'valid/file').read_text(),'safe')
@@ -226,6 +244,27 @@ else:
             self.assertEqual(s.main(),0)
         self.assertEqual(len(attempts),2)
         self.assertFalse((cache/'rescan').exists())
+    def test_missing_shared_library_reaches_text_login(self):
+        (self.root/'login.json').write_text('{}')
+        runtime=self.root/'runtime';runtime.mkdir()
+        removed=runtime/'libremoved.so'
+        subprocess.run(['cc','-shared','-x','c','-','-o',removed],
+                       input='int media(void){return 0;}',text=True,check=True)
+        subprocess.run(['cc','-x','c','-','-o',runtime/'wallpaper-studio','-L'+str(runtime),'-lremoved'],
+                       input='extern int media(void); int main(void){return media();}',text=True,check=True)
+        removed.unlink()
+        # Run the actual supervisor and renderer startup, without a desktop or PAM.
+        command=[sys.executable,'-I',s.__file__,'--inside',str(self.root)]
+        env={'XDG_RUNTIME_DIR':str(self.root),'GREETD_SOCK':'fixture','PATH':str(runtime)}
+        with patch.dict(os.environ,env,clear=True),patch.object(s.sys,'argv',['session',str(self.root)]), \
+             patch.object(s,'compositor_command',return_value=command),patch.object(s.os,'execvp') as fallback:
+            s.main()
+        cache=self.root/'wallpaper-studio-login'
+        self.assertIn('libremoved.so',(cache/'renderer.log').read_text())
+        self.assertTrue((cache/'failed').exists())
+        self.assertFalse((cache/'session-started').exists())
+        fallback.assert_called_once_with('agreety',['agreety','--cmd','/usr/bin/start-hyprland'])
+
     def test_compositor_stalled_after_greeter(self):
         (self.root/'login.json').write_text('{}')
         cache=self.root/'wallpaper-studio-login'

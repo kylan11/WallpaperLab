@@ -113,7 +113,7 @@ sudo pacman -S --needed base-devel cmake ninja git python pkgconf curl \
   freetype2 pango fontconfig sdl2-compat ffmpeg mpv glm glew glfw freeglut \
   libjpeg-turbo libxkbcommon lz4 libpulse wayland wayland-protocols libx11 \
   libxrandr libxcomposite libxdamage libxfixes nss at-spi2-core libcups \
-  alsa-lib python-pillow dbus
+  alsa-lib python-pillow dbus libnotify zenity ttf-dejavu noto-fonts noto-fonts-cjk
 
 git clone --recurse-submodules https://github.com/scolapvsta/WallpaperStudio.git
 cd WallpaperStudio

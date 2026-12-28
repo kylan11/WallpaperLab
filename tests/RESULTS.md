@@ -24,6 +24,43 @@ known issues and release criteria are tracked in [beta status](../docs/STATUS.md
   required the Steam assets directory. Login configuration used a video
   fixture on a second output. No login service was installed or activated.
 
+## Arch library upgrades after 0.34.0-beta.6
+
+Tested source revision `6933cb2` on Arch Linux. All 35 Release CTest cases
+passed without skips. The local test installer was built without extracted
+dependency libraries. The published beta.6 installer was unchanged.
+
+- A previous private build exited with status 127 after libdisplay-info
+  changed from SONAME 3 to 4. The new installer read its status using
+  Arch's mpv. A compiled fixture also covered the old `lib` and `deps` paths.
+- Verified the public beta.6 archive already requires system mpv, GLFW and
+  GLEW. Its normal integrity and dependency check passed. A simulated broken
+  private copy blocked its upgrade, then passed with the new installer.
+- In isolated profiles, the new installer passed clean install, upgrade,
+  backup, preference preservation, dependency resolution and uninstall.
+  Headless Sway also passed active renderer replacement and rollback after
+  a deliberately failed upgrade. Steam network checks were disabled.
+- An isolated developer install and its login manifest contained only kissfft
+  in the private library directory. Both active executables resolved system
+  mpv, GLFW and GLEW without missing libraries or unresolved symbols.
+- The deployed greeter rendered a preview under Xvfb. Three image sizes and
+  one video passed the packaged login editor checks. A missing shared library
+  triggered the supervisor's text login path with the final exec mocked.
+  No live authentication, display manager restart or reboot was performed.
+
+## Native Caelestia CLI support after 0.34.0-beta.6
+
+- Reproduced a skipped parity test and a missing Python module error in the
+  adapter with Caelestia CLI 2.0.0. All 35 Release CTest cases then passed
+  with no skips. A separate check without the CLI returned skip code 77.
+- Compared the direct CLI and the adapter in separate temporary homes with
+  desktop theme targets disabled. The build and locally installed adapters
+  matched the complete scheme for smart `dynamic` and fixed `dynamic-hard`
+  with `fidelity`. Both preserved the config, recorded the image path and
+  ran the theme hook once. A missing image failed without emitting stale JSON.
+- The legacy Python CLI was unavailable for this run. The published beta.6
+  installer was unchanged.
+
 ## Wallpaper Studio migration — 0.34.0-beta.6
 
 - Rebuilt the patched engine and selector. All 35 CTest cases passed in
@@ -58,6 +95,18 @@ known issues and release criteria are tracked in [beta status](../docs/STATUS.md
   only. No reboot, sign-in test or new performance measurement was performed.
 - Downloaded all seven public assets and compared them with the tested
   files. Verified the six SHA-256 entries and versioned download links.
+
+## Workshop wheel scrolling
+
+- On a private Wayland display with 192 Workshop results, five wheel ticks
+  moved 2½ rows whether sent together or 120 ms apart. At 3400 × 1350,
+  this was 673 px in both cases. Before the fix, the same burst moved
+  64 px and spaced ticks moved 320 px. Repeated at 1520 × 900, including
+  reverse scrolling and the top boundary. A 240 px middle drag still
+  moved the grid 320 px.
+- The new Xvfb check failed on the original build and passed after the
+  fix. Three rapid ticks moved the Studio list 240 px in each direction.
+  The remaining library input checks and all four Wave motion cases passed.
 
 ## Performance checks
 

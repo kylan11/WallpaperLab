@@ -40,11 +40,13 @@ existing release artifacts.
    runtime (CLI, UI, scene/video/web and mute as applicable). Test installation
    twice and verify preferences survive. Clearly document platforms not tested.
    Use the following isolated check on an Arch build host with the required
-   libraries installed. It stubs package queries and avoids Steam and the desktop.
+   libraries installed. It queries the real package database, blocks installation
+   of system packages and exercises an upgrade over a broken private mpv copy.
+   It avoids Steam and the desktop.
 
    ```sh
    python3 tests/beta_install_integration.py --installer local/releases/*.run \
-     --dependency-libs /usr/lib --output local/release-check --offline
+     --output local/release-check --offline
    ```
 
    Use a fresh output directory for each run. Omit `--offline` only when testing

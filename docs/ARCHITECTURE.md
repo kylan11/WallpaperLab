@@ -14,11 +14,13 @@ its optional trailing shell hook separately. Import and migration both leave it
 disabled. The user must enable the reviewed command before it runs through a shell, with the media path passed as a positional argument. Native
 previews, videos and Workshop projects retain the embedded engine path.
 
-For awww images, optional colour integration invokes `caelestia_cli.py` using
-the installed CLI's `set_wallpaper` implementation and the full media file. Its
-in-process wallpaper config omits `postHook`, preserving GUI transition arguments;
-theme config and theme hooks remain unchanged. This keeps smart mode/variant,
-flavour, quantization, caching and full theme application identical to the CLI.
+For awww images, `caelestia_cli.py` passes the full media file to Caelestia.
+With the legacy Python module it calls `set_wallpaper` and omits the wallpaper
+`postHook` from an in-memory config copy. Without the module it runs the native
+Caelestia 2 command `caelestia wallpaper set` and reads the XDG state file
+`caelestia/scheme.json` only after a successful exit. Caelestia 2.0 has no
+separate wallpaper hook. Both paths preserve theme hooks and redirect their
+output to the integration log so the app receives only the scheme JSON.
 The previous custom palette generator remains for native scene/video artwork.
 
 Wallpaper Studio builds one application executable with a raylib UI and a C++

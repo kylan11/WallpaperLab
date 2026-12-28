@@ -6,6 +6,7 @@ from contextlib import ExitStack
 P=pathlib.Path
 APP='wallpaper-studio'
 FORMER='wallpaper-lab'
+SYSTEM_LIB=P('/usr/lib')
 
 def sha(data):return hashlib.sha256(data).hexdigest()
 def ask(question,yes=False):
@@ -21,7 +22,14 @@ def atomic(path,data,mode=0o644):
    os.replace(tmp,path)
   finally:tmp.unlink(missing_ok=True)
 def library_env(runtime):
- return os.environ|{'LD_LIBRARY_PATH':str(runtime)+':'+str(runtime/'lib')+(':'+str(runtime/'deps') if (runtime/'deps').is_dir() else '')+(':'+os.environ['LD_LIBRARY_PATH'] if os.environ.get('LD_LIBRARY_PATH') else '')}
+ paths=[runtime,runtime/'lib']
+ if (runtime/'deps').is_dir():paths.append(runtime/'deps')
+ # Older private builds can no longer run --status or --stop after an ABI
+ # change. Prefer the installed Arch libraries without editing the old release.
+ if (SYSTEM_LIB/'libmpv.so.2').is_file() and any((p/'libmpv.so.2').exists() for p in paths):
+  paths.insert(0,SYSTEM_LIB)
+ if os.environ.get('LD_LIBRARY_PATH'):paths.append(os.environ['LD_LIBRARY_PATH'])
+ return os.environ|{'LD_LIBRARY_PATH':os.pathsep.join(map(str,paths))}
 def output(runtime,*args,app=APP):return subprocess.check_output([str(runtime/app),*args],env=library_env(runtime),text=True,timeout=60)
 def process_nodes(state):return list(state['outputs'].values()) if 'outputs'in state else [state] if 'pid'in state else []
 def identity(node,exe):
@@ -38,6 +46,9 @@ def verify(z):
  for name,digest in m['files'].items():
   path=P(name)
   if not path.parts or path.as_posix()!=name or path.is_absolute() or '..'in path.parts:raise RuntimeError('Invalid payload: '+name)
+  if name.startswith('runtime/') and '.so' in path.name:
+   if name not in ('runtime/liblinux-wallpaperengine-lib.so','runtime/libcef.so','runtime/libvk_swiftshader.so') and not re.fullmatch(r'runtime/lib/libkissfft-float\.so(?:\.\d+)*',name):
+    raise RuntimeError('Unexpected runtime library: '+name)
   with z.open(name) as stream:
    if hashlib.file_digest(stream,'sha256').hexdigest()!=digest:raise RuntimeError('Invalid payload: '+name)
  return m
