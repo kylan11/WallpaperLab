@@ -51,7 +51,7 @@ json loadSettings() {
     auto file=configDir()/"settings.json";
     if(fs::exists(file)) { auto saved=readJson(file);if(!saved.is_object())throw std::runtime_error("Impostazioni non valide");prefs.update(saved); }
     prefs["library_view"]=prefs.contains("library_view")&&prefs["library_view"].is_number_integer()?std::clamp(prefs.value("library_view",0),0,3):0;
-    for(const char* key:{"web_network","media_metadata"})prefs[key]=prefs.contains(key)&&prefs[key]==true;
+    for(const char* key:{"web_network","media_metadata","workshop_mature"})prefs[key]=prefs.contains(key)&&prefs[key]==true;
     if(!prefs.value("theme_scoped_v3",false)){
         int old=prefs.value("ui_theme",0);bool hadTheme=prefs.contains("ui_theme")||prefs.contains("light_theme");
         if(!prefs.value("theme_ui_v2",false))prefs["light_theme"]=old==1||old==5||old==11||old==12||old==13||old==19||old==20||old==21||old==23||old==26||old>=29;

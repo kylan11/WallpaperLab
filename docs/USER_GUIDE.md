@@ -348,6 +348,19 @@ details panel. Downloads subscribe to the item and dependencies through Steam,
 then refresh the library. Download availability does not guarantee rendering
 compatibility. Workshop thumbnails are previews, not full scene rendering.
 
+**Settings → Workshop → Mature Content** is the only switch for sensitive
+and mature Workshop items. It is off by default. With it off, Wallpaper Studio
+only shows items tagged **Everyone** without conflicting tags or Steam content
+warnings. Unrated items are hidden too. The same check applies before requesting
+previews or subscribing to items and their dependencies. Searching by ID or
+author also respects this setting. A missing rating on a dependency can prevent
+a download.
+
+Changing the switch clears the results and refreshes the search from page one.
+Resetting Workshop filters leaves this preference unchanged. The filter relies on
+Steam metadata and cannot detect mislabeled images. It leaves existing
+subscriptions and your local library untouched.
+
 In the results grid, two wheel ticks move one row at any window width.
 You can also hold the middle mouse button and drag to scroll.
 

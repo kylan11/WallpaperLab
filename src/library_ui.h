@@ -521,6 +521,7 @@ static void SettingsBody(Rectangle area){
         UiText("Steam Workshop",x,y,22,AppTheme.text);y+=40;
         y+=TextLines(studio_tr("I download usano Steam e restano sottoscritti per ricevere gli aggiornamenti. La libreria si aggiorna al termine."),x,y,w,15,5,muted)+24;
         int current=studio_option("workshop_mature"),value=BoolChoice(50,x,&y,w,studio_tr("Contenuti per adulti"),current);if(current!=value)SaveUiOption("workshop_mature",value);
+        y+=TextLines(studio_tr("Mostra anche contenuti sensibili o senza classificazione. I tag di Steam possono essere imprecisi."),x,y+4,w,14,4,muted)+18;
         y+=TextLines(studio_tr("Steam deve essere aperto con un account che possiede Wallpaper Engine."),x,y+10,w,14,3,muted)+22;
     }
     settingsExtent=fmaxf(250,y+settingsScrollDraw-body.y+20);PageEntrance(body,settingsTab,true);EndScissorMode();inputClip=saved;

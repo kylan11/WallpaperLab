@@ -165,6 +165,10 @@ add_executable(transition-state-graphics-test tests/transition_state_graphics_te
 target_include_directories(transition-state-graphics-test PRIVATE vendor/engine/src vendor/engine/src/External/json/include)
 target_link_libraries(transition-state-graphics-test PRIVATE raylib GLEW::GLEW)
 
+add_library(workshop-filter-steam SHARED tests/workshop_filter_steam.cpp)
+target_include_directories(workshop-filter-steam PRIVATE src)
+add_test(NAME workshop-filter COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/workshop_filter_test.py"
+         $<TARGET_FILE:wallpaper-studio> $<TARGET_FILE:workshop-filter-steam>)
 add_test(NAME beta-installer COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/beta_installer_test.py")
 
 # Manual graphical check; requires a working OpenGL display.

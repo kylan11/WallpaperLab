@@ -166,7 +166,7 @@ int studio_next(int direction);
 void studio_refresh(void);
 int studio_deleted(void);
 int studio_delete(int i);
-void studio_ws_tick(void);
+int studio_ws_tick(void);
 int studio_ws_installed(void);
 int studio_ws_count(void);
 int studio_ws_author_count(void);

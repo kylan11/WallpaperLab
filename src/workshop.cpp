@@ -4,6 +4,7 @@
 #include <curl/curl.h>
 #include <dlfcn.h>
 #include <atomic>
+#include <strings.h>
 #include <condition_variable>
 #include <deque>
 #include <mutex>
@@ -24,6 +25,7 @@ std::deque<json> commands;bool quitting=false;std::atomic<bool> installed{false}
 json state={{"connected",false},{"busy",false},{"error",""},{"items",json::array()},{"downloads",json::object()},{"total",0},{"page",1},{"revision",0}};
 void update(const std::function<void(json&)>& f){std::lock_guard lock(mutex);f(state);}
 void* library=nullptr;void* ugc=nullptr;void* friends=nullptr;int pipe=0;bool initialized=false;
+std::atomic<bool> allowMature{false};
 json knownAuthors=json::object();bool authorsLoaded=false;
 template<class F> F symbol(const char* name){auto p=dlsym(library,name);if(!p)throw std::runtime_error(std::string("Steam API non disponibile: ")+name);return reinterpret_cast<F>(p);}
 #define API(name,ret,...) symbol<ret(*)(__VA_ARGS__)>("SteamAPI_" #name)
@@ -103,8 +105,43 @@ uint64_t resolveAuthor(std::string text){
  }
  std::smatch match;auto xml=http(url);if(!std::regex_search(xml,match,std::regex("<steamID64>([0-9]+)</steamID64>")))throw std::runtime_error("Nome autore non trovato. Steam richiede il login web per cercare tutti i nomi: scegli un autore dai risultati o incolla il suo profilo/SteamID64.");return validID(match[1]);
 }
+constexpr const char* restrictedTags[]={"Questionable","Sensitive","Sensitive Content","Mature","Mature Content","Nudity","Sexual Content","NSFW"};
+
+bool restrictedTag(const char* tag){
+ for(auto label:restrictedTags)if(!strcasecmp(tag,label))return true;
+ return false;
+}
+
+// Steam exclusions are advisory, particularly for ID and author lookups.
+// Read the individual tags rather than the possibly truncated Details buffer.
+struct ContentRating {
+ json tags=json::array();
+ bool everyone=false,restricted=false,complete=true;
+ bool visible(bool enabled)const{return enabled||(complete&&everyone&&!restricted);}
+};
+ContentRating contentRating(uint64_t handle,unsigned index){
+ ContentRating rating;
+ auto count=UGC(GetQueryUGCNumTags,uint32_t,uint64_t,uint32_t)(ugc,handle,index);
+ rating.complete=count<=100;
+ for(unsigned n=0;n<std::min(count,100u);n++){
+  char tag[512]={};
+  if(!UGC(GetQueryUGCTag,bool,uint64_t,uint32_t,uint32_t,char*,uint32_t)(ugc,handle,index,n,tag,sizeof(tag))||!*tag){
+   rating.complete=false;continue;
+  }
+  tag[sizeof(tag)-1]=0;
+  rating.tags.push_back(tag);
+  if(!strcasecmp(tag,"Everyone"))rating.everyone=true;
+  if(restrictedTag(tag))rating.restricted=true;
+ }
+ // ISteamUGC020 descriptors cover sexual content, gore and other mature material.
+ int descriptors[5]={};
+ if(UGC(GetQueryUGCContentDescriptors,uint32_t,uint64_t,uint32_t,int*,uint32_t)(ugc,handle,index,descriptors,5))rating.restricted=true;
+ return rating;
+}
+
 static std::map<std::string,std::map<int,std::string>> queryCursors;
 void query(const json& q){
+ const bool mature=q.at("mature");if(mature!=allowMature)return;
  uint64_t handle=~0ull;auto owner=resolveAuthor(q.value("author",std::string()));int page=std::clamp(q.value("page",1),1,1000000);int limit=std::clamp(q.value("page_size",50),50,200);limit=limit/50*50;auto identity=q;identity.erase("page");auto cursorKey=identity.dump();if(!queryCursors.contains(cursorKey)&&queryCursors.size()>=64)queryCursors.erase(queryCursors.begin());auto& cursors=queryCursors[cursorKey];cursors[1]="*";int sort=q.value("sort",3);
  std::string search=q.value("text",std::string());
  std::smatch idMatch;uint64_t direct=0;if(std::regex_search(search,idMatch,std::regex("^(?:https://steamcommunity\\.com/sharedfiles/filedetails/\\?id=)?([0-9]{8,20})(?:&.*)?$")))direct=validID(idMatch[1]);
@@ -120,35 +157,48 @@ void query(const json& q){
   if(!search.empty()&&!owner&&!UGC(SetSearchText,bool,uint64_t,const char*)(ugc,handle,search.c_str()))throw std::runtime_error("Testo di ricerca non valido per Steam");
   if(!owner&&!direct)for(auto& tag:q.value("tags",json::array())){auto t=tag.get<std::string>();if(!UGC(AddRequiredTag,bool,uint64_t,const char*)(ugc,handle,t.c_str()))throw std::runtime_error("Filtro Steam rifiutato: "+t);}
   if(!owner&&!direct)for(auto& group:q.value("tag_groups",json::array())){std::vector<std::string> strings=group.get<std::vector<std::string>>();std::vector<const char*> pointers;for(auto& tag:strings)pointers.push_back(tag.c_str());struct TagGroup{const char** strings;int count;} tags{pointers.data(),int(pointers.size())};if(!UGC(AddRequiredTagGroup,bool,uint64_t,const TagGroup*)(ugc,handle,&tags))throw std::runtime_error("Gruppo di filtri rifiutato da Steam");}
-  // Keep explicit content out of the initial browse, matching the safe default.
-  if(!q.value("mature",false)){UGC(AddExcludedTag,bool,uint64_t,const char*)(ugc,handle,"Mature");UGC(AddExcludedTag,bool,uint64_t,const char*)(ugc,handle,"Nudity");UGC(AddExcludedTag,bool,uint64_t,const char*)(ugc,handle,"Sexual Content");}
+  if(!mature)for(auto tag:restrictedTags)UGC(AddExcludedTag,bool,uint64_t,const char*)(ugc,handle,tag);
   result=awaitCall<QueryResult>(UGC(SendQueryUGCRequest,uint64_t,uint64_t)(ugc,handle),3401);
   if(result.result!=1)throw std::runtime_error("Steam: ricerca non riuscita ("+std::to_string(result.result)+")");
   for(unsigned i=0;i<std::min(result.returned,50u);i++){
    Details d{};if(!UGC(GetQueryUGCResult,bool,uint64_t,uint32_t,Details*)(ugc,handle,i,&d)||d.result!=1||d.banned||d.consumerApp!=431960)continue;d.title[128]=0;d.description[7999]=0;if(owner&&d.owner!=owner)continue;
    if(owner&&!search.empty()){auto title=std::string(d.title)+" "+std::string(d.description);auto lower=[](std::string s){for(auto& c:s)c=std::tolower(static_cast<unsigned char>(c));return s;};if(lower(title).find(lower(search))==std::string::npos)continue;}
+   if(mature!=allowMature)break;
+   auto rating=contentRating(handle,i);
+   if(!rating.visible(mature))continue;
+   auto& tags=rating.tags;
+   if(filterAuthor){bool matched=q.value("any",false)?false:true;auto required=q.value("tags",json::array());for(auto& tag:required){bool has=std::find(tags.begin(),tags.end(),tag)!=tags.end();matched=q.value("any",false)?matched||has:matched&&has;}if(!required.empty()&&!matched)continue;bool groupsMatch=true;for(auto& group:q.value("tag_groups",json::array())){bool found=false;for(auto& tag:group)found|=std::find(tags.begin(),tags.end(),tag)!=tags.end();groupsMatch&=found;}if(!groupsMatch)continue;matchesCount++;if(matchesCount<=unsigned((page-1)*limit)||matchesCount>unsigned(page*limit))continue;}
    FRIEND(RequestUserInformation,bool,uint64_t,bool)(friends,d.owner,true);
    char preview[2048]={},metadata[10001]={};UGC(GetQueryUGCPreviewURL,bool,uint64_t,uint32_t,char*,uint32_t)(ugc,handle,i,preview,sizeof(preview));UGC(GetQueryUGCMetadata,bool,uint64_t,uint32_t,char*,uint32_t)(ugc,handle,i,metadata,sizeof(metadata));
-   json tags=json::array();auto num=UGC(GetQueryUGCNumTags,uint32_t,uint64_t,uint32_t)(ugc,handle,i);
-   for(unsigned n=0;n<std::min(num,100u);n++){char tag[512]={};if(UGC(GetQueryUGCTag,bool,uint64_t,uint32_t,uint32_t,char*,uint32_t)(ugc,handle,i,n,tag,sizeof(tag)))tags.push_back(tag);}
-   if(filterAuthor){bool matched=q.value("any",false)?false:true;auto required=q.value("tags",json::array());for(auto& tag:required){bool has=std::find(tags.begin(),tags.end(),tag)!=tags.end();matched=q.value("any",false)?matched||has:matched&&has;}if(!required.empty()&&!matched)continue;bool groupsMatch=true;for(auto& group:q.value("tag_groups",json::array())){bool found=false;for(auto& tag:group)found|=std::find(tags.begin(),tags.end(),tag)!=tags.end();groupsMatch&=found;}if(!groupsMatch)continue;matchesCount++;if(matchesCount<=unsigned((page-1)*limit)||matchesCount>unsigned(page*limit))continue;}
    json children=json::array();if(d.children&&d.children<=256){std::vector<uint64_t> ids(d.children);if(UGC(GetQueryUGCChildren,bool,uint64_t,uint32_t,uint64_t*,uint32_t)(ugc,handle,i,ids.data(),ids.size()))for(auto id:ids)children.push_back(idString(id));}
    uint64_t subs=0,faves=0;UGC(GetQueryUGCStatistic,bool,uint64_t,uint32_t,int,uint64_t*)(ugc,handle,i,0,&subs);UGC(GetQueryUGCStatistic,bool,uint64_t,uint32_t,int,uint64_t*)(ugc,handle,i,1,&faves);
    uint64_t bytes=0;char folder[4096]={};uint32_t timestamp=0;bool local=UGC(GetItemInstallInfo,bool,uint64_t,uint64_t*,char*,uint32_t,uint32_t*)(ugc,d.id,&bytes,folder,sizeof(folder),&timestamp)&&fs::is_regular_file(fs::path(folder)/"project.json");
    rows.push_back({{"dependencies",children},{"plain_description",plainDescription(std::string(d.description,strnlen(d.description,sizeof(d.description))))},{"id",idString(d.id)},{"title",std::string(d.title,strnlen(d.title,sizeof(d.title)))},{"description",std::string(d.description,strnlen(d.description,sizeof(d.description)))},{"owner",idString(d.owner)},{"author",authorName(d.owner)},{"created",d.created},{"updated",d.updated},{"tags",tags},{"preview_url",preview},{"thumbnail",""},{"metadata",metadata},{"votes_up",d.votesUp},{"votes_down",d.votesDown},{"score",d.score},{"subscriptions",subs},{"favorites",faves},{"size",d.size>0?uint64_t(d.size):bytes},{"children",d.children},{"file_type",d.type},{"installed",local},{"folder",local?folder:""}});
+   if(rating.restricted){
+    // Preserve Steam's original tags for CLI clients, but show one rating in the inspector.
+    json labels=json::array();
+    for(const auto& tag:tags){
+     auto text=tag.get_ref<const std::string&>().c_str();
+     if(strcasecmp(text,"Everyone")&&!restrictedTag(text))labels.push_back(tag);
+    }
+    labels.push_back("Mature");
+    rows.back()["display_tags"]=std::move(labels);
+   }
   }
   UGC(ReleaseQueryUGCRequest,bool,uint64_t)(ugc,handle);handle=~0ull;
   if(!owner&&!direct&&result.cursor[0])cursors[nativePage+1]=std::string(result.cursor,strnlen(result.cursor,sizeof(result.cursor)));
+  if(mature!=allowMature)return;
   if(direct||nativePage*50>=int(result.total)||!result.returned||(filterAuthor?nativePage>=1000:nativePage>=lastNative))break;
   nativePage++;pump();{std::lock_guard lock(mutex);if(quitting||!commands.empty()){state["busy"]=false;return;}}
  }while(true);
  if(filterAuthor)result.total=matchesCount;
   pump();for(auto& r:rows)r["author"]=authorName(validID(r["owner"]));
-  update([&](json& s){s["items"]=rows;s["total"]=result.total;s["page"]=page;s["page_size"]=limit;s["query"]=q;s["author_search"]=owner!=0;s["author_name_filter"]=owner!=0&&!search.empty();s["busy"]=false;s["revision"]=s["revision"].get<int>()+1;});
+  // Never publish results from a request started under a different setting.
+  {std::lock_guard lock(mutex);if(mature!=allowMature)return;auto& s=state;s["items"]=rows;s["total"]=result.total;s["page"]=page;s["page_size"]=limit;s["query"]=q;s["author_search"]=owner!=0;s["author_name_filter"]=owner!=0&&!search.empty();s["busy"]=false;s["revision"]=s["revision"].get<int>()+1;}
   // Disk cache uses Steam IDs, never remote file names. Only HTTPS images
   // from Steam's own CDN are fetched; no project code is executed in previews.
   for(size_t first=0;first<rows.size();first+=4){
-   pump();{std::lock_guard lock(mutex);if(quitting||!commands.empty())break;}
+   pump();{std::lock_guard lock(mutex);if(quitting||mature!=allowMature||!commands.empty())break;}
    std::vector<std::future<void>> requests;
    for(size_t n=first;n<std::min(first+4,rows.size());n++){auto r=rows[n];
     std::string url=r["preview_url"];if(!url.starts_with("https://"))continue;
@@ -177,9 +227,12 @@ void requestDownload(const std::string& id,std::set<uint64_t>& visited,int depth
  UGC(SetReturnChildren,bool,uint64_t,bool)(ugc,handle,true);
  try{auto result=awaitCall<QueryResult>(UGC(SendQueryUGCRequest,uint64_t,uint64_t)(ugc,handle),3401);Details d{};
  if(result.result!=1||!UGC(GetQueryUGCResult,bool,uint64_t,uint32_t,Details*)(ugc,handle,0,&d)||d.result!=1||d.consumerApp!=431960||d.banned||d.type==2)throw std::runtime_error("Elemento non scaricabile come wallpaper di Wallpaper Engine");
+ const bool safe=contentRating(handle,0).visible(false);
+ if(!allowMature&&!safe)throw std::runtime_error("Contenuto bloccato dalle impostazioni del Workshop.");
  json children=json::array();if(d.children>128)throw std::runtime_error("Troppe dipendenze nel progetto Steam");if(d.children){std::vector<uint64_t> ids(d.children);if(!UGC(GetQueryUGCChildren,bool,uint64_t,uint32_t,uint64_t*,uint32_t)(ugc,handle,0,ids.data(),ids.size()))throw std::runtime_error("Impossibile leggere le dipendenze Steam");for(auto child:ids)children.push_back(idString(child));}
  UGC(ReleaseQueryUGCRequest,bool,uint64_t)(ugc,handle);handle=~0ull;
  for(auto& child:children)requestDownload(child.get<std::string>(),visited,depth+1);
+ if(!allowMature&&!safe)throw std::runtime_error("Contenuto bloccato dalle impostazioni del Workshop.");
  auto subscribed=awaitCall<SubscribeResult>(UGC(SubscribeItem,uint64_t,uint64_t)(ugc,value),1313);
  if(subscribed.result!=1)throw std::runtime_error("Steam: sottoscrizione fallita ("+std::to_string(subscribed.result)+")");
  if(!UGC(DownloadItem,bool,uint64_t,bool)(ugc,value,false))throw std::runtime_error("Steam non ha avviato il download. Controlla account e spazio su disco.");
@@ -218,7 +271,11 @@ void run(){
   {std::unique_lock lock(mutex);wake.wait_for(lock,150ms,[]{return quitting||!commands.empty();});if(quitting)break;if(!commands.empty()){command=commands.front();commands.pop_front();}}
   try{
    if(!command.is_null()){
-    if(command["op"]=="search")update([](json& s){s["error"]="";s["busy"]=true;});
+    if(command["op"]=="search"){
+     std::lock_guard lock(mutex);
+     if(command["query"]["mature"]!=allowMature.load())continue;
+     state["error"]="";state["busy"]=true;
+    }
     connect();if(command["op"]=="search")query(command["query"]);
     else if(command["op"]=="download"){std::set<uint64_t> visited;requestDownload(command["id"],visited);}
     else if(command["op"]=="retry")connect();
@@ -231,7 +288,17 @@ void run(){
 void submit(json command){std::lock_guard lock(mutex);if(!worker.joinable())worker=std::thread(run);if(command["op"]=="search")commands.erase(std::remove_if(commands.begin(),commands.end(),[](const json& c){return c["op"]=="search";}),commands.end());commands.push_back(std::move(command));wake.notify_one();}
 struct Cleanup {~Cleanup(){shutdown();}} cleanup;
 }
-void search(json query){update([](json& s){s["busy"]=true;s["error"]="";});submit({{"op","search"},{"query",query}});}
+bool syncContentSettings(const json& settings){
+ const bool enabled=settings.value("workshop_mature",false);
+ std::lock_guard lock(mutex);
+ if(enabled==allowMature)return false;
+ allowMature=enabled;
+ std::erase_if(commands,[](const json& c){return c["op"]=="search";});
+ state["items"]=json::array();state["total"]=0;state["busy"]=false;state["error"]="";
+ state["revision"]=state["revision"].get<int>()+1;
+ return true;
+}
+void search(json query){query["mature"]=allowMature.load();update([](json& s){s["busy"]=true;s["error"]="";});submit({{"op","search"},{"query",query}});}
 void download(const std::string& id){validID(id);update([&](json& s){s["downloads"][id]={{"status","queued"},{"current",0},{"total",0}};});submit({{"op","download"},{"id",id}});}
 void retry(){submit({{"op","retry"}});}
 json snapshot(){std::lock_guard lock(mutex);return state;}

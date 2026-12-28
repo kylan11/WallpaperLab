@@ -989,17 +989,17 @@ void studio_refresh(){
     try{startupRegistered=startupEnabled();settings=loadSettings();setLanguage(languageIndex(settings.value("language",std::string("it"))));if(appliedFamily!=effectiveFont()||appliedWeight!=settings.value("font_weight",1))resolveFonts();placements=loadPlacements();carousel=loadCarousel();indexCarousel();shortcut=shortcutSettings();refreshRunning();if(!displayDirty)displayDraft=displayCanvas(displayData,settings);}catch(const std::exception& e){errorMessage=e.what();}
 }
 static json workshopView;
-void studio_ws_tick(){workshopView=workshop::snapshot();}
+int studio_ws_tick(){bool changed=workshop::syncContentSettings(settings);workshopView=workshop::snapshot();return changed;}
 int studio_ws_installed(){return workshop::takeInstalled();}
 int studio_ws_author_count(){return workshopView.contains("authors")?workshopView["authors"].size():0;}
 const char* studio_ws_author(int i,int id){static std::string value;try{value=workshopView.at("authors").at(i).at(id?"id":"name");}catch(...){value="";}return value.c_str();}
 int studio_ws_count(){return workshopView.contains("items")?workshopView["items"].size():0;}
-const char* studio_ws_text(int i,const char* key){static std::string value;try{auto& node=i<0?workshopView:workshopView.at("items").at(i);auto v=node.value(key,json());if(v.is_string())value=v.get<std::string>();else if(v.is_array()){value.clear();for(auto& tag:v){if(!value.empty())value+=" · ";value+=tag.get<std::string>();}}else value="";}catch(...){value="";}if(std::string_view(key)=="error")value=localizedDiagnostic(value);return value.c_str();}
+const char* studio_ws_text(int i,const char* key){static std::string value;try{auto& node=i<0?workshopView:workshopView.at("items").at(i);if(std::string_view(key)=="tags"&&node.contains("display_tags"))key="display_tags";auto v=node.value(key,json());if(v.is_string())value=v.get<std::string>();else if(v.is_array()){value.clear();for(auto& tag:v){if(!value.empty())value+=" · ";value+=tag.get<std::string>();}}else value="";}catch(...){value="";}if(std::string_view(key)=="error")value=localizedDiagnostic(value);return value.c_str();}
 double studio_ws_number(int i,const char* key){try{auto& node=i<0?workshopView:workshopView.at("items").at(i);auto v=node.value(key,json(0));return v.is_boolean()?v.get<bool>():v.is_number()?v.get<double>():0;}catch(...){return 0;}}
 const char* studio_ws_download_text(int i,const char* key){static std::string value;try{value=workshopView.at("downloads").at(workshopView["items"].at(i).at("id").get<std::string>()).value(key,std::string());}catch(...){value="";}if(std::string_view(key)=="error")value=localizedDiagnostic(value);return value.c_str();}
 double studio_ws_download_progress(int i){try{auto d=workshopView.at("downloads").at(workshopView["items"].at(i).at("id").get<std::string>());return d.value("total",0.)>0?d.value("current",0.)/d.value("total",1.):0;}catch(...){return 0;}}
 void studio_ws_search(const char* text,const char* author,const char* tags,int any,int sort,int page,int groupMask){json list=json::array();std::istringstream input(tags);std::string tag;while(std::getline(input,tag,'|'))if(!tag.empty())list.push_back(tag);json groupTags=json::array();if(!any)for(int g=0;g<5;g++)if(groupMask&(1<<g)){json grouped=json::array();for(auto it=list.begin();it!=list.end();){std::string t=*it;int kind=t.starts_with("Dual")?1:t.starts_with("Ultrawide")?2:t.starts_with("Triple")?3:t.starts_with("Portrait")?4:0;if(t.find(" x ")!=std::string::npos&&kind==g){grouped.push_back(*it);it=list.erase(it);}else ++it;}if(!grouped.empty())groupTags.push_back(grouped);}
-workshop::search({{"tag_groups",groupTags},{"text",text},{"author",author},{"tags",list},{"any",bool(any)},{"sort",sort},{"page",page},{"page_size",settings.value("page_size",100)},{"mature",settings.value("workshop_mature",false)}});}
+workshop::search({{"tag_groups",groupTags},{"text",text},{"author",author},{"tags",list},{"any",bool(any)},{"sort",sort},{"page",page},{"page_size",settings.value("page_size",100)}});}
 void studio_ws_open(int i,int author){guarded([&]{auto item=workshopView.at("items").at(i);std::string url=author?"https://steamcommunity.com/profiles/"+item.at("owner").get<std::string>():"https://steamcommunity.com/sharedfiles/filedetails/?id="+item.at("id").get<std::string>();capture({"xdg-open",url});});}
 int studio_ws_download(int i){return guarded([&]{workshop::download(workshopView.at("items").at(i).at("id"));});}
 int studio_deleted(){int result=deletedResult;deletedResult=-1;return result;}
@@ -1212,6 +1212,8 @@ int main(int argc,char**argv) {
             for(int i=2;i<argc;++i){if(std::string(argv[i])=="--ready-file"&&i+1<argc)ready=argv[++i];else av.push_back(argv[i]);}
             int count=av.size();av.push_back(nullptr);return engineMain(count,av.data(),ready);
         }
+        if(argc>1&&(std::string_view(argv[1])=="--workshop-download"||std::string_view(argv[1])=="--workshop-search"))
+            workshop::syncContentSettings(loadSettings());
         if(argc>1&&std::string(argv[1])=="--workshop-download"){
             if(argc!=3)throw std::runtime_error("Uso: --workshop-download ID");workshop::download(argv[2]);
             auto deadline=std::chrono::steady_clock::now()+std::chrono::minutes(5);json result;
@@ -1331,6 +1333,7 @@ int main(int argc,char**argv) {
             }
             if(cmd=="--ui-option"){
                 if(argc!=4)throw std::runtime_error("Uso: --ui-option CHIAVE VALORE");
+                if(std::string_view(argv[2])=="workshop_mature")throw std::runtime_error("Opzione non valida");
                 int value=std::stoi(argv[3]);if(!(std::string(argv[2])=="font"?studio_set_font(value):std::string(argv[2])=="gpu"?studio_set_gpu(value):studio_set_option(argv[2],value)))throw std::runtime_error("Opzione non valida");if(integrationJob.valid())integrationJob.get();std::cout<<settings.dump(2)<<'\n';return 0;
             }
             if(cmd=="--ui-preferences"){json gpus=json::array({"auto"});for(auto& gpu:renderGpuList)gpus.push_back(gpu.label);json out={{"settings",settings},{"fonts",fontFamilies},{"font_selected",studio_font_selected()},{"gpus",gpus},{"gpu_selected",studio_gpu_selected()}};std::cout<<out.dump(2)<<'\n';return 0;}

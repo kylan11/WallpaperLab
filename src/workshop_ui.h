@@ -15,7 +15,7 @@ static const char* wsTags[]={
  "Anime","Nature","Landscape","Cyberpunk","Game","Abstract","Fantasy","Relaxing","Sci-Fi","Music","Technology","Animal","Retro","Pixel art",
  "1280 x 720","1366 x 768","1920 x 1080","2560 x 1440","3840 x 2160",
  "Dual 3840 x 1080","Dual 5120 x 1440","Dual 7680 x 2160","Ultrawide 2560 x 1080","Ultrawide 3440 x 1440",
- "Triple 5760 x 1080","Triple 7680 x 1440","Portrait 720 x 1280","Portrait 1080 x 1920","Portrait 1440 x 2560","Portrait 2160 x 3840","Everyone","Questionable","Mature"};
+ "Triple 5760 x 1080","Triple 7680 x 1440","Portrait 720 x 1280","Portrait 1080 x 1920","Portrait 1440 x 2560","Portrait 2160 x 3840"};
 static const char* WorkshopTagLabel(const char* tag){
  if(!strcmp(tag,"Scene"))return studio_tr("Scena");
  if(!strcmp(tag,"Video"))return studio_tr("Video");
@@ -40,7 +40,6 @@ static const char* WorkshopTagLabel(const char* tag){
  if(!strcmp(tag,"Retro"))return studio_tr("Retro");
  if(!strcmp(tag,"Pixel art"))return studio_tr("Arte pixel");
  if(!strcmp(tag,"Everyone"))return studio_tr("Per tutti");
- if(!strcmp(tag,"Questionable"))return studio_tr("Contenuti sensibili");
  if(!strcmp(tag,"Mature"))return studio_tr("Contenuti per adulti");
  return tag;
 }
@@ -62,7 +61,7 @@ static void WorkshopSearch(int pageNumber){
 }
 static void WorkshopEnter(int previous,int next){
  if(previous==3)snprintf(workshopSearch,sizeof(workshopSearch),"%s",searchBuffer);else if(previous!=2)snprintf(librarySearch,sizeof(librarySearch),"%s",searchBuffer);
- if(next==3){snprintf(searchBuffer,sizeof(searchBuffer),"%s",workshopSearch);if(!wsStarted){studio_ws_tick();WorkshopSearch(1);}}
+ if(next==3){snprintf(searchBuffer,sizeof(searchBuffer),"%s",workshopSearch);if(studio_ws_tick()||!wsStarted)WorkshopSearch(1);}
  else if(next!=2)snprintf(searchBuffer,sizeof(searchBuffer),"%s",librarySearch);
  searchBufferCount=strlen(searchBuffer);EditFocus(&searchEdit,searchBuffer,false);
 }
@@ -70,7 +69,7 @@ static const char* WsBytes(double bytes){if(bytes>=1024*1024*1024)return TextFor
 static const char* WsDate(double stamp){time_t t=(time_t)stamp;struct tm* v=localtime(&t);static char value[32];if(v)strftime(value,sizeof(value),"%d/%m/%Y",v);else value[0]=0;return value;}
 static void WorkshopTick(void){
  if(page==3&&wsFiltersDirty){wsFiltersDirty=false;wsDirtyAt=GetTime();}if(page==3&&wsDirtyAt>0&&GetTime()-wsDirtyAt>.45){wsDirtyAt=0;bool edit=wsAuthorEditing,searching=isSearching;WorkshopSearch(1);wsAuthorEditing=edit;isSearching=searching;}
- static double lastTick=0;if(GetTime()-lastTick>.1){studio_ws_tick();lastTick=GetTime();}int revision=studio_ws_number(-1,"revision");if(revision!=wsSeenRevision){wsSeenRevision=revision;wsSelected=-1;wsScroll=wsScrollDraw=wsDetailScroll=wsDetailDraw=0;memset(wsResultCards,0,sizeof(wsResultCards));wsPreviewDeadline=GetTime()+8;}
+ static double lastTick=0;if(GetTime()-lastTick>.1){if(studio_ws_tick()){wsStarted=false;if(page==3)WorkshopSearch(1);}lastTick=GetTime();}int revision=studio_ws_number(-1,"revision");if(revision!=wsSeenRevision){wsSeenRevision=revision;wsSelected=-1;wsScroll=wsScrollDraw=wsDetailScroll=wsDetailDraw=0;memset(wsResultCards,0,sizeof(wsResultCards));wsPreviewDeadline=GetTime()+8;}
  int namesRevision=studio_ws_number(-1,"names_revision");if(namesRevision!=wsNamesRevision){wsNamesRevision=namesRevision;wsNamesChanged=GetTime();}if(wsNamesChanged>0&&GetTime()-wsNamesChanged>.5&&!studio_ws_number(-1,"busy")){wsNamesChanged=0;}
  int loaded=0;
  for(int i=0;i<200;i++){
@@ -106,8 +105,14 @@ static void WorkshopFilters(Rectangle area){
 
  const char* sortNames[]={"Popolari questa settimana","Migliori valutazioni","Più scaricati","Più recenti","Ultimi aggiornamenti","Rilevanza"};const char* sortIcons[]={"↗","★","↓","◷","↻","≡"};static char sortText[6][192];const char* sorts[6];for(int n=0;n<6;n++){snprintf(sortText[n],192,"%s %s",sortIcons[n],studio_tr(sortNames[n]));sorts[n]=sortText[n];};int previous=wsSort;wsSort=Choice(60,x,&y,w,FilterLabel(x,&y,w,studio_tr("Ordina")),sorts,6,wsSort);if(wsSort!=previous)wsFiltersDirty=true;
  if(Button((Rectangle){x,y,w,34},studio_tr("Azzera filtri"),true,true)){memset(wsTagSelected,0,sizeof(wsTagSelected));wsAuthor[0]=0;searchBuffer[0]=0;searchBufferCount=0;memset(wsWholeGroups,0,sizeof(wsWholeGroups));wsSort=0;wsAny=false;wsFiltersDirty=true;}y+=48;
- const int starts[]={0,4,10,24,40,43},ids[]={61,62,63,55,56};const char* groupNames[]={studio_tr("Tipo di sfondo"),studio_tr("Caratteristiche"),studio_tr("Genere"),studio_tr("Risoluzioni"),studio_tr("Classificazione dei contenuti")};
- for(int group=0;group<5;group++){if(group==3)continue;bool selected[64],before[64];const char* labels[64];char resolutionLabels[64][128];int count=starts[group+1]-starts[group];for(int n=0;n<count;n++){int index=starts[group]+n;selected[n]=before[n]=wsTagSelected[index];labels[n]=WorkshopTagLabel(wsTags[index]);if(group==3){const char* digit=wsTags[index];while(*digit&&(*digit<'0'||*digit>'9'))digit++;snprintf(resolutionLabels[n],128,"%s",digit);labels[n]=resolutionLabels[n];}}MultiChoice(ids[group],x,&y,w,FilterLabel(x,&y,w,groupNames[group]),labels,count,selected);for(int n=0;n<count;n++){if(selected[n]!=before[n])wsFiltersDirty=true;wsTagSelected[starts[group]+n]=selected[n];}}
+ const int starts[]={0,4,10,24},ids[]={61,62,63};
+ const char* groupNames[]={studio_tr("Tipo di sfondo"),studio_tr("Caratteristiche"),studio_tr("Genere")};
+ for(int group=0;group<3;group++){
+  bool selected[24];const char* labels[24];int start=starts[group],count=starts[group+1]-start;
+  for(int n=0;n<count;n++){selected[n]=wsTagSelected[start+n];labels[n]=WorkshopTagLabel(wsTags[start+n]);}
+  MultiChoice(ids[group],x,&y,w,FilterLabel(x,&y,w,groupNames[group]),labels,count,selected);
+  for(int n=0;n<count;n++)if(selected[n]!=wsTagSelected[start+n]){wsFiltersDirty=true;wsTagSelected[start+n]=selected[n];}
+ }
  y+=12;UiText(studio_tr("Risoluzioni"),x,y,18,AppTheme.text);y+=30;
  bool selected[16],before[16];const char* labels[16];int groups[16];for(int n=0;n<16;n++){selected[n]=before[n]=wsTagSelected[24+n];const char* t=wsTags[24+n];groups[n]=!strncmp(t,"Dual",4)?1:!strncmp(t,"Ultrawide",9)?2:!strncmp(t,"Triple",6)?3:!strncmp(t,"Portrait",8)?4:0;while(*t&&(*t<'0'||*t>'9'))t++;labels[n]=t;}ResolutionPicker(x,&y,w,labels,groups,selected,16,wsWholeGroups);for(int n=0;n<16;n++){if(selected[n]!=before[n])wsFiltersDirty=true;wsTagSelected[n+24]=selected[n];}
  float total=y+wsFilterDraw-area.y+24;wsFilterScroll=Clamp(wsFilterScroll,0,fmaxf(0,total-area.height));EndScissorMode();inputClip=saved;

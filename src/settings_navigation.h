@@ -14,7 +14,7 @@ static bool MatchSettings(int tab,const char* title){
         {studio_tr("Shortcut del carousel"),studio_tr("Durata della transizione"),studio_tr("Mantieni aperto il carousel")},
         {studio_tr("Temi"),studio_tr("Vista libreria"),studio_tr("Galleria"),studio_tr("Cinema"),studio_tr("Studio"),studio_tr("Font generali"),studio_tr("Palette di colori"),studio_tr("Trasparenza della UI"),studio_tr("Densità")},
         {studio_tr("Lingua"),studio_tr("Riduci animazioni"),studio_tr("Ripristina lo sfondo all’accesso"),studio_tr("Interfaccia leggera"),studio_tr("Filtri della libreria")},
-        {"Steam",studio_tr("Contenuti per adulti")},
+        {"Steam",studio_tr("Contenuti per adulti"),studio_tr("Contenuti sensibili"),"Mature Content"},
         {studio_tr("Sfondi locali"),studio_tr("Importa file"),"Steam"},
         {"Caelestia","greetd",studio_tr("Schermata di accesso")},
         {"GPU","diagnostics.log","GPL","Wallpaper Studio",WALLPAPER_STUDIO_VERSION}
