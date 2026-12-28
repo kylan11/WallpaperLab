@@ -12,6 +12,30 @@ The current source version is **0.34.0-beta.6**. Earlier 1.x–2.x labels below 
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
 
+## Arch library upgrades after 0.34.0-beta.6
+
+Tested source revision `6933cb2` on Arch Linux. All 35 Release CTest cases
+passed without skips. The local test installer was built without extracted
+dependency libraries. The published beta.6 installer was unchanged.
+
+- A previous private build exited with status 127 after libdisplay-info
+  changed from SONAME 3 to 4. The new installer read its status using
+  Arch's mpv. A compiled fixture also covered the old `lib` and `deps` paths.
+- Verified the public beta.6 archive already requires system mpv, GLFW and
+  GLEW. Its normal integrity and dependency check passed. A simulated broken
+  private copy blocked its upgrade, then passed with the new installer.
+- In isolated profiles, the new installer passed clean install, upgrade,
+  backup, preference preservation, dependency resolution and uninstall.
+  Headless Sway also passed active renderer replacement and rollback after
+  a deliberately failed upgrade. Steam network checks were disabled.
+- An isolated developer install and its login manifest contained only kissfft
+  in the private library directory. Both active executables resolved system
+  mpv, GLFW and GLEW without missing libraries or unresolved symbols.
+- The deployed greeter rendered a preview under Xvfb. Three image sizes and
+  one video passed the packaged login editor checks. A missing shared library
+  triggered the supervisor's text login path with the final exec mocked.
+  No live authentication, display manager restart or reboot was performed.
+
 ## Native Caelestia CLI support after 0.34.0-beta.6
 
 - Reproduced a skipped parity test and a missing Python module error in the
