@@ -126,6 +126,18 @@ a new Studio login over a previous installation.
 
 ### Updating Studio
 
+Keep mpv, GLFW, GLEW and FFmpeg managed by Arch. Copying their libraries
+into the app or login bundle can break both after a system upgrade. After
+a full Arch update, run `wallpaper-studio --version` before signing out.
+If it reports a missing library, check the latest installer with `--check`.
+A change to a library required directly by the engine can require a newer
+build. Never substitute a different library version by renaming it.
+
+The official beta.6 installer already uses the system packages. Source
+installers after beta.6 also prefer system libraries when checking an older
+private build that bundled `libmpv.so.2`. This lets the installer identify
+existing renderers without changing the old files.
+
 Run the selected beta installer in the same way. Installers replace the runtime
 only after validation; they do not compare versions numerically. Moving from a
 legacy 1.x/2.x installation to the current beta preserves configuration,

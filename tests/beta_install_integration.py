@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Opt-in installer smoke in isolated HOME/XDG; uses host/extracted Arch dependency libraries."""
 import argparse,json,os,pathlib,subprocess,zipfile
-p=argparse.ArgumentParser();p.add_argument('--installer',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--dependency-libs',type=pathlib.Path,required=True);p.add_argument('--offline',action='store_true',help='Skip the optional Steam download and the live account query.');p.add_argument('--active-upgrade',action='store_true',help='Opt-in synthetic desktop renderer handoff, independent of personal state.');a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);home=out/'home';home.mkdir(exist_ok=True);bin_=out/'bin';bin_.mkdir(exist_ok=True)
-# The host has these same Arch packages extracted rather than registered in pacman.
-# Stub only pacman queries, never installs; runtime ldd/CLI and network checks remain real.
-(bin_/'pacman').write_text('#!/bin/sh\n[ "$1" = "-Q" ] || exit 99\nexit 0\n');(bin_/'pacman').chmod(0o755)
-env=os.environ|{'HOME':str(home),'XDG_CONFIG_HOME':str(home/'config'),'XDG_DATA_HOME':str(home/'data'),'XDG_STATE_HOME':str(home/'state'),'XDG_CACHE_HOME':str(home/'cache'),'PATH':str(bin_)+':'+os.environ['PATH'],'LD_LIBRARY_PATH':str(a.dependency_libs.resolve())}
+p=argparse.ArgumentParser();p.add_argument('--installer',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--dependency-libs',type=pathlib.Path,help='Build-host fallback with extracted libraries and simulated package queries.');p.add_argument('--offline',action='store_true',help='Skip the optional Steam download and the live account query.');p.add_argument('--active-upgrade',action='store_true',help='Opt-in synthetic desktop renderer handoff, independent of personal state.');a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);home=out/'home';home.mkdir(exist_ok=True);bin_=out/'bin';bin_.mkdir(exist_ok=True)
+# Never permit changes to host packages from this test, even with --yes.
+(bin_/'sudo').write_text('#!/bin/sh\nexit 99\n');(bin_/'sudo').chmod(0o755)
+env=os.environ|{'HOME':str(home),'XDG_CONFIG_HOME':str(home/'config'),'XDG_DATA_HOME':str(home/'data'),'XDG_STATE_HOME':str(home/'state'),'XDG_CACHE_HOME':str(home/'cache'),'PATH':str(bin_)+':'+os.environ['PATH']}
+query='exit 0' if a.dependency_libs else 'exec /usr/bin/pacman "$@"'
+(bin_/'pacman').write_text('#!/bin/sh\n[ "$1" = "-Q" ] || exit 99\n'+query+'\n');(bin_/'pacman').chmod(0o755)
+if a.dependency_libs:env['LD_LIBRARY_PATH']=str(a.dependency_libs.resolve())
+else:env.pop('LD_LIBRARY_PATH',None)
 optional=['--skip-steam'] if a.offline else []
 installer=a.installer.resolve();launcher=home/'.local/bin/wallpaper-studio';results={}
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,text=True,stderr=subprocess.STDOUT,timeout=180)
@@ -28,8 +31,18 @@ if a.active_upgrade:
  imported=json.loads(run(launcher,'--import',image));rows=json.loads(run(launcher,'--list'));item=next(i for i in rows if i['path']==imported[0])
  settings=json.loads(prefs.read_text());settings.update({'mode':'single','screen':0,'fps':30,'transition_type':0});prefs.write_text(json.dumps(settings))
  run(launcher,'--apply',item['id']);old_renderer=json.loads(run(launcher,'--status'));assert old_renderer['alive'];before=prefs.read_bytes()
+stale=None
 try:
+ if not a.dependency_libs:
+  # Simulate a previous private build whose loader fails after a host update.
+  assert runtime.resolve().parent==home/'data/wallpaper-studio/releases'
+  with (runtime/'lib/libmpv.so.2').open('xb') as f:
+   stale=pathlib.Path(f.name);f.write(b'incompatible private library')
+  broken=subprocess.run([launcher,'--status'],env=env,capture_output=True,timeout=10)
+  assert broken.returncode and b'libmpv.so.2' in broken.stderr
  (out/'upgrade.log').write_text(run('bash',installer,'--yes','--no-launch',*optional))
+ if stale:
+  results['upgrade_from_broken_private_mpv']=stale.read_bytes()==b'incompatible private library'
  if old_renderer:
   import time
   fresh=json.loads(run(launcher,'--status'));assert fresh['alive'] and fresh['path']==old_renderer['path'] and fresh['pid']!=old_renderer['pid']
@@ -42,6 +55,7 @@ try:
   assert failed.returncode and launcher.read_bytes()==launcher_before and menu.read_bytes()==menu_before and receipt.read_bytes()==receipt_before and prefs.read_bytes()==bad_before
   assert json.loads(run(launcher,'--status'))['pid']==fresh['pid'] and pathlib.Path('/proc',str(fresh['pid'])).exists();results['actual_failed_upgrade_rollback']=True;prefs.write_bytes(good_settings)
 finally:
+ if stale:stale.unlink(missing_ok=True)
  if old_renderer:
   run(launcher,'--stop')
   if personal_before is not None:assert subprocess.check_output([str(real_launcher),'--status'],text=True)==personal_before
@@ -54,6 +68,8 @@ sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'scripts'))
 from runtime_payload import check_elf_paths
 check_elf_paths(runtime)
 results['runtime_no_build_rpath']=True
+if not a.dependency_libs:
+ results['system_media_libraries']=all(f'{name} => /usr/lib/' in linked for name in ('libmpv.so.2','libglfw.so.3')) and 'not found' not in linked
 if not a.offline:
  results['actual_steam_query']=False
  # Steam IPC needs the actual user's home. Keep all app XDG directories isolated.

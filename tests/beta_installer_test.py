@@ -12,6 +12,36 @@ def archive(files,extra=None):
   if extra:z.writestr(*extra)
  data.seek(0);return zipfile.ZipFile(data)
 class InstallerTest(unittest.TestCase):
+ def test_private_mpv_does_not_block_status_or_stop(self):
+  import subprocess
+  with tempfile.TemporaryDirectory() as tmp:
+   root=pathlib.Path(tmp)
+   system=root/'system';system.mkdir()
+   # The old library needs a dependency that has been removed by a system upgrade.
+   def build(target,source,*args):
+    subprocess.run(['cc','-x','c','-','-o',target,*args],input=source,text=True,check=True)
+   build(system/'libmpv.so.2','int version(void){return 4;}','-shared')
+   build(root/'wallpaper-studio','extern int version(void); int main(void){return version()!=4;}', '-L'+str(system),'-l:libmpv.so.2')
+   for directory in ('deps','lib'):
+    private=root/directory;private.mkdir()
+    build(private/'libobsolete.so','int old(void){return 3;}','-shared')
+    build(private/'libmpv.so.2','extern int old(void); int version(void){return old();}', '-shared','-L'+str(private),'-lobsolete')
+    (private/'libobsolete.so').unlink()
+    with self.subTest(directory=directory),patch.dict(mod.os.environ,LD_LIBRARY_PATH=''):
+     broken=subprocess.run([root/'wallpaper-studio'],env={'LD_LIBRARY_PATH':str(private)},capture_output=True)
+     self.assertIn(b'libobsolete.so',broken.stderr)
+     with patch.object(mod,'SYSTEM_LIB',system):
+      mod.output(root,'--status')
+      subprocess.run([root/'wallpaper-studio','--stop'],env=mod.library_env(root),check=True)
+     self.assertTrue((private/'libmpv.so.2').is_file())
+    (private/'libmpv.so.2').unlink()
+ def test_system_media_dependencies(self):
+  deps=json.loads((ROOT/'packaging/arch-dependencies.json').read_text())
+  self.assertTrue({'mpv','glfw','glew','ffmpeg'}<=set(deps['packages']))
+ def test_archive_rejects_private_system_libraries(self):
+  for name in ('runtime/lib/libmpv.so.2','runtime/deps/libdisplay-info.so.3','runtime/libglfw.so.3'):
+   with self.subTest(name=name),archive({name:b'fixture'})as z:
+    with self.assertRaisesRegex(RuntimeError,'Unexpected runtime library'):mod.verify(z)
  def test_rename_upgrade_and_rollback(self):
   from subprocess import CalledProcessError
   for developer in (False,True):

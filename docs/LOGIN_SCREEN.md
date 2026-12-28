@@ -274,12 +274,30 @@ not read keyring contents or change keyring passwords. Rollback restores the
 original PAM file and refuses to overwrite later external changes. The installed Wayland sessions under `/usr/share/wayland-sessions`
 provide the desktop choices; this version does not launch X11 sessions.
 
+After an Arch upgrade, test the deployed greeter separately from the desktop
+app before rebooting. An administrator with read access to the approved bundle
+can check its loader without starting a session or running the renderer as root.
+
+```sh
+runtime=/usr/local/lib/wallpaper-studio-login/current/runtime
+LD_LIBRARY_PATH="$runtime:$runtime/lib:$runtime/deps" /usr/lib/ld-linux-x86-64.so.2 --list "$runtime/wallpaper-studio"
+```
+
+For earlier Wallpaper Lab deployments use the corresponding legacy directory
+and executable. Check that mpv, GLFW and GLEW resolve under `/usr/lib`. If a
+library is missing, keep the current session open and restore the previous
+display manager or provision a compatible bundle before rebooting. Updating
+the desktop app alone leaves the separate login bundle unchanged.
+
 ### Install the trusted login component
 
 Preview and desktop rendering require no privileged component. Publication and
 recovery require a separate administrator installation. Use a reviewed, verified
-release **matching the installed runtime**, including any optional dependency
-libraries. Never provision from an unverified desktop user's working directory.
+release **matching the installed runtime**. Install mpv, GLFW, GLEW and FFmpeg
+through Arch. The login bundle uses system libraries independently of the
+desktop session. Source builds after beta.6 reject private copies when preparing
+the bundle, generating its manifest and checking it for installation. Never
+provision from an unverified desktop user's working directory.
 Build the allowlist as an ordinary user in an administrator-controlled, private
 copy of the final runtime. Review the manifest and helper before installation.
 Use the normal system package manager or install the two reviewed files from

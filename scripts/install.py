@@ -26,17 +26,14 @@ def local_libraries(stage, runtime):
         if candidate.is_absolute() and candidate.is_file():
             shutil.copy2(candidate, stage / 'lib/libsteam_api.so')
             break
-    portable = ROOT / 'local/sysroot/usr/lib'
-    if portable.is_dir():
-        (stage / 'deps').mkdir()
-        for source in portable.glob('*.so*'):
-            if source.is_file():
-                shutil.copy2(source, stage / 'deps' / source.name)
 
 
 def main():
     if os.geteuid() == 0:
         raise SystemExit('Run the developer installer as your desktop user.')
+    # The build sysroot can contain stale copies of system libraries.
+    # Verify against the same installed packages as the public beta.
+    installer['prerequisite_check'](json.loads((ROOT / 'packaging/arch-dependencies.json').read_text()))
     app = Path(os.environ.get('WALLPAPER_STUDIO_APP_BUILD', ROOT / 'build')).resolve()
     engine = cache_path(app, 'ENGINE_BUILD')
     version = release_version(json.loads((ROOT / 'build-manifest.json').read_text()))

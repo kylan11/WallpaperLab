@@ -42,6 +42,14 @@ def admin_file(name):
     except FileNotFoundError:raise ValueError('Missing trusted login component')from None
     return path
 
+def check_runtime_library(path):
+    # The greeter outlives desktop updates. Never pin a private copy of an
+    # Arch library whose dependencies can change with the next system upgrade.
+    if not path.parts:raise ValueError('Invalid runtime entry')
+    if path.parts[0] in ('lib','lib64','deps') or '.so' in path.name:
+        if path.as_posix() not in RUNTIME_FILES and not re.fullmatch(r'lib/libkissfft-float\.so(?:\.\d+)*',path.as_posix()):
+            raise ValueError('Unexpected login library: '+str(path)+'. Use the system packages and a clean runtime.')
+
 def runtime_entries(runtime):
     for name in ['wallpaper-studio','liblinux-wallpaperengine-lib.so','login_session.py']:
         if not(runtime/name).is_file():raise ValueError('Incomplete native login runtime: '+name)
@@ -51,7 +59,9 @@ def runtime_entries(runtime):
         folder=runtime/name
         if folder.is_dir():
             for child in folder.rglob('*'):
-                if '__pycache__'not in child.parts and child.name!='libsteam_api.so'and child.is_file():yield child
+                if '__pycache__'not in child.parts and child.name!='libsteam_api.so'and child.is_file():
+                    check_runtime_library(child.relative_to(runtime))
+                    yield child
 
 def runtime_hashes(runtime):
     return {'runtime/'+str(path.relative_to(runtime)):digest(path) for path in runtime_entries(runtime)}
@@ -59,6 +69,7 @@ def runtime_hashes(runtime):
 def verify_runtime(wanted):
     pins=json.loads(admin_file('runtime.json').read_text())
     actual={p:checksum for p,checksum in wanted.items() if p.startswith('runtime/')}
+    for name in actual:check_runtime_library(Path(name).relative_to('runtime'))
     if not {'runtime/wallpaper-studio','runtime/liblinux-wallpaperengine-lib.so','runtime/login_session.py'}.issubset(actual)or pins!=actual:
         raise ValueError('Unapproved login runtime')
 

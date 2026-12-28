@@ -53,11 +53,37 @@ class ReleaseInputsTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             patched_inputs(self.repo, [patch])
 
+    def test_developer_install_leaves_build_dependencies_out(self):
+        import install
+        from unittest.mock import patch
+        stage = self.root / 'stage'
+        (stage / 'lib').mkdir(parents=True)
+        sysroot = self.root / 'local/sysroot/usr/lib'
+        sysroot.mkdir(parents=True)
+        (sysroot / 'libmpv.so.2').write_bytes(b'old ABI')
+        old = self.root / 'old'
+        (old / 'lib').mkdir(parents=True)
+        (old / 'lib/libsteam_api.so').write_bytes(b'optional')
+        with patch.object(install, 'ROOT', self.root), patch.dict(install.os.environ, WALLPAPER_STUDIO_STEAM_API=''):
+            install.local_libraries(stage, old)
+        self.assertEqual((stage / 'lib/libsteam_api.so').read_bytes(), b'optional')
+        self.assertFalse((stage / 'deps').exists())
+
+    def test_package_rejects_host_libraries(self):
+        stage = self.root / 'runtime'
+        for name in ('lib/libmpv.so.2', 'deps/libglfw.so.3', 'libdisplay-info.so.3'):
+            file = stage / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run(['cc', '-shared', '-x', 'c', '-', '-o', file], input=b'', check=True)
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, 'Unexpected ELF'):
+                check_elf_paths(stage)
+            file.unlink()
+
     def test_elf_search_paths(self):
         stage = self.root / 'stage/lib'
         stage.mkdir(parents=True)
         for search in ('$ORIGIN:$ORIGIN/lib', '$ORIGIN:', '/build/tree', ':::', '$ORIGIN/../extra'):
-            subprocess.run(['cc', '-shared', '-x', 'c', '-', '-Wl,-rpath,' + search, '-o', stage / 'fixture.so'],
+            subprocess.run(['cc', '-shared', '-x', 'c', '-', '-Wl,-rpath,' + search, '-o', stage / 'libkissfft-float.so'],
                            input='int fixture(void) { return 1; }', check=True, text=True)
             if search == '$ORIGIN:$ORIGIN/lib':
                 check_elf_paths(stage.parent)

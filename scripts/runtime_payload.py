@@ -29,6 +29,11 @@ def check_elf_paths(runtime):
         with path.open('rb') as binary:
             if binary.read(4) != b'\x7fELF':
                 continue
+        name = path.relative_to(runtime).as_posix()
+        if name not in ('wallpaper-studio', 'liblinux-wallpaperengine-lib.so', 'libcef.so',
+                        'libvk_swiftshader.so', 'lib/libsteam_api.so') and not re.fullmatch(
+                r'lib/libkissfft-float\.so(?:\.\d+)*', name):
+            raise RuntimeError(f'Unexpected ELF in runtime: {name}')
         dynamic = subprocess.check_output(['readelf', '-d', path], text=True, env=os.environ | {'LC_ALL': 'C'})
         for line in dynamic.splitlines():
             if '(RUNPATH)' in line or '(RPATH)' in line:
