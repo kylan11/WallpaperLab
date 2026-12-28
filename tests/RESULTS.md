@@ -12,6 +12,39 @@ The current source version is **0.34.0-beta.7**. Earlier 1.x–2.x labels below 
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
 
+## Wallpaper Studio 0.34.0-beta.7
+
+Release commit `dee0e77` passed all 36 local Release CTest cases on Arch
+Linux with no skips, including the Workshop filter, standalone video launch
+plans, login configuration and Caelestia CLI parity. The library input and Wave
+motion tests passed on isolated displays. The translation audit covered 22 locales.
+
+- The installer verified 295 payload files. Adding an unexpected file to a
+  disposable copy caused rejection. The source archive contained 12,485 entries.
+  All 42 patch hashes matched and 206 patched file comparisons passed after
+  applying the series without Git.
+- Offline installs used the host package database. Clean install, upgrade from
+  a broken private mpv, backup, preference preservation, dependency resolution
+  and removal passed. Headless Sway also verified active renderer handoff and
+  rollback after a deliberately failed upgrade. The test compositor required
+  an updated wlroots build for libdisplay-info.so.4.
+- The packaged runtime passed the simulated Workshop toggle test (1, 10, 1
+  visible items), video and scene readiness, web resource policy and login
+  editor checks with three image sizes and a video. No live authentication,
+  system login deployment or reboot was performed.
+- The web audio test initially measured an unmuted signal below its threshold
+  on the desktop audio server. The unchanged test passed on an isolated
+  PipeWire server with no physical audio devices. Muted states measured zero
+  and both unmuted measurements exceeded 0.087 RMS. Desktop audio levels
+  remain unverified.
+- A managed desktop upgrade from beta.6 retained settings, shortcuts and the
+  previous runtime. Both Hyprland outputs kept their wallpaper. The installed
+  executable matched the tested package. The existing Steamworks library
+  was verified against its pinned digest and reused.
+- All seven public prerelease downloads matched the local files by SHA-256.
+  The downloaded installer passed `--check` and the published helper matched
+  the tracked script. These checks cover file integrity, not publisher identity.
+
 ## Workshop content settings after 0.34.0-beta.6
 
 Source revision `398b642` passed all 36 Release CTest cases on Arch Linux,
