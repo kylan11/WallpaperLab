@@ -1,13 +1,29 @@
 #!/usr/bin/env python3
 """Use the installed Caelestia wallpaper pipeline without its wallpaper hook."""
 import argparse
+import importlib.util
 import json
 import os
 import pathlib
+import subprocess
 import sys
 
 
 def apply(image):
+    if importlib.util.find_spec('caelestia') is not None:
+        return apply_legacy(image)
+
+    # Caelestia 2 has a native CLI and no separate wallpaper post-hook.
+    state = pathlib.Path(os.environ.get('XDG_STATE_HOME') or pathlib.Path.home()/'.local/state')
+    log = state / 'wallpaper-studio/integrations/caelestia-cli.log'
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open('a') as output:
+        subprocess.run(['caelestia', 'wallpaper', 'set', str(pathlib.Path(image).absolute())],
+                       check=True, stdout=output, stderr=subprocess.STDOUT, timeout=30)
+    return json.loads((state / 'caelestia/scheme.json').read_text())
+
+
+def apply_legacy(image):
     from caelestia.utils import wallpaper
     from caelestia.utils.paths import c_state_dir
     from caelestia.utils.scheme import get_scheme

@@ -144,7 +144,7 @@ normal session setup. Wallpaper Studio uses the existing daemon. Imported images
 and animated GIFs go to awww; videos and Workshop scene/web projects continue
 using the native renderer. Preview windows still use the native renderer.
 
-**Import from Caelestia CLI** reads `~/.config/caelestia/cli.json` (or its XDG
+**Import from Caelestia CLI** reads the legacy `~/.config/caelestia/cli.json` (or its XDG
 equivalent), backs up Wallpaper Studio's settings, and imports a wallpaper hook
 beginning with `awww img "$WALLPAPER_PATH"`. It recognizes transition type, step,
 duration, FPS, angle, named origin, and `--invert-y`, including the Hyprland
@@ -162,14 +162,15 @@ Output and failures are recorded in the app's XDG state directory as
 `post-hook.log` and `post-hook-status.json`. A failed post-hook keeps the wallpaper
 active and displays a notice in Playback settings.
 
-When **Colors from wallpaper** is enabled, awww images use the installed
-Caelestia CLI wallpaper pipeline on the actual media file. Scheme flavour, smart
-mode/variant selection, quantization, thumbnail cache and theme application follow
-`caelestia wallpaper -f`, as with Hellpaper. The CLI wallpaper hook is suppressed
-only in the adapter process: Wallpaper Studio already runs awww with your GUI
-settings and executes the imported trailing hook separately. Your `cli.json`
-stays unchanged. CLI theme hooks still run normally. There is no additional
-Wallpaper Studio tint or forced fidelity preset for these images.
+When **Colors from wallpaper** is enabled, Caelestia generates the palette
+from the full awww image using your scheme settings. Theme hooks still run.
+Wallpaper Studio handles the awww transition and any enabled imported hook.
+It leaves your Caelestia configuration unchanged.
+
+The published beta.6 installer uses the Python CLI (`caelestia wallpaper -f`)
+and suppresses its wallpaper hook only inside the adapter. Source builds after
+beta.6 also support the native Caelestia 2.0 CLI (`caelestia wallpaper set`).
+That CLI reads `caelestia/config.json` and has no separate wallpaper hook to import.
 
 Under **Settings → Carousel → Transition**, select any awww effect. **Transition
 step** and **Transition duration** sliders appear directly below the style

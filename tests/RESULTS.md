@@ -12,6 +12,19 @@ The current source version is **0.34.0-beta.6**. Earlier 1.x–2.x labels below 
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
 
+## Native Caelestia CLI support after 0.34.0-beta.6
+
+- Reproduced a skipped parity test and a missing Python module error in the
+  adapter with Caelestia CLI 2.0.0. All 35 Release CTest cases then passed
+  with no skips. A separate check without the CLI returned skip code 77.
+- Compared the direct CLI and the adapter in separate temporary homes with
+  desktop theme targets disabled. The build and locally installed adapters
+  matched the complete scheme for smart `dynamic` and fixed `dynamic-hard`
+  with `fidelity`. Both preserved the config, recorded the image path and
+  ran the theme hook once. A missing image failed without emitting stale JSON.
+- The legacy Python CLI was unavailable for this run. The published beta.6
+  installer was unchanged.
+
 ## Wallpaper Studio migration — 0.34.0-beta.6
 
 - Rebuilt the patched engine and selector. All 35 CTest cases passed in

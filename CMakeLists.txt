@@ -178,7 +178,8 @@ add_executable(awww-backend-test tests/awww_backend_test.cpp $<TARGET_OBJECTS:st
 target_include_directories(awww-backend-test PRIVATE src vendor/engine/src/External/json/include)
 add_test(NAME awww-backend COMMAND awww-backend-test)
 add_test(NAME awww-lifecycle COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/awww_lifecycle_integration.py" --app $<TARGET_FILE:wallpaper-studio>)
-add_test(NAME caelestia-cli-parity COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/caelestia_cli_test.py")
+add_test(NAME caelestia-cli-parity COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/caelestia_cli_test.py"
+         "${CMAKE_CURRENT_BINARY_DIR}/caelestia_cli.py")
 set_tests_properties(caelestia-cli-parity PROPERTIES SKIP_RETURN_CODE 77)
 
 add_executable(visible-fullscreen-test tests/visible_fullscreen_test.cpp)
