@@ -1,0 +1,12 @@
+diff --git a/src/platforms/rcore_desktop_glfw.c b/src/platforms/rcore_desktop_glfw.c
+--- a/src/platforms/rcore_desktop_glfw.c
++++ b/src/platforms/rcore_desktop_glfw.c
+@@ -1970,6 +1970,7 @@
+ // GLFW3 Scrolling Callback, runs on mouse wheel
+ static void MouseScrollCallback(GLFWwindow *window, double xoffset, double yoffset)
+ {
+     windowEventReceived = true;
+-    CORE.Input.Mouse.currentWheelMove = (Vector2){ (float)xoffset, (float)yoffset };
++    CORE.Input.Mouse.currentWheelMove.x += (float)xoffset;
++    CORE.Input.Mouse.currentWheelMove.y += (float)yoffset;
+ }

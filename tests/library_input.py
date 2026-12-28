@@ -140,6 +140,15 @@ else: print('[]')
             assert json.loads(settings.read_text())['library_view']==view
             event('key','Escape')
             wait_for(lambda: not read('ui')['settings'])
+            if view==3:
+                x,y,w,h=read()['library_cards'][0]
+                target=[round(x+w/2),round(y+h/2)]
+                event('mousemove','--window',window,*target)
+                wait_for(lambda: read()['mouse']==target)
+                for button,expected in [(5,y-3*80),(4,y)]:
+                    event('click','--repeat',3,'--delay',0,button)
+                    wait_for(lambda: abs(read()['library_cards'][0][1]-expected)<.2)
+                print('PASS rapid wheel events in both directions',flush=True)
             if view==1:
                 x,y,w,h=read()['library_cards'][0]
                 star=(x+w-24,y+24)

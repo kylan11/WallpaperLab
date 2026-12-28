@@ -47,6 +47,7 @@
     "patches/raylib-input-edges.patch": "624b0c2a86ab8a219dd2150c37bbcacb9d1fcf1476cca32e484815527c9b95e1",
     "patches/raylib-window-init.patch": "8ba7de47c16dac259f020ff0a340974b85f1a1d928e09a9fa2c0a588fb3bfcf5",
     "patches/raylib-idle-deadline.patch": "1aec92f47ce9b5dc46e11b3e37c3cdd77c69e30446ed1c1769e48130d77f586a",
+    "patches/raylib-wheel-accumulation.patch": "7eead0a6aa54b9fd7bac32fe54293f48996c5052469a0e7f2b070ee14890ed58",
     "patches/engine-particle-shader-includes.patch": "b6382ff8dd9a58838d3e4ed37a577d11ccb6752b4be7159a59b31bbb75ababb1",
     "patches/engine-video-cadence.patch": "e5e2fb9685d1c251b8cc843e4ffab956c1f9b14176ab4987c7d26479d800bb2b",
     "patches/engine-native-image.patch": "fa1c59a00e018ac8bb4d01bddabd9bf7ffacb4672222c88c2c1a5eecbe61dc4f"
