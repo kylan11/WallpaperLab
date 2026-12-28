@@ -58,8 +58,9 @@ launcher in Caelestia. No manual icon edit or desktop shortcut is required.
 Full desktop operation is verified on Hyprland. The installer warns on other
 desktops. It does not install a compositor.
 
-For Workshop, open Steam, sign in with an account owning Wallpaper Engine, and
-install Wallpaper Engine via Steam. The app detects its library/assets. The
+For Workshop, open Steam and sign in with an account that owns Wallpaper
+Engine. Install Wallpaper Engine through Steam for scenes, web projects and
+presets. Standalone videos in the library can play without its shared assets. The
 Steam runtime alone does not grant access to the game or its Workshop content.
 An existing native Steam install is recommended for this release; Flatpak Steam
 catalog paths are detected, but native Steam API connectivity under Flatpak has
@@ -210,8 +211,9 @@ system packages. The installer intentionally does not remove them on uninstall.
   printed by the installer, then retry. Do not partially upgrade glibc alone.
   This rolling-release binary may require a rebuilt release after future SONAME
   changes; an AppImage-like compatibility promise is not made.
-- **Workshop unavailable:** check Steam is open, ownership and game installation;
-  rerun installer without `--skip-steam`. The app checks Steam ownership itself.
+- **Workshop unavailable** — Check that Steam is open and the account owns
+  Wallpaper Engine. If Steamworks is missing, rerun the installer without
+  `--skip-steam`.
 - **UI does not open:** launch from a terminal. Installer launch output is saved
   in `$XDG_STATE_HOME/wallpaper-studio/beta-launch.log` (default `~/.local/state`).
 - **Background not supported:** report its public Workshop ID and project type.

@@ -32,6 +32,18 @@ translation audit covered 22 locales. The published installer was unchanged.
   returned one. No real subscription was made. These checks cover metadata
   filtering and do not establish the accuracy of creator ratings.
 
+## Standalone Workshop video playback
+
+- Reproduced the missing-assets error on an already downloaded 4K MP4.
+  With an isolated home and no Wallpaper Engine installation, the patched
+  controller applied the original video to a private 1280 × 720 Sway output.
+  The renderer reached readiness, submitted frames and stopped cleanly.
+  The test used a simulated Hyprland monitor query and muted audio.
+- Offline launch-plan checks covered a missing video file, a standalone
+  video, a dependent preset, a web project and a scene. A scene still
+  required the Steam assets directory. Login configuration used a video
+  fixture on a second output. No login service was installed or activated.
+
 ## Arch library upgrades after 0.34.0-beta.6
 
 Tested source revision `6933cb2` on Arch Linux. All 35 Release CTest cases

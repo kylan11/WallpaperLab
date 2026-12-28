@@ -301,7 +301,15 @@ std::vector<studio::RenderGpu> renderGpuList;
 std::vector<std::string> renderArgs(const Item& item,const json& prefs,bool preview) {
     if(!item.reason.empty())throw std::runtime_error(item.reason);
     if(!preview&&usesAwww(item,prefs))return {executable(),"--awww-render",json(awwwArgs(item,prefs,monitors)).dump()};
-    std::string assets;if(item.origin=="local"&&item.type!="scene"){auto empty=stateDir()/"local-assets";fs::create_directories(empty);assets=empty.string();}else assets=assetsPath();if(assets.empty())throw std::runtime_error("Assets di Wallpaper Engine non trovati nelle librerie Steam");
+    std::string assets;
+    if(needsEngineAssets(item)){
+        assets=assetsPath();
+        if(assets.empty())throw std::runtime_error("Assets di Wallpaper Engine non trovati nelle librerie Steam");
+    }else{
+        auto empty=stateDir()/"local-assets";
+        fs::create_directories(empty);
+        assets=empty.string();
+    }
     auto profilesForRender=loadPlacements();auto profile=profilesForRender.value(item.path,json::object()).value("playback",json::object());
     const bool light=prefs.value("lightweight",false);
     auto enabled=[&](const char* local,const char* global){

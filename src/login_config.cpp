@@ -146,7 +146,7 @@ fs::path prepare(const json& document,const Item& item,const json& desktop,const
             fs::create_directory(dir/"project");std::error_code linkError;fs::create_hard_link(media,dir/"project"/media.filename(),linkError);if(linkError)fs::copy_file(media,dir/"project"/media.filename());
             writeJson(dir/"project/project.json",{{"type","video"},{"file",media.filename().string()},{"title",item.title}});project=dir/"project";
         }
-        d["project"]=project.string();d["assets"]=item.origin=="local"&&item.type!="scene"?project.string():assetsPath();
+        d["project"]=project.string();d["assets"]=needsEngineAssets(item)?assetsPath():project.string();
         if(!fs::is_directory(d["assets"].get<std::string>()))throw std::invalid_argument("Wallpaper Engine assets are unavailable");
         try{auto rows=capture({"hyprctl","monitors","-j"});if(!rows.empty()){d["monitors"]=json::array();for(auto& row:json::parse(rows.front())){json screen;for(auto key:{"name","width","height","x","y","scale","transform","refreshRate","physicalWidth","physicalHeight"})if(row.contains(key))screen[key]=row[key];d["monitors"].push_back(screen);}}}catch(...){}
         const auto screens=parseDisplays(d.value("monitors",json::array()));

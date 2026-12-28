@@ -22,6 +22,7 @@ void writePrivateFile(const fs::path& path, const std::string& data);
 void writeJson(const fs::path& path, const json& value);
 fs::path configDir();
 fs::path stateDir();
+bool needsEngineAssets(const Item& item);
 std::string assetsPath();
 std::vector<std::string> capture(const std::vector<std::string>& args,bool keepFailureOutput=false);
 }

@@ -106,6 +106,9 @@ int main(){
   check(applyPreset(defaults(),completeResolution,true,{item,other})["resolutions"]==d["resolutions"],"Complete preset lost limits");
   check(!makePreset(d,"Interface",false)["data"].contains("resolutions"),"UI preset leaked limits");
   auto independent=readJson(prepare(d,item,json::object(),{"DP-1","DP-2"},{item,other}));args=renderArguments(independent);check(std::find(args.begin(),args.end(),second.string())!=args.end(),"Second wallpaper missing from renderer arguments");check(independent["prepared_wallpapers"]["DP-2"]["image_profile"]["brightness"]==-.3&&imageProfile(d,"DP-1")["brightness"]==.2,"Per-output profiles leaked");
+  other.origin="steam";
+  auto workshop=readJson(prepare(d,item,json::object(),{"DP-1","DP-2"},{item,other}));
+  check(workshop["prepared_wallpapers"]["DP-2"]["assets"]==second.string(),"Workshop video requested shared assets");
   d["mode"]="span";check(sourceFor(d,"DP-2")==item.path,"Panorama used a per-output override");
   writeJson(project/"project.json",{{"type","web"},{"lab_media_file","../outside"}});rejects([&]{prepare(d,item,json::object(),{"DP-1"});});
   fs::remove_all(root);std::cout<<"Native base UI, profiles, bounds, opt-in persistence, local-media isolation and monitor arguments passed\n";
