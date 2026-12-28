@@ -25,11 +25,27 @@ known issues and release criteria are tracked in [beta status](../docs/STATUS.md
   root. The same check passed after the fix in all 12 isolated Xvfb gallery
   cases. The native input suite and four Wave motion cases passed. Inspected
   the new mark and longer wordmark in the 2077 header.
-- Tested the beta.5 installer to Studio developer build in a temporary
-  profile with simulated monitor, package and awww commands. Failed restore
-  preserved the running process, then a successful replacement retained the
-  imported image. Login deployment and recovery used fixtures only. No
-  real authentication, reboot or new performance measurement was performed.
+- Audited the full source export from the release tag. All 12,482 archive
+  entries passed the path checks. Applying the patch series independently
+  yielded 205 matching file comparisons against the built tree.
+- Tested the beta.5 installer to both Studio installers in disposable profiles
+  with simulated monitor, package and awww commands. Failed restore preserved
+  the running process. Successful replacement retained the imported image.
+  Verified the menu, alias, startup backup, uninstall and reinstall.
+- Tested the final Arch installer offline with extracted dependency libraries
+  and package query stubs. A private headless Sway session exercised active
+  renderer replacement and failed upgrade rollback. The installed binary
+  matched the release commit and passed all 50 gallery cases, rotating
+  through 38 palettes, 22 locales and 35 font choices. Hidden renderer checks
+  covered video, scenes and offline web resources under both network policies.
+- Verified a live two-output Hyprland upgrade using the release runtime plus
+  the host's separately verified local dependencies. Both outputs retained
+  the same wallpaper. The profile settings, favorites, presets and Steamworks
+  library were unchanged. Checked the menu icon, managed startup files and
+  existing Super+Tab binding. Login deployment and recovery used fixtures
+  only. No reboot, sign-in test or new performance measurement was performed.
+- Downloaded all seven public assets and compared them with the tested
+  files. Verified the six SHA-256 entries and versioned download links.
 
 ## Performance checks
 
