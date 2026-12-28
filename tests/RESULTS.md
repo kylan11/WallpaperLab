@@ -12,6 +12,26 @@ The current source version is **0.34.0-beta.6**. Earlier 1.x–2.x labels below 
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
 
+## Workshop content settings after 0.34.0-beta.6
+
+Source revision `398b642` passed all 36 Release CTest cases on Arch Linux,
+including catalog, process lifecycle and the new offline Workshop test. The
+translation audit covered 22 locales. The published installer was unchanged.
+
+- The simulated Steam API ignored exclusions. Before the fix the app requested
+  preview URLs for all ten items. With the default settings it now requests only
+  the one unambiguous Everyone preview. Cases include conflicting labels, a
+  Steam content warning on an Everyone item, and missing classification.
+- Verified direct IDs, links, author search, malformed preferences, attempted
+  query overrides, and blocked subscriptions including a restricted dependency.
+- On an isolated Xvfb display, pointer input toggled the single Workshop setting.
+  The result count went from 1 to 10 and back to 1 without restarting. Repeated
+  on the installed executable. The graphical harness requires the executable
+  path for process identity checks. The installed launcher passed the CLI test.
+- A read-only Steam search returned 50 Everyone items and a direct lookup
+  returned one. No real subscription was made. These checks cover metadata
+  filtering and do not establish the accuracy of creator ratings.
+
 ## Arch library upgrades after 0.34.0-beta.6
 
 Tested source revision `6933cb2` on Arch Linux. All 35 Release CTest cases
