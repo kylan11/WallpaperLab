@@ -33,10 +33,10 @@
 +    }
 +    return { static_cast<float> (x), static_cast<float> (y) };
  }
--inline const Position& configured(){static const Position value=[](){auto raw=std::getenv("WALLPAPER_LAB_POSITION");return raw&&*raw?parse(raw):Position{};}();return value;}
+-inline const Position& configured(){static const Position value=[](){auto raw=std::getenv("WALLPAPER_STUDIO_POSITION");return raw&&*raw?parse(raw):Position{};}();return value;}
 +inline const Position& configured () {
 +    static Position value = [] () {
-+	auto raw = std::getenv ("WALLPAPER_LAB_POSITION");
++	auto raw = std::getenv ("WALLPAPER_STUDIO_POSITION");
 +	return raw && *raw ? parse (raw) : Position {};
 +    }();
 +    static auto last = std::chrono::steady_clock::time_point {};
@@ -45,8 +45,8 @@
 +	return value;
 +    }
 +    last = now;
-+    const char *file = std::getenv ("WALLPAPER_LAB_PROFILE_FILE"), *project = std::getenv ("WALLPAPER_LAB_PROJECT"),
-+	       *live = std::getenv ("WALLPAPER_LAB_LIVE_FILE");
++    const char *file = std::getenv ("WALLPAPER_STUDIO_PROFILE_FILE"), *project = std::getenv ("WALLPAPER_STUDIO_PROJECT"),
++	       *live = std::getenv ("WALLPAPER_STUDIO_LIVE_FILE");
 +    if (file && project) {
 +	try {
 +	    std::ifstream stream (file);
@@ -144,7 +144,7 @@
 +    }
 +    last = now;
 +    active = false;
-+    const char *directory = std::getenv ("WALLPAPER_LAB_FEED_DIR"), *project = std::getenv ("WALLPAPER_LAB_PROJECT");
++    const char *directory = std::getenv ("WALLPAPER_STUDIO_FEED_DIR"), *project = std::getenv ("WALLPAPER_STUDIO_PROJECT");
 +    if (!directory || !project) {
 +	return false;
 +    }
@@ -161,7 +161,7 @@
 +}
 +// On-demand downsample of the composed monitor. No second scene/decoder.
 +inline void publishLiveFrame (const std::string& output, const glm::ivec4& viewport) {
-+    const char *directory = std::getenv ("WALLPAPER_LAB_FEED_DIR"), *project = std::getenv ("WALLPAPER_LAB_PROJECT");
++    const char *directory = std::getenv ("WALLPAPER_STUDIO_FEED_DIR"), *project = std::getenv ("WALLPAPER_STUDIO_PROJECT");
 +    if (!directory || !project) {
 +	return;
 +    }

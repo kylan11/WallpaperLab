@@ -12,9 +12,9 @@ project={'type':'scene','title':'SceneScript regression','file':'scene.json','ge
 # Synthetic effect assets; no Workshop content is required by this regression.
 for d in ('effects/opacity','materials/effects','shaders/effects'):(fixture/d).mkdir(parents=True,exist_ok=True)
 (fixture/'effects/opacity/effect.json').write_text(json.dumps({'passes':[{'material':'materials/effects/opacity.json'}]}))
-(fixture/'materials/effects/opacity.json').write_text(json.dumps({'passes':[{'shader':'effects/lab_opacity','blending':'normal','depthtest':'disabled','depthwrite':'disabled','cullmode':'nocull'}]}))
-(fixture/'shaders/effects/lab_opacity.vert').write_text('uniform mat4 g_ModelViewProjectionMatrix; attribute vec3 a_Position; attribute vec2 a_TexCoord; varying vec2 v_TexCoord; void main(){v_TexCoord=a_TexCoord;gl_Position=g_ModelViewProjectionMatrix*vec4(a_Position,1.0);}')
-(fixture/'shaders/effects/lab_opacity.frag').write_text('uniform sampler2D g_Texture0; varying vec2 v_TexCoord; void main(){gl_FragColor=texSample2D(g_Texture0,v_TexCoord)*0.0;}')
+(fixture/'materials/effects/opacity.json').write_text(json.dumps({'passes':[{'shader':'effects/studio_opacity','blending':'normal','depthtest':'disabled','depthwrite':'disabled','cullmode':'nocull'}]}))
+(fixture/'shaders/effects/studio_opacity.vert').write_text('uniform mat4 g_ModelViewProjectionMatrix; attribute vec3 a_Position; attribute vec2 a_TexCoord; varying vec2 v_TexCoord; void main(){v_TexCoord=a_TexCoord;gl_Position=g_ModelViewProjectionMatrix*vec4(a_Position,1.0);}')
+(fixture/'shaders/effects/studio_opacity.frag').write_text('uniform sampler2D g_Texture0; varying vec2 v_TexCoord; void main(){gl_FragColor=texSample2D(g_Texture0,v_TexCoord)*0.0;}')
 
 script="""export var scriptProperties=createScriptProperties().addSlider({name:'factor',value:1}).finish();
 let initialized=false,configured=false,frames=0,moves=0;
@@ -35,7 +35,7 @@ scene={'camera':{'center':'0 0 0','eye':'0 0 1','up':'0 1 0'},'general':{'orthog
  {'id':2,'name':'input','image':'models/util/solidlayer.json','origin':'320 180 0','size':'640 360','alpha':0,'visible':{'value':True,'script':script,'scriptproperties':{'factor':{'user':'factor','value':1}}}}
 ]}
 (fixture/'scene.json').write_text(json.dumps(scene));log=out/'renderer.log';ready=out/'ready';ready.unlink(missing_ok=True)
-old_cursor=json.loads(run('hyprctl','cursorpos','-j'));status=run(str(pathlib.Path.home()/'.local/bin/wallpaper-lab'),'--status')
+old_cursor=json.loads(run('hyprctl','cursorpos','-j'));status=run(str(pathlib.Path.home()/'.local/bin/wallpaper-studio'),'--status')
 monitor=next(m for m in json.loads(run('hyprctl','monitors','-j')) if m['name']==a.screen)
 env=os.environ.copy();env['XDG_STATE_HOME']=str(out/'state');env['XDG_CONFIG_HOME']=str(out/'config')
 app=a.app.resolve();record=None
@@ -72,6 +72,6 @@ with log.open('w') as f:
     if identity(child.pid)==record:os.killpg(child.pid,signal.SIGKILL)
     child.wait(timeout=3)
 assert child.returncode==0,log.read_text()[-4000:]
-assert run(str(pathlib.Path.home()/'.local/bin/wallpaper-lab'),'--status')==status,'personal renderer changed'
+assert run(str(pathlib.Path.home()/'.local/bin/wallpaper-studio'),'--status')==status,'personal renderer changed'
 result['clean_shutdown']=True;result['personal_renderer_preserved']=True
 (out/'results.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))

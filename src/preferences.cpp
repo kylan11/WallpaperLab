@@ -8,7 +8,7 @@
 #include <set>
 #include <sys/file.h>
 #include <unistd.h>
-namespace lab {
+namespace studio {
 ControllerLock::ControllerLock() {
     fs::create_directories(stateDir());
     fd=open((stateDir()/"controller.lock").c_str(),O_CREAT|O_RDWR|O_CLOEXEC,0600);
@@ -61,11 +61,11 @@ json loadSettings() {
         prefs["theme_scoped_v3"]=true;prefs["theme_ui_v2"]=true;
     }
     int design=std::clamp(prefs.value("ui_design",0),0,3);prefs["ui_design"]=design;
-    prefs["ui_theme"]=LabPaletteForDesign(prefs.value("ui_theme",LabDefaultPalette(design)),design);
-    prefs["light_theme"]=bool(labThemes[prefs["ui_theme"].get<int>()].light);
-    prefs["switcher_palette"]=LabSwitcherPalette(prefs.value("switcher_palette",LabDefaultPalette(0)));
+    prefs["ui_theme"]=StudioPaletteForDesign(prefs.value("ui_theme",StudioDefaultPalette(design)),design);
+    prefs["light_theme"]=bool(studioThemes[prefs["ui_theme"].get<int>()].light);
+    prefs["switcher_palette"]=StudioSwitcherPalette(prefs.value("switcher_palette",StudioDefaultPalette(0)));
     prefs.erase("switcher_theme");
-    for(int d=0;d<LAB_DESIGN_COUNT;d++)prefs.erase("switcher_palette_"+std::to_string(d));
+    for(int d=0;d<STUDIO_DESIGN_COUNT;d++)prefs.erase("switcher_palette_"+std::to_string(d));
     prefs["general_font_enabled"]=prefs.value("general_font_enabled",false);
     prefs["window_transparency"]=std::clamp(prefs.value("window_transparency",100-prefs.value("window_opacity",100)),0,30);prefs["window_opacity"]=100-prefs["window_transparency"].get<int>();
     prefs["window_opacity"]=std::clamp(prefs.value("window_opacity",100),70,100);

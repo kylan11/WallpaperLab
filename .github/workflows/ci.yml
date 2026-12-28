@@ -51,14 +51,14 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           ./scripts/build.sh
-          build/wallpaper-lab --version
-          test "$(build/wallpaper-lab --build-commit)" = "$(git rev-parse HEAD)"
+          build/wallpaper-studio --version
+          test "$(build/wallpaper-studio --build-commit)" = "$(git rev-parse HEAD)"
       - name: Reject a window without a graphics context
-        run: xvfb-run -a -s "-screen 0 1280x800x24 -extension GLX" python3 -B tests/display_unavailable.py build/wallpaper-lab --no-glx
+        run: xvfb-run -a -s "-screen 0 1280x800x24 -extension GLX" python3 -B tests/display_unavailable.py build/wallpaper-studio --no-glx
       - name: Exercise library input in a private display
-        run: python3 -B tests/library_input.py --app build/wallpaper-lab --output local/input
+        run: python3 -B tests/library_input.py --app build/wallpaper-studio --output local/input
       - name: Check Wave scrolling in a private display
-        run: python3 -B tests/wave_motion.py --app build/wallpaper-lab --output local/wave
+        run: python3 -B tests/wave_motion.py --app build/wallpaper-studio --output local/wave
       - name: Verify the staged runtime and source export
         if: github.event_name == 'workflow_dispatch'
         run: |

@@ -82,16 +82,16 @@ def check_stack(image, frame):
 
 
 def check(app, root):
-    config = root / 'config/wallpaper-lab'
+    config = root / 'config/wallpaper-studio'
     config.mkdir(parents=True)
     env = os.environ.copy()
     env.update({f'XDG_{key}_HOME': str(root / key.lower()) for key in ('CONFIG', 'STATE', 'DATA', 'CACHE')})
-    env.update(HOME=str(root), WALLPAPER_LAB_LIBRARY=str(root / 'library'), WALLPAPER_LAB_UI_READ_ONLY='1')
+    env.update(HOME=str(root), WALLPAPER_STUDIO_LIBRARY=str(root / 'library'), WALLPAPER_STUDIO_UI_READ_ONLY='1')
     # Supply the two focused-output refresh rates independently of the test host.
     hyprctl = root / 'hyprctl'
     hyprctl.write_text("""#!/usr/bin/env python3
 import json, os, sys
-hz = float(os.environ['LAB_TEST_REFRESH'])
+hz = float(os.environ['STUDIO_TEST_REFRESH'])
 print(json.dumps([dict(name='other', width=1920, height=1080, focused=False, refreshRate=60),
                   dict(name='target', width=2560, height=1440, focused=True, refreshRate=hz)]
                  if sys.argv[1] == 'monitors' else []))
@@ -115,8 +115,8 @@ print(json.dumps([dict(name='other', width=1920, height=1080, focused=False, ref
     capture = root / 'single'
     capture.mkdir()
     trace = capture / 'trace.json'
-    env.update(WALLPAPER_LAB_POPUP_STATE=str(trace), WALLPAPER_LAB_POPUP_CAPTURE=str(capture),
-               WALLPAPER_LAB_POPUP_HIDDEN='1', LAB_TEST_REFRESH='60')
+    env.update(WALLPAPER_STUDIO_POPUP_STATE=str(trace), WALLPAPER_STUDIO_POPUP_CAPTURE=str(capture),
+               WALLPAPER_STUDIO_POPUP_HIDDEN='1', STUDIO_TEST_REFRESH='60')
     shot = capture / 'step-1-2.png'
     with child([app, '--carousel-event', 'single', '1', '1', 'step'], env, capture / 'popup.log') as proc:
         last = sample(proc, trace, lambda f: shot.exists() and shot.read_bytes().endswith(b'IEND\xaeB`\x82'))[-1]
@@ -131,12 +131,12 @@ print(json.dumps([dict(name='other', width=1920, height=1080, focused=False, ref
 
     for name in ('forward', 'reverse', 'reduced', 'rapid'):
         hz = dict(forward=143.981, reverse=240.002, reduced=240.002, rapid=0)[name]
-        env['LAB_TEST_REFRESH'] = str(hz)
+        env['STUDIO_TEST_REFRESH'] = str(hz)
         capture = root / name
         capture.mkdir()
         trace = capture / 'trace.json'
-        env.update(WALLPAPER_LAB_POPUP_STATE=str(trace), WALLPAPER_LAB_POPUP_CAPTURE=str(capture),
-                   WALLPAPER_LAB_POPUP_HIDDEN='1')
+        env.update(WALLPAPER_STUDIO_POPUP_STATE=str(trace), WALLPAPER_STUDIO_POPUP_CAPTURE=str(capture),
+                   WALLPAPER_STUDIO_POPUP_HIDDEN='1')
         settings = dict(theme_scoped_v3=True, ui_design=2, ui_theme=3, switcher_palette=27,
                         carousel_layout=3, switcher_size=100, switcher_zoom=132, switcher_motion=350,
                         switcher_reverse=int(name == 'reverse'), reduce_motion=name == 'reduced',
@@ -195,7 +195,7 @@ print(json.dumps([dict(name='other', width=1920, height=1080, focused=False, ref
                 pixel = image.convert('RGB').getpixel((image.width // 2, image.height // 2))
                 expected = bytes.fromhex(COLORS[step - 1][1:])
                 assert max(abs(a - b) for a, b in zip(pixel, expected)) < 5, (name, step, pixel)
-    assert not (root / 'state/wallpaper-lab/running.json').exists()
+    assert not (root / 'state/wallpaper-studio/running.json').exists()
 
 
 if __name__ == '__main__':
@@ -205,7 +205,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     root = Path(tempfile.mkdtemp(dir=args.output.resolve(), prefix='wave-'))
-    env = {k: v for k, v in os.environ.items() if not k.startswith('WALLPAPER_LAB_') and k not in
+    env = {k: v for k, v in os.environ.items() if not k.startswith('WALLPAPER_STUDIO_') and k not in
            ('DISPLAY', 'WAYLAND_DISPLAY', 'WAYLAND_SOCKET', 'HYPRLAND_INSTANCE_SIGNATURE', 'SWAYSOCK',
             'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS')}
     env.update(XDG_SESSION_TYPE='x11', LIBGL_ALWAYS_SOFTWARE='1', XDG_RUNTIME_DIR=str(root))

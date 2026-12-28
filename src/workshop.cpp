@@ -16,7 +16,7 @@
 #include <future>
 #include <set>
 using namespace std::chrono_literals;
-namespace lab::workshop {
+namespace studio::workshop {
 namespace {
 using namespace steamabi;
 std::mutex mutex;std::condition_variable wake;std::thread worker;
@@ -35,7 +35,7 @@ std::string http(const std::string& url,bool interruptible=false){
  auto* c=curl_easy_init();if(!c)throw std::runtime_error("HTTP non disponibile");std::string data;
  curl_easy_setopt(c,CURLOPT_URL,url.c_str());curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,receive);curl_easy_setopt(c,CURLOPT_WRITEDATA,&data);
  curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,8L);curl_easy_setopt(c,CURLOPT_TIMEOUT,8L);curl_easy_setopt(c,CURLOPT_FOLLOWLOCATION,1L);curl_easy_setopt(c,CURLOPT_MAXREDIRS,3L);
- curl_easy_setopt(c,CURLOPT_PROTOCOLS_STR,"https");curl_easy_setopt(c,CURLOPT_REDIR_PROTOCOLS_STR,"https");curl_easy_setopt(c,CURLOPT_USERAGENT,"WallpaperLab/" WALLPAPER_LAB_VERSION);curl_easy_setopt(c,CURLOPT_NOPROGRESS,0L);curl_easy_setopt(c,CURLOPT_XFERINFOFUNCTION,transferProgress);curl_easy_setopt(c,CURLOPT_XFERINFODATA,interruptible?reinterpret_cast<void*>(1):nullptr);
+ curl_easy_setopt(c,CURLOPT_PROTOCOLS_STR,"https");curl_easy_setopt(c,CURLOPT_REDIR_PROTOCOLS_STR,"https");curl_easy_setopt(c,CURLOPT_USERAGENT,"WallpaperStudio/" WALLPAPER_STUDIO_VERSION);curl_easy_setopt(c,CURLOPT_NOPROGRESS,0L);curl_easy_setopt(c,CURLOPT_XFERINFOFUNCTION,transferProgress);curl_easy_setopt(c,CURLOPT_XFERINFODATA,interruptible?reinterpret_cast<void*>(1):nullptr);
  auto error=curl_easy_perform(c);long status=0;curl_easy_getinfo(c,CURLINFO_RESPONSE_CODE,&status);curl_easy_cleanup(c);
  if(error!=CURLE_OK||status!=200)throw std::runtime_error("Connessione Steam non riuscita (HTTP "+std::to_string(status)+")");return data;
 }
@@ -46,7 +46,7 @@ void connect(){
  if(!authorsLoaded){try{auto file=stateDir()/"workshop-authors.json";if(fs::is_regular_file(file)){auto cache=readJson(file);if(cache.is_object()&&cache.size()<=5000)knownAuthors=cache;}}catch(...){}authorsLoaded=true;}
  if(initialized)return;
  if(!library){std::vector<fs::path> paths;
-  if(auto p=getenv("WALLPAPER_LAB_STEAM_API");p&&fs::path(p).is_absolute())paths.emplace_back(p);
+  if(auto p=getenv("WALLPAPER_STUDIO_STEAM_API");p&&fs::path(p).is_absolute())paths.emplace_back(p);
   paths.push_back(fs::read_symlink("/proc/self/exe").parent_path()/"lib/libsteam_api.so");
   paths.push_back(fs::read_symlink("/proc/self/exe").parent_path()/"libsteam_api.so");
   for(auto& p:paths)if(fs::is_regular_file(p)){library=dlopen(p.c_str(),RTLD_NOW|RTLD_LOCAL);if(library)break;}

@@ -1,6 +1,6 @@
 #include "awww_backend.hpp"
 #include <iostream>
-using namespace lab;
+using namespace studio;
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 template<class F> void rejects(F action){bool rejected=false;try{action();}catch(...){rejected=true;}require(rejected,"invalid hook accepted");}
 int main(){

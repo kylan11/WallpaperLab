@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace lab {
+namespace studio {
 struct RenderSize {
     int width, height;
     bool operator==(const RenderSize&) const = default;

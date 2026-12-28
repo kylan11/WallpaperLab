@@ -49,14 +49,14 @@ class LoginDeployment(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'greeter'):d.check_dependencies()
     def test_publication_and_rollback(self):
         runtime=self.root/'runtime';runtime.mkdir()
-        for name in ['wallpaper-lab','liblinux-wallpaperengine-lib.so','login_session.py','login_deploy.py']:(runtime/name).write_text('fixture')
+        for name in ['wallpaper-studio','liblinux-wallpaperengine-lib.so','login_session.py','login_deploy.py']:(runtime/name).write_text('fixture')
         project=self.root/'project';project.mkdir();(project/'project.json').write_text('{"type":"video","file":"image.ppm"}');(project/'image.ppm').write_text('fixture')
         profiles=self.root/'profiles.json';profiles.write_text(json.dumps({str(project):{'position':{'x':.4,'y':0,'zoom':1},'image':{'brightness':.2}}}))
         font=self.root/'font';font.write_text('font fixture')
-        file=self.root/'login.json';file.write_text(json.dumps({'renderer':str(runtime/'wallpaper-lab'),'project':str(project),'source':str(project),'assets':str(project),'profile_file':str(profiles),'font':'Example','widgets':{'clock':{'font':'Clock font'},'date':{'font':'Date font'}},'profiles':{str(project):{'x':.4}},'owner':os.getpid(),'prepared_wallpapers':{'DP-2':{'source':str(project),'project':str(project),'assets':str(project),'profile_file':str(profiles),'image_profile':{'brightness':.2}}}}))
+        file=self.root/'login.json';file.write_text(json.dumps({'renderer':str(runtime/'wallpaper-studio'),'project':str(project),'source':str(project),'assets':str(project),'profile_file':str(profiles),'font':'Example','widgets':{'clock':{'font':'Clock font'},'date':{'font':'Date font'}},'profiles':{str(project):{'x':.4}},'owner':os.getpid(),'prepared_wallpapers':{'DP-2':{'source':str(project),'project':str(project),'assets':str(project),'profile_file':str(profiles),'image_profile':{'brightness':.2}}}}))
         base=self.root/'system';config=self.root/'greetd/config.toml';alias=self.root/'display-manager.service';alias.symlink_to('/usr/lib/systemd/system/sddm.service');config.parent.mkdir();config.write_text('old config')
         pam=self.root/'greetd-pam';pam.write_text('auth include system-login\nsession include system-login\n');original_pam=pam.read_bytes();module=self.root/'pam_gnome_keyring.so';module.touch()
-        with patch.multiple(d,BASE=base,STATE=self.root/'state',CONFIG=config,ALIAS=alias,PAM=pam,KEYRING_MODULE=module),patch.object(d.subprocess,'check_output',return_value=str(font)),contextlib.redirect_stdout(io.StringIO()):
+        with patch.multiple(d,BASE=base,FORMER_BASE=self.root/'former',STATE=self.root/'state',CONFIG=config,ALIAS=alias,PAM=pam,KEYRING_MODULE=module),patch.object(d.subprocess,'check_output',return_value=str(font)),contextlib.redirect_stdout(io.StringIO()):
             admin=base/'admin';admin.mkdir(parents=True)
             (admin/'login_deploy.py').write_text('fixture')
             (admin/'runtime.json').write_text(json.dumps(d.runtime_hashes(runtime)))
@@ -94,7 +94,7 @@ class LoginDeployment(unittest.TestCase):
                 target=Path(installed['bundle'])
                 self.assertEqual(stat.S_IMODE(target.stat().st_mode),0o750)
                 self.assertEqual(stat.S_IMODE((target/'login.json').stat().st_mode),0o640)
-                self.assertEqual(stat.S_IMODE((target/'runtime/wallpaper-lab').stat().st_mode),0o750)
+                self.assertEqual(stat.S_IMODE((target/'runtime/wallpaper-studio').stat().st_mode),0o750)
                 self.assertEqual(stat.S_IMODE((base/'installed.json').stat().st_mode),0o600)
                 self.assertIn('python3 -I ',config.read_text())
                 before=config.read_bytes();config.write_text('external change')
@@ -106,7 +106,11 @@ class LoginDeployment(unittest.TestCase):
                 second=self.root/'second';second.mkdir();(second/'input.json').write_bytes(file.read_bytes());published=d.prepare(second/'input.json');d.install(Path(published['package']),published['sha256']);updated=json.loads((base/'installed.json').read_text());self.assertEqual(updated['backup'],installed['backup']);self.assertNotEqual(updated['bundle'],installed['bundle'])
                 self.assertEqual(pam.read_text().count('auth optional pam_gnome_keyring.so'),1);applied=pam.read_bytes();pam.write_bytes(applied+b'# external edit\n');
                 with self.assertRaises(ValueError):d.rollback()
-                self.assertTrue((base/'installed.json').exists());pam.write_bytes(applied);d.rollback();self.assertEqual(config.read_text(),'old config');self.assertEqual(os.readlink(alias),'/usr/lib/systemd/system/sddm.service');self.assertFalse((base/'installed.json').exists());self.assertEqual(pam.read_bytes(),original_pam)
+                self.assertTrue((base/'installed.json').exists());pam.write_bytes(applied)
+                with patch.multiple(d,BASE=self.root/'new',FORMER_BASE=base):
+                    d.BASE.mkdir()
+                    d.rollback()
+                self.assertEqual(config.read_text(),'old config');self.assertEqual(os.readlink(alias),'/usr/lib/systemd/system/sddm.service');self.assertFalse((base/'installed.json').exists());self.assertEqual(pam.read_bytes(),original_pam)
                 third=self.root/'third';third.mkdir();(third/'input.json').write_bytes(file.read_bytes());retry=d.prepare(third/'input.json')
                 write=d.atomic
                 def fail_receipt(path,*args,**kwargs):
@@ -141,7 +145,7 @@ class LoginDeployment(unittest.TestCase):
             receiver,sender=socket.socketpair()
             with receiver,sender,patch.object(s,'report_layers') as layers:
                 fd=sender.fileno()
-                code=f'import os;print("WALLPAPER_LAB_LOGIN_STARTED");os.write({fd},{message!r})'
+                code=f'import os;print("WALLPAPER_STUDIO_LOGIN_STARTED");os.write({fd},{message!r})'
                 with subprocess.Popen([sys.executable,'-c',code],pass_fds=(fd,),stdout=subprocess.DEVNULL) as child:
                     sender.close()
                     self.assertEqual(s.await_release(child,receiver,ready),expected)
@@ -194,23 +198,23 @@ class LoginDeployment(unittest.TestCase):
         self.assertFalse(s.needs_rescan({'DP-1':'missing'},kernel,kernel))
         self.assertFalse(s.needs_rescan({'DP-1':'asleep','DP-2':'on'},kernel,kernel))
         doc=dict(mode='span',outputs=['DP-1','DP-2'])
-        with patch.dict(os.environ,{'WALLPAPER_LAB_RESCAN':'0','WALLPAPER_LAB_CONNECTED':'DP-1'}),patch.object(s,'settle_displays',return_value=missing),patch.object(s,'connector_states',return_value={'DP-2':'connected'}),patch.object(s,'hypr_query') as query,patch.object(s.syslog,'syslog'):
+        with patch.dict(os.environ,{'WALLPAPER_STUDIO_RESCAN':'0','WALLPAPER_STUDIO_CONNECTED':'DP-1'}),patch.object(s,'settle_displays',return_value=missing),patch.object(s,'connector_states',return_value={'DP-2':'connected'}),patch.object(s,'hypr_query') as query,patch.object(s.syslog,'syslog'):
             self.assertTrue(s.prepare_displays(doc|dict(mode='mirror'),self.root))
             self.assertFalse(s.prepare_displays(doc,self.root))
             self.assertTrue((self.root/'rescan').exists())
-            os.environ['WALLPAPER_LAB_RESCAN']='1'
+            os.environ['WALLPAPER_STUDIO_RESCAN']='1'
             self.assertTrue(s.prepare_displays(doc,self.root))
             query.assert_called_once_with('eval','hl.dispatch(hl.dsp.exit())',timeout=.5)
     def test_rescan_before_renderer_only(self):
-        cache=self.root/'wallpaper-lab-login'
+        cache=self.root/'wallpaper-studio-login'
         (self.root/'login.json').write_text('{}')
         attempts=[]
         def command(work,config):
             attempts.append(work)
             script="""import os
 from pathlib import Path
-cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-lab-login'
-if os.environ['WALLPAPER_LAB_RESCAN']=='0':
+cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-studio-login'
+if os.environ['WALLPAPER_STUDIO_RESCAN']=='0':
     (cache/'rescan').touch()
 else:
     assert not (cache/'rescan').exists()
@@ -224,14 +228,14 @@ else:
         self.assertFalse((cache/'rescan').exists())
     def test_compositor_stalled_after_greeter(self):
         (self.root/'login.json').write_text('{}')
-        cache=self.root/'wallpaper-lab-login'
+        cache=self.root/'wallpaper-studio-login'
         cache.mkdir()
         def command(work,config):
             # Wait longer for credentials than the patched exit grace. A stuck
             # compositor exits on its own eventually so a regression stays finite.
             script="""import os,time
 from pathlib import Path
-cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-lab-login'
+cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-studio-login'
 (cache/'ready').touch()
 time.sleep(.35)
 (cache/%r).touch()
@@ -269,11 +273,11 @@ time.sleep(2)
             s.wait_for_compositor(child,self.root,deadline=0)
             self.assertEqual(poll.call_count,2)
     def test_greeter_diagnostics(self):
-        layer=dict(namespace='wallpaper-lab-login',pid=98)
+        layer=dict(namespace='wallpaper-studio-login',pid=98)
         data={'DP-1':{'levels':{'3':[layer]}},'DP-2':{'levels':{'3':[layer|dict(pid=99)]}}}
         with patch.object(s,'hypr_query',return_value=json.dumps(data)),patch.object(s.syslog,'syslog')as log:
             s.report_layers(98)
-            log.assert_called_once_with('Wallpaper Lab: greeter wallpaper layers ["DP-1"]')
+            log.assert_called_once_with('Wallpaper Studio: greeter wallpaper layers ["DP-1"]')
         with patch.object(s,'hypr_query',return_value='no reply'),patch.object(s.syslog,'syslog'):
             self.assertEqual(s.monitor_states(),{})
             s.report_layers(98)
@@ -339,7 +343,7 @@ time.sleep(10)
             for child in (leader,outside):
                 if child.poll() is None:child.terminate();child.wait()
     def test_inside_failure_releases_compositor(self):
-        cache=self.root/'wallpaper-lab-login'
+        cache=self.root/'wallpaper-studio-login'
         cache.mkdir()
         (cache/'ready').touch()
         for started in (False,True):

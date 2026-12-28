@@ -31,7 +31,7 @@ static bool ToggleRow(Rectangle row,const char* label,const char* state,bool val
  Color thumb=position>=1?AccentInk():AppTheme.text;
  if(position>0&&position<1){
   unsigned rgb=(trackColor.r<<16)|(trackColor.g<<8)|trackColor.b;
-  thumb=LabLuminance(rgb)>.179?BLACK:WHITE;
+  thumb=StudioLuminance(rgb)>.179?BLACK:WHITE;
  }
  thumb=Fade(thumb,opacity);
  float radius=(PixelTheme()?8:9)-(uiMotion.reduced?0:press);
@@ -66,12 +66,12 @@ static int ChoiceSample(int id,const char* name,Rectangle row){
  if(id==38||id==30||id==79){
   int palette=-1;
   if(id==38){
-   for(int i=0;i<LAB_DESIGN_COUNT;i++)if(!strcmp(labDesignNames[i],name))palette=LabDefaultPalette(i);
+   for(int i=0;i<STUDIO_DESIGN_COUNT;i++)if(!strcmp(studioDesignNames[i],name))palette=StudioDefaultPalette(i);
   }else{
-   for(int i=0;i<LAB_THEME_COUNT;i++)if(!strcmp(labThemes[i].name,name))palette=i;
+   for(int i=0;i<STUDIO_THEME_COUNT;i++)if(!strcmp(studioThemes[i].name,name))palette=i;
   }
   if(palette<0)return 12;
-  const LabTheme* sample=&labThemes[palette];
+  const StudioTheme* sample=&studioThemes[palette];
   unsigned tones[]={sample->bg,sample->muted,sample->accent};
   for(int n=0;n<3;n++){
    Vector2 dot={row.x+16+n*10,row.y+row.height/2};
@@ -84,9 +84,9 @@ static int ChoiceSample(int id,const char* name,Rectangle row){
   int x=row.x+11,y=row.y+row.height/2;
   for(int i=0;i<4;i++){
    Rectangle r={x+i*6,y-5,4,10};
-   if(!strcmp(name,lab_tr("Griglia")))r=(Rectangle){x+3+i%2*8,y-7+i/2*8,6,6};
-   else if(!strcmp(name,lab_tr("Verticale")))r=(Rectangle){x+5,y-9+i*5,12,3};
-   else if(!strcmp(name,lab_tr("Onda")))r.y+=i==1?-4:i==3?4:0;
+   if(!strcmp(name,studio_tr("Griglia")))r=(Rectangle){x+3+i%2*8,y-7+i/2*8,6,6};
+   else if(!strcmp(name,studio_tr("Verticale")))r=(Rectangle){x+5,y-9+i*5,12,3};
+   else if(!strcmp(name,studio_tr("Onda")))r.y+=i==1?-4:i==3?4:0;
    DrawRectangleRounded(r,.3f,4,AppTheme.border);
   }
   return 42;
@@ -136,7 +136,7 @@ static void MultiChoice(int id,int x,int* y,int w,const char* label,const char**
  // Multi-select pairs are independent flags, not a single exclusive switch.
  if(count==2){if(choiceOpen==id)choiceOpen=-1;choiceControls[id].width=0;UiText(label,x,*y,13,AppTheme.text);*y+=24;for(int n=0;n<2;n++){selected[n]=SwitchToggle((Rectangle){x,*y,w,40},options[n],selected[n]);*y+=43;}return;}
  if(choicePending==id){selected[choiceValue]=!selected[choiceValue];choicePending=-1;}
- int number=0;for(int n=0;n<count;n++)number+=selected[n];const char* summary=number?TextFormat(lab_tr("%d selezionate"),number):lab_tr("Tutti");
+ int number=0;for(int n=0;n<count;n++)number+=selected[n];const char* summary=number?TextFormat(studio_tr("%d selezionate"),number):studio_tr("Tutti");
  // Reuse field geometry and overlay lifecycle without borrowing stack pointers.
  ChoiceWithSummary(id,x,y,w,label,options,count,-1,summary);
  if(choiceOpen==id){choiceMulti=true;choiceChecks=NULL;for(int n=0;n<count;n++)snprintf(choiceLabels[n],256,"%s %s",selected[n]?"✓":"  ",options[n]);}
@@ -194,7 +194,7 @@ static void SettingNumberText(char* text,int capacity,double value){
  snprintf(text,capacity,"%.3f",value);int n=strlen(text);while(n>0&&text[n-1]=='0')text[--n]=0;if(n>0&&text[n-1]=='.')text[--n]=0;
 }
 static void CommitSettingNumber(void){
- double value;if(LabParseSettingNumber(settingText,settingLo,settingHi,&value))lab_set_option(settingKey,lround(value*settingScale));settingEdit=-1;
+ double value;if(StudioParseSettingNumber(settingText,settingLo,settingHi,&value))studio_set_option(settingKey,lround(value*settingScale));settingEdit=-1;
 }
 // Run before modal shortcuts so Escape cancels just the number being edited.
 static bool UpdateSettingNumber(void){
@@ -202,7 +202,7 @@ static bool UpdateSettingNumber(void){
  if(IsKeyPressed(KEY_ESCAPE)){settingEdit=-1;return true;}
  EditInput(&settingEditor,settingText,sizeof(settingText));
  if(EditKey(KEY_UP)||EditKey(KEY_DOWN)){
-  double value;if(LabParseSettingNumber(settingText,settingLo,settingHi,&value)){value=Clamp(value+(EditKey(KEY_UP)?1:-1),settingLo,settingHi);SettingNumberText(settingText,sizeof(settingText),value);EditFocus(&settingEditor,settingText,true);}
+  double value;if(StudioParseSettingNumber(settingText,settingLo,settingHi,&value)){value=Clamp(value+(EditKey(KEY_UP)?1:-1),settingLo,settingHi);SettingNumberText(settingText,sizeof(settingText),value);EditFocus(&settingEditor,settingText,true);}
  }
  if(IsKeyPressed(KEY_ENTER)||IsKeyPressed(KEY_KP_ENTER)||(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)&&!CheckCollisionPointRec(GetMousePosition(),settingEditBox)))CommitSettingNumber();
  return false;
@@ -254,7 +254,7 @@ static bool NumberStepButton(Rectangle box,bool up,bool enabled){
 }
 static void EditableTimingSlider(int id,int x,int* y,int w,const char* label,const char* key){
  bool duration=!strcmp(key,"awww_duration");double scale=duration?1000:1,lo=duration?.1:1,hi=duration?10:100;
- int top=*y;float value=lab_option(key)/scale;Rectangle field={x+w-148,top-3,92,26},up={x+w-52,top-3,24,26},down={x+w-24,top-3,24,26},track={x+5,top+33,w-10,4};
+ int top=*y;float value=studio_option(key)/scale;Rectangle field={x+w-148,top-3,92,26},up={x+w-52,top-3,24,26},down={x+w-24,top-3,24,26},track={x+5,top+33,w-10,4};
  numberFields[id]=field;numberUp[id]=up;numberDown[id]=down;numberTracks[id]=track;
  if(uiSliderDrag==id){value=lo+Clamp((GetMouseX()-track.x)/track.width,0,1)*(hi-lo);value=duration?roundf(value*10)/10:roundf(value);}
  TextLines(label,x,top,w-160,14,2,AppTheme.text);
@@ -263,14 +263,14 @@ static void EditableTimingSlider(int id,int x,int* y,int w,const char* label,con
  if(settingEdit==id){settingEditBox=field;EditDraw(&settingEditor,settingText,(Rectangle){field.x+7,field.y+2,field.width-(duration?26:14),22},13,true);}
  else{char text[64];SettingNumberText(text,sizeof(text),value);UiText(text,field.x+7,field.y+7,13,AppTheme.text);}
  if(duration)UiText("s",field.x+field.width-15,field.y+7,12,muted);
- if(NumberStepButton(up,true,!applying&&value<hi))lab_set_option(key,lround(fmin(hi,value+1)*scale));
- if(NumberStepButton(down,false,!applying&&value>lo))lab_set_option(key,lround(fmax(lo,value-1)*scale));
+ if(NumberStepButton(up,true,!applying&&value<hi))studio_set_option(key,lround(fmin(hi,value+1)*scale));
+ if(NumberStepButton(down,false,!applying&&value>lo))studio_set_option(key,lround(fmax(lo,value-1)*scale));
  bool overTrack=Hot((Rectangle){x,top+25,w,21},!applying);
  if(overTrack&&IsMouseButtonPressed(MOUSE_BUTTON_LEFT))uiSliderDrag=id;
- if(uiSliderDrag==id){value=lo+Clamp((GetMouseX()-track.x)/track.width,0,1)*(hi-lo);if(!IsMouseButtonDown(MOUSE_BUTTON_LEFT)){uiSliderDrag=-1;value=duration?roundf(value*10)/10:roundf(value);lab_set_option(key,lround(value*scale));}}
+ if(uiSliderDrag==id){value=lo+Clamp((GetMouseX()-track.x)/track.width,0,1)*(hi-lo);if(!IsMouseButtonDown(MOUSE_BUTTON_LEFT)){uiSliderDrag=-1;value=duration?roundf(value*10)/10:roundf(value);studio_set_option(key,lround(value*scale));}}
  float t=Clamp((value-lo)/(hi-lo),0,1);SliderTrack(track,t,uiSliderDrag==id,overTrack);*y+=50;
 }
 static void SettingSlider(int id,int x,int* y,int w,const char* label,const char* key,int lo,int hi,const char* suffix){
  if(!strcmp(key,"awww_duration")||!strcmp(key,"awww_step")){EditableTimingSlider(id,x,y,w,label,key);return;}
- static float drafts[32];int at=id-100;if(uiSliderDrag!=id)drafts[at]=lab_option(key);if(NumberSlider(id,x,y,w,label,&drafts[at],lo,hi,suffix))lab_set_option(key,lroundf(drafts[at]));
+ static float drafts[32];int at=id-100;if(uiSliderDrag!=id)drafts[at]=studio_option(key);if(NumberSlider(id,x,y,w,label,&drafts[at],lo,hi,suffix))studio_set_option(key,lroundf(drafts[at]));
 }

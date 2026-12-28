@@ -134,7 +134,7 @@ index fb65a20..a575d0d 100644
  
  namespace WallpaperEngine::Render::Quality {
 @@ -10,12 +12,40 @@ inline bool lightweight () {
-     static const bool enabled = std::getenv ("WALLPAPER_LAB_LIGHTWEIGHT") != nullptr;
+     static const bool enabled = std::getenv ("WALLPAPER_STUDIO_LIGHTWEIGHT") != nullptr;
      return enabled;
  }
 -inline int dimension (int pixels) {
@@ -160,7 +160,7 @@ index fb65a20..a575d0d 100644
 +    return limit;
 +}
 +inline double targetScale (int width, int height, int outputWidth = 0, int outputHeight = 0) {
-+    static const char* raw = std::getenv ("WALLPAPER_LAB_RESOLUTION");
++    static const char* raw = std::getenv ("WALLPAPER_STUDIO_RESOLUTION");
 +    static const auto limit = parseLimit (raw ? raw : "");
 +    if (limit.valid ()) return sceneScale (width, height, limit.width, limit.height);
 +    if (!raw && lightweight ()) return sceneScale (width, height, outputWidth, outputHeight);
@@ -168,7 +168,7 @@ index fb65a20..a575d0d 100644
 +}
 +inline int dimension (int pixels, double factor = 1.0) {
      static const int percent = [] {
-         const auto* raw = std::getenv ("WALLPAPER_LAB_RENDER_SCALE");
+         const auto* raw = std::getenv ("WALLPAPER_STUDIO_RENDER_SCALE");
          const std::string_view value = raw ? raw : "";
          return value == "50" ? 50 : value == "75" ? 75 : 100;
      } ();

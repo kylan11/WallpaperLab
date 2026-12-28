@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace lab {
+namespace studio {
 // Only reproducible previews in a dedicated directory are eligible. Keep
 // files needed by the current page even if that page alone exceeds budget.
 template<class Eligible>

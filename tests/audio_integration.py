@@ -16,9 +16,9 @@ p.add_argument('--workshop',help='Optional actual web wallpaper to exercise')
 a=p.parse_args();app=Path(a.app).resolve();out=Path(a.output).resolve();out.mkdir(parents=True,exist_ok=True)
 probe=Path(__file__).with_name('cef_probe.mjs').resolve()
 results={};processes=[];module=None
-sink=f'wallpaper_lab_test_{os.getpid()}'
+sink=f'wallpaper_studio_test_{os.getpid()}'
 env=os.environ.copy();env['LD_LIBRARY_PATH']=':'.join(str(app.parent/x) for x in ['.','lib','deps'])
-env['WALLPAPER_LAB_AUDIO_MONITOR']=sink+'.monitor'
+env['WALLPAPER_STUDIO_AUDIO_MONITOR']=sink+'.monitor'
 env['XDG_CONFIG_HOME']=str(out/'config');env['XDG_STATE_HOME']=str(out/'state')
 with socket.socket() as sock:
  sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
@@ -89,9 +89,9 @@ wallpaperRegisterAudioListener(a=>{metrics={left:Math.max(...a.slice(0,64)),righ
 window.wallpaperPropertyListener={applyUserProperties:p=>window.props=p,applyGeneralProperties:p=>window.general=p};
 </script>''')
  # Verify the actual controller launch plan, including legacy muted settings.
- config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True)
+ config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True)
  settings=config/'settings.json';settings.write_text(json.dumps({'muted':True}))
- plan_env=env|{'WALLPAPER_LAB_LIBRARY':str(out)}
+ plan_env=env|{'WALLPAPER_STUDIO_LIBRARY':str(out)}
  plan=json.loads(run(str(app),'--plan',str(fixture),env=plan_env))
  assert plan[plan.index('--volume')+1]=='0' and '--no-audio-processing' not in plan
  settings.write_text(json.dumps({'muted':False,'disable_audio_processing':True}))
@@ -106,7 +106,7 @@ window.wallpaperPropertyListener={applyUserProperties:p=>window.props=p,applyGen
  evaluate('location.reload();null');time.sleep(1)
  assert evaluate('metrics.n>5 && props.level.value===7'),'Bridge lost after reload'
  results['reload']=True
- state=out/'state/wallpaper-lab';state.mkdir(parents=True,exist_ok=True)
+ state=out/'state/wallpaper-studio';state.mkdir(parents=True,exist_ok=True)
  current={'pid':record[0].pid,'start':record[1][0],'path':str(fixture),'title':'Audio test'}
  (state/'running.json').write_text(json.dumps(current))
  broken=out/'broken-fixture';broken.mkdir(exist_ok=True)
@@ -127,23 +127,23 @@ window.wallpaperPropertyListener={applyUserProperties:p=>window.props=p,applyGen
  assert stop(record)==0
  if a.workshop:
   record=start(Path(a.workshop),'workshop')
-  evaluate('wallpaperRegisterAudioListener(a=>{window.labMetrics={left:Math.max(...a.slice(0,64)),right:Math.max(...a.slice(64))};wallpaperAudioListener(a)});null')
-  audio_sweep(lambda:evaluate('labMetrics'),'workshop')
+  evaluate('wallpaperRegisterAudioListener(a=>{window.studioMetrics={left:Math.max(...a.slice(0,64)),right:Math.max(...a.slice(64))};wallpaperAudioListener(a)});null')
+  audio_sweep(lambda:evaluate('studioMetrics'),'workshop')
   if a.song:
    player=subprocess.Popen(['paplay','--device='+sink,str(Path(a.song).resolve())]);time.sleep(.2)
    try:
     samples=[]
-    for _ in range(20):samples.append(evaluate('labMetrics'));time.sleep(.2)
+    for _ in range(20):samples.append(evaluate('studioMetrics'));time.sleep(.2)
     assert max(max(x['left'],x['right'])for x in samples)>.02,samples
     results['real_song_visualizer']={'samples':samples,'peak':max(max(x['left'],x['right'])for x in samples)}
    finally:player.terminate();player.wait(5)
-   time.sleep(.7);quiet=evaluate('labMetrics');assert quiet['left']<.02 and quiet['right']<.02,quiet
+   time.sleep(.7);quiet=evaluate('studioMetrics');assert quiet['left']<.02 and quiet['right']<.02,quiet
   assert stop(record)==0
  if a.preset:
   plan=json.loads(run(str(app),'--plan',a.preset,env=env));resolved=plan[plan.index('--bg')+1]
   record=start(Path(resolved),'preset')
-  evaluate('window.labImage=new Image();labImage.src=imagePath;null');time.sleep(1)
-  loaded=evaluate('({width:labImage.naturalWidth,height:labImage.naturalHeight,background:imageBackground,path:imagePath})')
+  evaluate('window.studioImage=new Image();studioImage.src=imagePath;null');time.sleep(1)
+  loaded=evaluate('({width:studioImage.naturalWidth,height:studioImage.naturalHeight,background:imageBackground,path:imagePath})')
   assert loaded['width']>0 and loaded['background'],loaded
   results['preset_file_loaded']=loaded
   assert stop(record)==0

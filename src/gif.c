@@ -26,9 +26,9 @@ static int bounded_gif(const unsigned char* b,size_t n){
     }
     return 0;
 }
-void lab_gif_close(LabGif* g){free(g->pixels);free(g->delays);memset(g,0,sizeof(*g));}
-int lab_gif_open(LabGif* g,const char* path){
-    lab_gif_close(g);
+void studio_gif_close(StudioGif* g){free(g->pixels);free(g->delays);memset(g,0,sizeof(*g));}
+int studio_gif_open(StudioGif* g,const char* path){
+    studio_gif_close(g);
     const char* ext=strrchr(path,'.');if(!ext || strcasecmp(ext,".gif"))return 0;
     FILE* f=fopen(path,"rb");if(!f)return 0;
     fseek(f,0,SEEK_END);long size=ftell(f);rewind(f);
@@ -41,7 +41,7 @@ int lab_gif_open(LabGif* g,const char* path){
     g->pixels=stbi_load_gif_from_memory(buf,size,&g->delays,&g->width,&g->height,&g->frames,&c,4);
     free(buf);return g->pixels!=NULL;
 }
-int lab_gif_step(LabGif*g,float dt){
+int studio_gif_step(StudioGif*g,float dt){
     if(!g->pixels||g->frames<2)return 0;
     int old=g->frame;g->clock+=dt;
     for(int i=0;i<g->frames;++i){float delay=(g->delays[g->frame]>0?g->delays[g->frame]:100)/1000.f;if(g->clock<delay)break;g->clock-=delay;g->frame=(g->frame+1)%g->frames;}

@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement to a Wallpaper Lab workflow.
+description: Suggest an improvement to a Wallpaper Studio workflow.
 title: "[Feature] "
 body:
   - type: textarea

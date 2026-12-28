@@ -16,7 +16,7 @@ if not shutil.which('caelestia') or importlib.util.find_spec('caelestia') is Non
 from PIL import Image, ImageDraw
 
 helper = Path(__file__).resolve().parents[1]/'assets/caelestia_cli.py'
-with tempfile.TemporaryDirectory(prefix='wallpaper-lab-cli-palette-') as tmp:
+with tempfile.TemporaryDirectory(prefix='wallpaper-studio-cli-palette-') as tmp:
     root = Path(tmp)
     env = os.environ | {f'XDG_{kind}_HOME': str(root/kind.lower())
                         for kind in ('CONFIG', 'STATE', 'CACHE', 'DATA')}
@@ -53,5 +53,5 @@ with tempfile.TemporaryDirectory(prefix='wallpaper-lab-cli-palette-') as tmp:
         assert (root/'wallpaper-hook').read_text() == 'x'*(n+1), 'Wallpaper hook ran twice'
         assert (root/'theme-hook').read_text() == 'x'*(2*(n+1)), 'Theme hook was not preserved'
         assert (root/'state/caelestia/wallpaper/current').resolve() == image
-        assert (root/'state/wallpaper-lab/integrations/caelestia-cli.log').exists()
+        assert (root/'state/wallpaper-studio/integrations/caelestia-cli.log').exists()
 print('Full CLI color parity, smart mode/variant, default/hard flavours, theme hooks, wallpaper-hook suppression and config preservation passed')

@@ -7,10 +7,10 @@
 #include <fstream>
 #include <iostream>
 #include <unistd.h>
-using namespace lab;using namespace lab::login;
+using namespace studio;using namespace studio::login;
 static void check(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 int main(int argc,char** argv){
-    auto temporary=fs::temp_directory_path()/("lab-astronaut-"+std::to_string(getpid()));setenv("XDG_CONFIG_HOME",(temporary/"config").c_str(),1);setenv("XDG_STATE_HOME",(temporary/"state").c_str(),1);registerThemeFonts();
+    auto temporary=fs::temp_directory_path()/("studio-astronaut-"+std::to_string(getpid()));setenv("XDG_CONFIG_HOME",(temporary/"config").c_str(),1);setenv("XDG_STATE_HOME",(temporary/"state").c_str(),1);registerThemeFonts();
     try{
         auto presets=listPresets(false);check(presets.size()==10,"Missing bundled Astronaut presets");
         auto base=validate(defaults());base["source"]="user-wallpaper";base["mode"]="single";base["wallpapers"]["DP-2"]="another-wallpaper";base["fps"]=90;

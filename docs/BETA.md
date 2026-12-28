@@ -1,6 +1,6 @@
-# Install Wallpaper Lab on Arch Linux
+# Install Wallpaper Studio on Arch Linux
 
-[**0.34.0-beta.5**](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.5) is an open beta for **Arch Linux x86_64 with Hyprland**.
+[**0.34.0-beta.6**](https://github.com/scolapvsta/WallpaperStudio/releases/tag/v0.34.0-beta.6) is an open beta for **Arch Linux x86_64 with Hyprland**.
 If you saved the install script from an earlier release, download it again.
 Each copy installs the version it shipped with. Close the library window
 before updating. You can leave your wallpaper running.
@@ -14,11 +14,11 @@ Steam. A fresh install leaves startup, global shortcuts and system login disable
 
 ## Install
 
-Download [Install-Wallpaper-Lab.sh](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.5/Install-Wallpaper-Lab.sh).
+Download [Install-Wallpaper-Studio.sh](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/Install-Wallpaper-Studio.sh).
 Open a terminal in the download directory and run the helper as your **regular user**.
 
 ```sh
-sh Install-Wallpaper-Lab.sh
+sh Install-Wallpaper-Studio.sh
 ```
 
 The helper needs Bash, curl, awk and sha256sum. It downloads the versioned
@@ -27,13 +27,13 @@ installer and checks it against the release checksum before running it.
 ### Manual download
 
 If you want to keep a copy for later, save the
-[installer](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.5/Wallpaper-Lab-0.34.0-beta.5-Arch-x86_64.run)
-and [SHA256SUMS](https://github.com/scolapvsta/WallpaperLab/releases/download/v0.34.0-beta.5/SHA256SUMS)
+[installer](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run)
+and [SHA256SUMS](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/SHA256SUMS)
 in the same directory. Check the installer and run it only if the check passes.
 
 ```sh
-grep -F '  Wallpaper-Lab-0.34.0-beta.5-Arch-x86_64.run' SHA256SUMS | sha256sum --check - &&
-  bash Wallpaper-Lab-0.34.0-beta.5-Arch-x86_64.run
+grep -F '  Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run' SHA256SUMS | sha256sum --check - &&
+  bash Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run
 ```
 
 Use the official release for both files. A matching checksum detects corruption.
@@ -49,14 +49,14 @@ checked, and no npm/JavaScript code is executed. Internet is needed for missing
 packages and this optional download. This is a third-party Valve component with
 its own terms, not an app source dependency covered by GPL.
 
-Open **Wallpaper Lab** from your applications menu. The launcher is
-`~/.local/bin/wallpaper-lab`; use that absolute path if `.local/bin` is not on PATH.
-The installer writes the full path of the flask SVG into the application
+Open **Wallpaper Studio** from your applications menu. The launcher is
+`~/.local/bin/wallpaper-studio`; use that absolute path if `.local/bin` is not on PATH.
+The installer writes the full path of the Studio SVG into the application
 menu entry when creating or updating a managed installation. This also applies to the **Super**
 launcher in Caelestia. No manual icon edit or desktop shortcut is required.
 
 Full desktop operation is verified on Hyprland. The installer warns on other
-desktops; it does not install a compositor or modify its configuration.
+desktops. It does not install a compositor.
 
 For Workshop, open Steam, sign in with an account owning Wallpaper Engine, and
 install Wallpaper Engine via Steam. The app detects its library/assets. The
@@ -72,7 +72,7 @@ Drag an image or video into the library and choose a display. See the
 
 With startup enabled, the app restores a frame per connected output in Single,
 Mirror and Span without requiring a desktop shell integration. An existing
-unmodified Wallpaper Lab background entry using `--restore` is backed up and
+unmodified Wallpaper Studio background entry using `--restore` is backed up and
 migrated. Edited startup files remain user-controlled. See the
 [session guide](USER_GUIDE.md#session-start-and-resource-settings) for file locations
 and recovery. A fresh installation leaves startup disabled.
@@ -92,7 +92,7 @@ covers compatibility, defaults and trade-offs.
 The installer streams the payload during verification and extraction. By
 default it installs Chromium's US English fallback and matching system language
 packs. Add `--all-cef-locales` if this installation serves multiple browser
-locales. All Wallpaper Lab translations remain available in either case.
+locales. All Wallpaper Studio translations remain available in either case.
 Chromium remains a required library for the integrated web renderer. Its complete
 third-party notices are in `licenses/CEF-CREDITS.html.gz` (read with `zcat`).
 
@@ -104,6 +104,28 @@ login stills target 24 MiB. Both contain regenerable previews only.
 
 ## Updates and rollback
 
+### Moving from Wallpaper Lab
+
+Close the old library window, leave the wallpaper running and use the new
+installer. A recognized installation keeps the original files in place.
+Studio links its configuration, state, imported media, backgrounds and
+integration folders to the existing directories so saved absolute paths stay
+valid. **Keep the old data directories.** If the two profiles conflict, the
+installer stops. Back up both before resolving the conflict. If the previous
+launcher and receipt are missing, automatic migration is unavailable.
+
+The old command becomes an alias for `wallpaper-studio`. The installer replaces
+the managed menu entry and icon. It backs up and updates matching startup
+entries and active, unmodified Hyprland shortcuts. It leaves edited files
+alone. Check custom window rules for the new `wallpaper-studio` class and
+`Wallpaper Studio Carousel` title. Environment overrides use `WALLPAPER_STUDIO_`.
+
+An existing system login stays separate. Use the
+[recovery procedure](LOGIN_SCREEN.md#recovery-and-removal) before deploying
+a new Studio login over a previous installation.
+
+### Updating Studio
+
 Run the selected beta installer in the same way. Installers replace the runtime
 only after validation; they do not compare versions numerically. Moving from a
 legacy 1.x/2.x installation to the current beta preserves configuration,
@@ -113,9 +135,9 @@ A previously published system login bundle is separate. Provision the matching
 to update that bundle after checking the new runtime in Live preview.
 
 Both installers stage new runtimes under
-`$XDG_DATA_HOME/wallpaper-lab/releases/` (default data root `~/.local/share`).
+`$XDG_DATA_HOME/wallpaper-studio/releases/` (default data root `~/.local/share`).
 The developer installer marks its releases separately. They share an installer
-lock, a launcher and the active receipt in `wallpaper-lab/installation.json`.
+lock, a launcher and the active receipt in `wallpaper-studio/installation.json`.
 An unknown or modified launcher stops the operation before execution. The
 installer keeps customized menu entries and icons.
 
@@ -124,24 +146,23 @@ installer checks the replacement on each recorded output before retiring the
 previous native or awww process. It checks PID, start time, executable and
 command role. A failed replacement restores previous settings and running
 state. Runtime directories are retained. The installer saves previous managed
-files, settings and state under `wallpaper-lab/installer-backups/`.
+files, settings and state under `wallpaper-studio/installer-backups/`.
 
 Upgrades preserve the startup preference and shortcuts. An existing managed
 startup opt-in gains the Hyprland user target hook described in the
 [user guide](USER_GUIDE.md#session-start-and-resource-settings).
 
-For a manual rollback from beta.5 to beta.4, use the matching backup. The
-beta.4 installer will refuse to overwrite the newer shortcut launcher.
-Close the selector and run
-`~/.local/bin/wallpaper-lab --stop`. Choose a backup containing both
-`launcher` and `installation.json`. Check that its referenced runtime still
-exists. Restore the launcher with mode 0755 and the matching receipt with mode
-0600, then run `~/.local/bin/wallpaper-lab --restore`. Leave current preferences
-in place and never copy an old PID record into the live state directory.
+For an update between Studio builds, stop the renderer with
+`~/.local/bin/wallpaper-studio --stop` before restoring a matching backed-up
+`launcher` (mode 0755) and `installation.json` (mode 0600). Check the referenced
+runtime still exists and use `~/.local/bin/wallpaper-studio --restore`.
+Never copy an old PID record into the live state directory.
 
-If you removed the old runtime, use the beta.5 installer to
-[uninstall](#verify-or-uninstall) first. Then reinstall from the
-[beta.4 release](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.4).
+For the first upgrade across names, the backup contains the previous
+`wallpaper-lab` launcher and, for receipt-based installs, `previous-installation.json`.
+To go back, disable managed startup and shortcuts from Studio, uninstall Studio
+and run the [previous installer](https://github.com/scolapvsta/WallpaperStudio/releases/tag/v0.34.0-beta.5).
+Re-enable any wanted bindings there. Keep both data directories.
 
 ## Verify or uninstall
 
@@ -150,7 +171,7 @@ The following verifies the embedded payload, dependencies and CLI without
 replacing the installation or downloading Steamworks.
 
 ```sh
-bash Wallpaper-Lab-0.34.0-beta.5-Arch-x86_64.run --check
+bash Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run --check
 ```
 
 **Remove the beta.** First disable any startup hooks, shortcuts or integrations
@@ -159,10 +180,10 @@ you no longer want. If you deployed system login, follow the
 Run this only when you are ready to uninstall.
 
 ```sh
-bash Wallpaper-Lab-0.34.0-beta.5-Arch-x86_64.run --uninstall
+bash Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run --uninstall
 ```
 
-This stops the current Wallpaper Lab renderer and removes the matching beta
+This stops the current Wallpaper Studio renderer and removes the matching beta
 launcher and unchanged menu resources. A developer installation or a mismatched
 receipt stops removal. Preferences, imported wallpapers, backups, startup hooks,
 shortcuts and any separate login deployment remain in place.
@@ -180,12 +201,12 @@ system packages. The installer intentionally does not remove them on uninstall.
 - **Workshop unavailable:** check Steam is open, ownership and game installation;
   rerun installer without `--skip-steam`. The app checks Steam ownership itself.
 - **UI does not open:** launch from a terminal. Installer launch output is saved
-  in `$XDG_STATE_HOME/wallpaper-lab/beta-launch.log` (default `~/.local/state`).
+  in `$XDG_STATE_HOME/wallpaper-studio/beta-launch.log` (default `~/.local/state`).
 - **Background not supported:** report its public Workshop ID and project type.
   Not all scene/SceneScript features from Windows Wallpaper Engine are supported.
 - **Other desktop:** include compositor/version; Hyprland is the tested baseline.
 
-Use the [beta bug form](https://github.com/scolapvsta/WallpaperLab/issues/new?template=beta-bug.yml). Include app/compositor/GPU versions and
+Use the [beta bug form](https://github.com/scolapvsta/WallpaperStudio/issues/new?template=beta-bug.yml). Include app/compositor/GPU versions and
 reproduction steps, and review any logs before sharing. Reports are manual;
 no telemetry or automatic log upload is added by the installer.
 

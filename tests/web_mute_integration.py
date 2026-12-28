@@ -2,8 +2,8 @@
 """Browser-level audio gates, measured on an isolated silent PulseAudio sink."""
 import argparse,array,json,math,os,pathlib,signal,socket,struct,subprocess,time,wave
 p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
-config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True);project=out/'fixture';project.mkdir(exist_ok=True);settings=config/'settings.json';profiles=config/'wallpaper_profiles.json';child=None;module=None;result={}
-sink='lab_web_mute_'+str(os.getpid());env=os.environ|{'PULSE_SINK':sink,'WALLPAPER_LAB_AUDIO_MONITOR':sink+'.monitor','XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps'])+(':'+os.environ['LD_LIBRARY_PATH'] if os.environ.get('LD_LIBRARY_PATH') else '')}
+config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True);project=out/'fixture';project.mkdir(exist_ok=True);settings=config/'settings.json';profiles=config/'wallpaper_profiles.json';child=None;module=None;result={}
+sink='studio_web_mute_'+str(os.getpid());env=os.environ|{'PULSE_SINK':sink,'WALLPAPER_STUDIO_AUDIO_MONITOR':sink+'.monitor','XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps'])+(':'+os.environ['LD_LIBRARY_PATH'] if os.environ.get('LD_LIBRARY_PATH') else '')}
 with socket.socket()as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
 def run(*args,**kwargs):return subprocess.check_output([str(x)for x in args],text=True,timeout=25,**kwargs).strip()
 def write(file,value):
@@ -23,7 +23,7 @@ try:
  (project/'project.json').write_text(json.dumps({'type':'web','title':'Synthetic live mute regression','file':'index.html'}))
  (project/'index.html').write_text('''<!doctype html><body style="background:#17213b"><audio id="media" src="tone.wav" autoplay loop></audio><iframe srcdoc="<script>let a=new AudioContext(),o=a.createOscillator(),g=a.createGain();g.gain.value=.08;o.frequency.value=880;o.connect(g).connect(a.destination);o.start();a.resume();</script>"></iframe><script>window.ac=new AudioContext();let o=ac.createOscillator(),g=ac.createGain();g.gain.value=.1;o.connect(g).connect(ac.destination);o.start();ac.resume();</script>''')
  policy(True,True);ready=out/'ready';log=(out/'renderer.log').open('w')
- child=subprocess.Popen([str(app),'--render','--ready-file',str(ready),'--assets-dir',str(project),'--volume','100','--fps','30','--no-fullscreen-pause','--window','0x0x640x360',f'--remote-debugging-port={port}','--lab-profile-file',str(profiles),'--lab-project',str(project),str(project)],env=env,cwd=app.parent,stdout=log,stderr=log,start_new_session=True)
+ child=subprocess.Popen([str(app),'--render','--ready-file',str(ready),'--assets-dir',str(project),'--volume','100','--fps','30','--no-fullscreen-pause','--window','0x0x640x360',f'--remote-debugging-port={port}','--studio-profile-file',str(profiles),'--studio-project',str(project),str(project)],env=env,cwd=app.parent,stdout=log,stderr=log,start_new_session=True)
  stat=pathlib.Path('/proc',str(child.pid),'stat').read_text();identity=(stat.rsplit(')',1)[1].split()[19],os.readlink(f'/proc/{child.pid}/exe'))
  deadline=time.monotonic()+25
  while not ready.exists():assert child.poll()is None,(out/'renderer.log').read_text()[-2500:];assert time.monotonic()<deadline;time.sleep(.1)

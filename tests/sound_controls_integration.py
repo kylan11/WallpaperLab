@@ -3,8 +3,8 @@
 import argparse,json,os,pathlib,signal,struct,subprocess,time,wave,math
 from array import array
 p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--assets',required=True);p.add_argument('--workshop',type=pathlib.Path);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
-sink='lab_transport_'+str(os.getpid());module=subprocess.check_output(['pactl','load-module','module-null-sink','sink_name='+sink,'sink_properties=device.description='+sink],text=True).strip()
-env=os.environ|{'PULSE_SINK':sink,'WALLPAPER_LAB_AUDIO_OUTPUT':sink,'SDL_AUDIODRIVER':'pulseaudio','WALLPAPER_LAB_AUDIO_TRACE':'1','WALLPAPER_LAB_AUDIO_MONITOR':sink+'.monitor','XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps'])}
+sink='studio_transport_'+str(os.getpid());module=subprocess.check_output(['pactl','load-module','module-null-sink','sink_name='+sink,'sink_properties=device.description='+sink],text=True).strip()
+env=os.environ|{'PULSE_SINK':sink,'WALLPAPER_STUDIO_AUDIO_OUTPUT':sink,'SDL_AUDIODRIVER':'pulseaudio','WALLPAPER_STUDIO_AUDIO_TRACE':'1','WALLPAPER_STUDIO_AUDIO_MONITOR':sink+'.monitor','XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps'])}
 children=[]
 def identity(pid):
  p=pathlib.Path('/proc')/str(pid);return(p.joinpath('stat').read_text().rsplit(')',1)[1].split()[19],str(p.joinpath('exe').resolve()))

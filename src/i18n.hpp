@@ -1,6 +1,6 @@
 #pragma once
 #include <string>
-namespace lab {
+namespace studio {
 int languageCount();
 const char* languageCode(int index);
 const char* languageName(int index);

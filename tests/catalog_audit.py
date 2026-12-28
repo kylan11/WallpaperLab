@@ -8,8 +8,8 @@ p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=Tr
 if not a.desktop:p.error('--desktop is required for real output tests')
 app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
 env=os.environ|{'LD_LIBRARY_PATH':':'.join(str(app.parent/x) for x in ['.','deps','lib'])+':'+os.environ.get('LD_LIBRARY_PATH',''),'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state')}
-config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True)
-installed=pathlib.Path.home()/'.local/bin/wallpaper-lab'
+config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True)
+installed=pathlib.Path.home()/'.local/bin/wallpaper-studio'
 def command(*args):return subprocess.check_output([str(app),*args],text=True,env=env,timeout=25)
 def identity(pid):
  q=pathlib.Path('/proc')/str(pid);return(q.joinpath('stat').read_text().rsplit(')',1)[1].split()[19],str(q.joinpath('exe').resolve()))

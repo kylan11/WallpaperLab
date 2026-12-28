@@ -5,7 +5,7 @@ p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=Tr
 root=out/'library/1';root.mkdir(parents=True,exist_ok=True)
 schema={'color':{'type':'color','text':'Wallpaper color','value':'0 0 0','order':0},'speed':{'type':'slider','text':'Speed','value':.5,'min':0,'max':1,'order':1},'enabled':{'type':'bool','text':'Motion','value':True,'order':2}}
 (root/'project.json').write_text(json.dumps({'title':'Inspector controls','type':'web','file':'index.html','general':{'properties':schema}}));(root/'index.html').write_text('<!doctype html><style>html,body{margin:0;width:100%;height:100%;background:linear-gradient(45deg,#245183,#d9bb78)}</style>')
-statepath=out/'ui.json';socket=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'lab-inspector-{os.getpid()}.sock';env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'WALLPAPER_LAB_LIBRARY':str(out/'library'),'WALLPAPER_LAB_UI_STATE':str(statepath),'YDOTOOL_SOCKET':str(socket),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','deps','lib'])}
+statepath=out/'ui.json';socket=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'studio-inspector-{os.getpid()}.sock';env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'WALLPAPER_STUDIO_LIBRARY':str(out/'library'),'WALLPAPER_STUDIO_UI_STATE':str(statepath),'YDOTOOL_SOCKET':str(socket),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','deps','lib'])}
 def run(*args):return subprocess.check_output([str(s)for s in args],env=env,text=True)
 def wait(fn,timeout=20):
  until=time.monotonic()+timeout
@@ -38,17 +38,17 @@ try:
   raise AssertionError(('offscreen',key,point))
  def shot(name):
   w=window();run('grim','-g',f'{w["at"][0]},{w["at"][1]} {w["size"][0]}x{w["size"][1]}',out/(name+'.png'))
- click(120,300);wait(lambda:state()['detail']);running=out/'state/wallpaper-lab/running.json';wait(running.exists);time.sleep(1)
+ click(120,300);wait(lambda:state()['detail']);running=out/'state/wallpaper-studio/running.json';wait(running.exists);time.sleep(1)
  click(*visible('creator_section'));time.sleep(.3)
  click(*visible('color_swatch'));wait(lambda:geometry()['color_box'][2]>20);time.sleep(.2)
- visible('color_box');hue=geometry()['color_hue'];click(hue[0]+hue[2]/2,hue[1]+hue[3]*.6);wait(lambda:not style()['applying']);box=visible('color_box');click(box[0]+box[2]*.8,box[1]+box[3]*.2);profiles=out/'config/wallpaper-lab/wallpaper_profiles.json'
+ visible('color_box');hue=geometry()['color_hue'];click(hue[0]+hue[2]/2,hue[1]+hue[3]*.6);wait(lambda:not style()['applying']);box=visible('color_box');click(box[0]+box[2]*.8,box[1]+box[3]*.2);profiles=out/'config/wallpaper-studio/wallpaper_profiles.json'
  wait(lambda:profiles.exists()and'properties'in json.loads(profiles.read_text()).get(str(root),{}));color=json.loads(profiles.read_text())[str(root)]['properties']['color'];assert color!='0 0 0',color;channels=list(map(float,color.split()));assert channels[2]>channels[0] and channels[2]>channels[1],color;result['graphic_color_saved']=color;shot('color-picker')
  track=visible('zoom_track');x=track[0]+track[2]*.45;move(track[0]+track[2]*.1,track[1]);run('ydotool','click','0x40');time.sleep(.2);run('ydotool','mousemove','--',str(round(track[2]*.35)),'0');time.sleep(.4)
- live=out/'state/wallpaper-lab/placement-live.json';wait(live.exists);livezoom=json.loads(live.read_text())['position']['zoom'];assert 1.1<livezoom<3,livezoom
+ live=out/'state/wallpaper-studio/placement-live.json';wait(live.exists);livezoom=json.loads(live.read_text())['position']['zoom'];assert 1.1<livezoom<3,livezoom
  run('ydotool','click','0x80');wait(lambda:abs(json.loads(profiles.read_text())[str(root)]['position']['zoom']-livezoom)<.05);result['zoom_live_and_persistent']=True;shot('zoom-slider')
  click(*visible('creator_reset'));wait(lambda:not json.loads(profiles.read_text())[str(root)].get('properties'));assert abs(json.loads(profiles.read_text())[str(root)]['position']['zoom']-livezoom)<.05;result['creator_reset_preserves_position']=True
- wait(lambda:not style()['applying']);click(*geometry()['display_control']);wait(lambda:style()['display_popup']);assert not state()['settings'];shot('display-popup');click(*geometry()['display_save']);wait(lambda:'display_layout'in json.loads((out/'config/wallpaper-lab/settings.json').read_text()));saved_layout=json.loads((out/'config/wallpaper-lab/settings.json').read_text())['display_layout'];key('1:1','1:0');wait(lambda:not style()['display_popup'])
- click(*geometry()['header']['settings']);wait(lambda:state()['settings']);click(*geometry()['settings_tabs'][0]);time.sleep(.2);assert json.loads((out/'config/wallpaper-lab/settings.json').read_text())['display_layout']==saved_layout;shot('display-in-settings');key('1:1','1:0');result['display_popup_and_settings_synced']=True
+ wait(lambda:not style()['applying']);click(*geometry()['display_control']);wait(lambda:style()['display_popup']);assert not state()['settings'];shot('display-popup');click(*geometry()['display_save']);wait(lambda:'display_layout'in json.loads((out/'config/wallpaper-studio/settings.json').read_text()));saved_layout=json.loads((out/'config/wallpaper-studio/settings.json').read_text())['display_layout'];key('1:1','1:0');wait(lambda:not style()['display_popup'])
+ click(*geometry()['header']['settings']);wait(lambda:state()['settings']);click(*geometry()['settings_tabs'][0]);time.sleep(.2);assert json.loads((out/'config/wallpaper-studio/settings.json').read_text())['display_layout']==saved_layout;shot('display-in-settings');key('1:1','1:0');result['display_popup_and_settings_synced']=True
  click(*geometry()['header']['carousel']);wait(lambda:state()['page']==1);wait(lambda:not style()['applying']);click(*geometry()['display_control']);wait(lambda:style()['display_popup']);assert not state()['settings'];key('1:1','1:0');result['dedicated_display_popup_both_pages']=True
  click(*geometry()['header']['settings']);wait(lambda:state()['settings']);click(*geometry()['settings_tabs'][3]);time.sleep(.4)
  for _ in range(20):

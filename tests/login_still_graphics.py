@@ -16,7 +16,7 @@ def check(root, width, height, video=False):
     env = os.environ | {f'XDG_{key}_HOME': str(root / key) for key in ('DATA', 'STATE', 'CACHE', 'CONFIG')}
     library = root / 'media'
     library.mkdir(parents=True)
-    env.update(WALLPAPER_LAB_LIBRARY=str(library), WALLPAPER_LAB_UI_HIDDEN='1', WALLPAPER_LAB_UI_READ_ONLY='1')
+    env.update(WALLPAPER_STUDIO_LIBRARY=str(library), WALLPAPER_STUDIO_UI_HIDDEN='1', WALLPAPER_STUDIO_UI_READ_ONLY='1')
     def run(*args):
         data = subprocess.check_output([app, *args], env=env, timeout=30)
         return json.loads(data) if data.strip() else None
@@ -37,14 +37,14 @@ def check(root, width, height, video=False):
     run('--library-path', 'local', library)
     source = run('--import', fixture)[0]
     run('--login', 'set', json.dumps(dict(enabled=True, mode='mirror', source=source)))
-    state = root / 'STATE/wallpaper-lab/login-screen'
+    state = root / 'STATE/wallpaper-studio/login-screen'
     with subprocess.Popen([app, '--login-editor'], env=env, stdout=subprocess.DEVNULL) as ui:
         try:
             def scratch():
                 paths = list(root.rglob('preview-*'))
                 if env.get('XDG_RUNTIME_DIR'):
                     runtime = Path(env['XDG_RUNTIME_DIR'])
-                    paths.extend(runtime.glob(f'wallpaper-lab-*/login-captures/preview-{ui.pid}-*'))
+                    paths.extend(runtime.glob(f'wallpaper-studio-*/login-captures/preview-{ui.pid}-*'))
                 return paths
             until = time.monotonic() + 25
             while time.monotonic() < until:
@@ -73,7 +73,7 @@ def check(root, width, height, video=False):
             ui.wait(timeout=10)
 
 
-with tempfile.TemporaryDirectory(prefix='wallpaper-lab-stills-') as tmp:
+with tempfile.TemporaryDirectory(prefix='wallpaper-studio-stills-') as tmp:
     for size in [(1280,720), (400,720), (1200,400)]:
         check(Path(tmp) / str(size[0]), *size)
     check(Path(tmp) / 'video', 640, 360, video=True)

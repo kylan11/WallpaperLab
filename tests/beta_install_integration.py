@@ -7,21 +7,23 @@ p=argparse.ArgumentParser();p.add_argument('--installer',type=pathlib.Path,requi
 (bin_/'pacman').write_text('#!/bin/sh\n[ "$1" = "-Q" ] || exit 99\nexit 0\n');(bin_/'pacman').chmod(0o755)
 env=os.environ|{'HOME':str(home),'XDG_CONFIG_HOME':str(home/'config'),'XDG_DATA_HOME':str(home/'data'),'XDG_STATE_HOME':str(home/'state'),'XDG_CACHE_HOME':str(home/'cache'),'PATH':str(bin_)+':'+os.environ['PATH'],'LD_LIBRARY_PATH':str(a.dependency_libs.resolve())}
 optional=['--skip-steam'] if a.offline else []
-installer=a.installer.resolve();launcher=home/'.local/bin/wallpaper-lab';results={}
+installer=a.installer.resolve();launcher=home/'.local/bin/wallpaper-studio';results={}
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,text=True,stderr=subprocess.STDOUT,timeout=180)
 (out/'install.log').write_text(run('bash',installer,'--yes','--no-launch',*optional))
-receipt=home/'data/wallpaper-lab/installation.json';first=json.loads(receipt.read_text());runtime=pathlib.Path(first['runtime']);results['clean_install_cli']=(first['version'] in run(launcher,'--version') and json.loads(run(launcher,'--list'))==[])
+receipt=home/'data/wallpaper-studio/installation.json';first=json.loads(receipt.read_text());runtime=pathlib.Path(first['runtime']);results['clean_install_cli']=(first['version'] in run(launcher,'--version') and json.loads(run(launcher,'--list'))==[])
 with zipfile.ZipFile(installer) as z:
  manifest=json.loads(z.read('manifest.json'))
 results['source_commit_matches']=run(launcher,'--build-commit').strip()==manifest['source_commit']
 results['carousel_helper_installed']=first.get('fast_events') is True and (runtime/'carousel_event.py').is_file() and 'carousel_event.py' in launcher.read_text()
 if a.offline:results['steam_runtime_absent']=not (runtime/'lib/libsteam_api.so').exists()
 else:results['workshop_runtime_hash_verified']=(runtime/'lib/libsteam_api.so').exists()
-prefs=home/'config/wallpaper-lab/settings.json';prefs.parent.mkdir(parents=True,exist_ok=True);prefs.write_text(json.dumps({'ui_design':3,'theme_scoped_v3':True,'ui_theme':17,'muted':True,'beta_sentinel':'keep'}));before=prefs.read_bytes()
+prefs=home/'config/wallpaper-studio/settings.json';prefs.parent.mkdir(parents=True,exist_ok=True);prefs.write_text(json.dumps({'ui_design':3,'theme_scoped_v3':True,'ui_theme':17,'muted':True,'beta_sentinel':'keep'}));before=prefs.read_bytes()
 old_renderer=None;personal_before=None
 if a.active_upgrade:
  from PIL import Image
- real_launcher=pathlib.Path.home()/'.local/bin/wallpaper-lab';personal_before=subprocess.check_output([str(real_launcher),'--status'],text=True)
+ real_launcher=pathlib.Path.home()/'.local/bin/wallpaper-studio'
+ if not real_launcher.exists():real_launcher=real_launcher.with_name('wallpaper-lab')
+ if real_launcher.exists():personal_before=subprocess.check_output([str(real_launcher),'--status'],text=True)
  image=out/'synthetic.png';Image.new('RGB',(640,360),(23,47,81)).save(image)
  imported=json.loads(run(launcher,'--import',image));rows=json.loads(run(launcher,'--list'));item=next(i for i in rows if i['path']==imported[0])
  settings=json.loads(prefs.read_text());settings.update({'mode':'single','screen':0,'fps':30,'transition_type':0});prefs.write_text(json.dumps(settings))
@@ -34,18 +36,19 @@ try:
   end=time.monotonic()+10
   while pathlib.Path('/proc',str(old_renderer['pid'])).exists() and time.monotonic()<end:time.sleep(.1)
   assert not pathlib.Path('/proc',str(old_renderer['pid'])).exists();results['actual_active_renderer_handoff']=True
-  launcher_before=launcher.read_bytes();menu=home/'data/applications/wallpaper-lab.desktop';menu_before=menu.read_bytes();receipt_before=receipt.read_bytes();good_settings=prefs.read_bytes()
+  launcher_before=launcher.read_bytes();menu=home/'data/applications/wallpaper-studio.desktop';menu_before=menu.read_bytes();receipt_before=receipt.read_bytes();good_settings=prefs.read_bytes()
   bad=json.loads(good_settings);bad['path']='/missing-beta-fixture';bad['monitor_wallpapers']={k:'/missing-beta-fixture' for k in bad.get('monitor_wallpapers',{})};prefs.write_text(json.dumps(bad));bad_before=prefs.read_bytes()
   failed=subprocess.run(['bash',str(installer),'--yes','--no-launch','--skip-steam'],env=env,text=True,capture_output=True,timeout=180);(out/'failed-upgrade.log').write_text(failed.stdout+failed.stderr)
   assert failed.returncode and launcher.read_bytes()==launcher_before and menu.read_bytes()==menu_before and receipt.read_bytes()==receipt_before and prefs.read_bytes()==bad_before
   assert json.loads(run(launcher,'--status'))['pid']==fresh['pid'] and pathlib.Path('/proc',str(fresh['pid'])).exists();results['actual_failed_upgrade_rollback']=True;prefs.write_bytes(good_settings)
 finally:
  if old_renderer:
-  run(launcher,'--stop');assert subprocess.check_output([str(real_launcher),'--status'],text=True)==personal_before
+  run(launcher,'--stop')
+  if personal_before is not None:assert subprocess.check_output([str(real_launcher),'--status'],text=True)==personal_before
 
 second=json.loads(receipt.read_text());results['upgrade_keeps_preferences_and_backup']=prefs.read_bytes()==before and first['runtime']!=second['runtime'] and runtime.exists() and (pathlib.Path(second['backup'])/'launcher').exists()
 (out/'check.log').write_text(run('bash',installer,'--check'));results['check_mode']=True
-runtime=pathlib.Path(second['runtime']);linked=run('ldd',runtime/'wallpaper-lab');(out/'ldd.log').write_text(linked)
+runtime=pathlib.Path(second['runtime']);linked=run('ldd',runtime/'wallpaper-studio');(out/'ldd.log').write_text(linked)
 import sys
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/'scripts'))
 from runtime_payload import check_elf_paths

@@ -69,7 +69,7 @@ def compositor_command(work,config):
 def greeter_environment(work,state):
     # This private compositor should not start a normal user's desktop services.
     env=os.environ|{'XDG_CONFIG_HOME':str(work/'config'),'XDG_CACHE_HOME':str(state/'cache'),
-        'XDG_STATE_HOME':str(state/'state'),'WALLPAPER_LAB_LOGIN_STATE':str(state),
+        'XDG_STATE_HOME':str(state/'state'),'WALLPAPER_STUDIO_LOGIN_STATE':str(state),
         'XDG_SESSION_TYPE':'wayland','HYPRLAND_NO_SD_VARS':'1','HYPRLAND_NO_SD_TARGET':'1',
         'HYPRLAND_NO_SD_NOTIFY':'1'}
     for key in ['WAYLAND_DISPLAY','DISPLAY','HYPRLAND_INSTANCE_SIGNATURE','DBUS_SESSION_BUS_ADDRESS','LD_PRELOAD','LD_LIBRARY_PATH']:env.pop(key,None)
@@ -188,7 +188,7 @@ def settle_displays(document,timeout=3.0):
         states=monitor_states(min(.4,remaining))
         current={name:states.get(name,'missing') for name in expected}
         if current!=previous:
-            syslog.syslog('Wallpaper Lab: greeter displays '+json.dumps(current,sort_keys=True))
+            syslog.syslog('Wallpaper Studio: greeter displays '+json.dumps(current,sort_keys=True))
         # Two observations avoid taking a transient one-output layout as final.
         if current==previous and all(state=='on' for state in current.values()):return current
         previous=current
@@ -208,7 +208,7 @@ def settle_displays(document,timeout=3.0):
             else:continue
             reply=hypr_query('eval',command,timeout=min(.4,remaining))
             result='requested' if reply.strip()=='ok' else 'unconfirmed'
-            syslog.syslog(f'Wallpaper Lab: greeter {name} {action} {result}')
+            syslog.syslog(f'Wallpaper Studio: greeter {name} {action} {result}')
         interval=.016 if all(state=='on' for state in current.values()) else .12
         time.sleep(max(0,min(interval,deadline-time.monotonic())))
     return previous or {}
@@ -216,19 +216,19 @@ def settle_displays(document,timeout=3.0):
 
 def prepare_displays(document,cache):
     panorama=document.get('mode')=='span' and len(document.get('outputs',[]))>1
-    retry=os.environ.get('WALLPAPER_LAB_RESCAN')=='1'
+    retry=os.environ.get('WALLPAPER_STUDIO_RESCAN')=='1'
     # A late panorama output can now attach after readiness.
     states=settle_displays(document,timeout=(.85 if retry else 1.05) if panorama else 3.)
     if 'missing' not in states.values():return True
     kernel=connector_states()
-    initial=set(os.environ.get('WALLPAPER_LAB_CONNECTED','').split(','))
+    initial=set(os.environ.get('WALLPAPER_STUDIO_CONNECTED','').split(','))
     observed={name:kernel.get(name,'unavailable') for name in states}
-    syslog.syslog('Wallpaper Lab: greeter kernel connectors '+json.dumps(observed,sort_keys=True))
+    syslog.syslog('Wallpaper Studio: greeter kernel connectors '+json.dumps(observed,sort_keys=True))
     if panorama and not retry and needs_rescan(states,initial,kernel):
         # No renderer or PAM conversation exists yet. The parent starts one
         # fresh private compositor to obtain a new DRM enumeration.
         (cache/'rescan').touch(mode=0o600)
-        syslog.syslog('Wallpaper Lab: greeter requesting one fresh connector scan')
+        syslog.syslog('Wallpaper Studio: greeter requesting one fresh connector scan')
         hypr_query('eval','hl.dispatch(hl.dsp.exit())',timeout=.5)
         return False
     return True
@@ -240,12 +240,12 @@ def report_layers(pid):
     try:
         layers=json.loads(hypr_query('-j','layers'))
         names=sorted(name for name,output in layers.items()
-                     if any(layer.get('namespace')=='wallpaper-lab-login' and layer.get('pid')==pid
+                     if any(layer.get('namespace')=='wallpaper-studio-login' and layer.get('pid')==pid
                             for level in output['levels'].values() for layer in level))
-        syslog.syslog('Wallpaper Lab: greeter wallpaper layers '+json.dumps(names))
+        syslog.syslog('Wallpaper Studio: greeter wallpaper layers '+json.dumps(names))
         return set(names)
     except (ValueError,TypeError,KeyError,AttributeError):
-        syslog.syslog('Wallpaper Lab: greeter wallpaper layers unavailable')
+        syslog.syslog('Wallpaper Studio: greeter wallpaper layers unavailable')
         return set()
 
 
@@ -277,8 +277,8 @@ def await_release(child,channel,ready,expected=()):
 
 def inside(bundle):
     runtime=bundle/'runtime';env=os.environ.copy();env['LD_LIBRARY_PATH']=':'.join(str(runtime/p)for p in ['.','lib','deps'])
-    state=Path(os.environ.get('WALLPAPER_LAB_LOGIN_STATE','/var/lib/wallpaper-lab-login'));env['WALLPAPER_LAB_LOGIN_STATE']=str(state)
-    cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-lab-login';cache.mkdir(mode=0o700,exist_ok=True)
+    state=Path(os.environ.get('WALLPAPER_STUDIO_LOGIN_STATE','/var/lib/wallpaper-studio-login'));env['WALLPAPER_STUDIO_LOGIN_STATE']=str(state)
+    cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-studio-login';cache.mkdir(mode=0o700,exist_ok=True)
     document=json.loads((bundle/'login.json').read_text())
     if not prepare_displays(document,cache):return 0
     expected=document.get('outputs',[]) if document.get('mode')=='span' else []
@@ -287,8 +287,8 @@ def inside(bundle):
         receiver,sender=socket.socketpair()
         with receiver,sender,(cache/'renderer.log').open('w')as log:
             fd=sender.fileno()
-            child=subprocess.Popen([str(runtime/'wallpaper-lab'),'--login-greeter',str(bundle/name),'--outputs',str(ready)],
-                                   env=env|{'WALLPAPER_LAB_RELEASE_FD':str(fd)},pass_fds=(fd,),stdout=log,stderr=log)
+            child=subprocess.Popen([str(runtime/'wallpaper-studio'),'--login-greeter',str(bundle/name),'--outputs',str(ready)],
+                                   env=env|{'WALLPAPER_STUDIO_RELEASE_FD':str(fd)},pass_fds=(fd,),stdout=log,stderr=log)
             sender.close()
             try:identity=process_identity(child.pid)
             except OSError:
@@ -297,7 +297,7 @@ def inside(bundle):
                 if not await_release(child,receiver,ready,expected):continue
                 # Publish success before exit can disconnect the Wayland client.
                 (cache/'session-started').touch(mode=0o600)
-                syslog.syslog('Wallpaper Lab: authenticated, releasing greeter compositor')
+                syslog.syslog('Wallpaper Studio: authenticated, releasing greeter compositor')
                 hypr_query('eval','hl.dispatch(hl.dsp.exit())',timeout=.5)
                 receiver.close()
                 try:child.wait(timeout=.5)
@@ -319,7 +319,7 @@ def wait_for_compositor(child,cache,deadline):
                 # The exit dispatch can time out or go unanswered. Leave
                 # cleanup to the caller's identity-checked process group.
                 if not select.select([fd],[],[],EXIT_GRACE)[0]:
-                    syslog.syslog('Wallpaper Lab: greeter compositor exit timed out')
+                    syslog.syslog('Wallpaper Studio: greeter compositor exit timed out')
                 return
             # The fallback renderer can remove the original readiness marker.
             ready=ready or (cache/'ready').exists()
@@ -339,27 +339,27 @@ def main():
         except Exception as error:
             # A failed fallback spawn may leave a ready compositor with no UI.
             # Never log authentication data or undo an acknowledged login.
-            syslog.syslog('Wallpaper Lab: greeter failed ('+type(error).__name__+')')
-            cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-lab-login'
+            syslog.syslog('Wallpaper Studio: greeter failed ('+type(error).__name__+')')
+            cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-studio-login'
             started=(cache/'session-started').exists()
             try:
                 if not started:(cache/'failed').touch(mode=0o600)
             finally:hypr_query('eval','hl.dispatch(hl.dsp.exit())',timeout=.5)
             return 0 if started else 1
     if len(sys.argv)!=2 or not os.getenv('GREETD_SOCK'):raise ValueError('This session must be launched by greetd')
-    bundle=Path(sys.argv[1]).resolve();state=Path('/var/lib/wallpaper-lab-login')
-    with tempfile.TemporaryDirectory(prefix='wallpaper-lab-greeter-',dir=os.environ['XDG_RUNTIME_DIR'])as directory:
+    bundle=Path(sys.argv[1]).resolve();state=Path('/var/lib/wallpaper-studio-login')
+    with tempfile.TemporaryDirectory(prefix='wallpaper-studio-greeter-',dir=os.environ['XDG_RUNTIME_DIR'])as directory:
         work=Path(directory);config=work/'hyprland.lua'
         # Installed bundle paths contain only a fixed prefix and a numeric release identifier.
         command='/usr/bin/python3 -I '+str(bundle/'runtime/login_session.py')+' --inside '+str(bundle)
         config.write_text(compositor_config(bundle,command))
         env=greeter_environment(work,state)
-        cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-lab-login';cache.mkdir(mode=0o700,exist_ok=True)
+        cache=Path(os.environ['XDG_RUNTIME_DIR'])/'wallpaper-studio-login';cache.mkdir(mode=0o700,exist_ok=True)
         for name in ['session-started','failed','ready','rescan']:(cache/name).unlink(missing_ok=True)
-        env['WALLPAPER_LAB_CONNECTED']=','.join(n for n,v in connector_states().items() if v=='connected')
+        env['WALLPAPER_STUDIO_CONNECTED']=','.join(n for n,v in connector_states().items() if v=='connected')
         deadline=time.monotonic()+75
         for attempt in range(2):
-            env['WALLPAPER_LAB_RESCAN']=str(attempt)
+            env['WALLPAPER_STUDIO_RESCAN']=str(attempt)
             with(cache/'compositor.log').open('a' if attempt else 'w')as log:
                 child=subprocess.Popen(compositor_command(work,config),env=env,stdout=log,stderr=log,start_new_session=True)
                 try:identity=process_identity(child.pid)
@@ -372,7 +372,7 @@ def main():
         marker=cache/'session-started'
         if marker.exists():
             marker.unlink()
-            syslog.syslog('Wallpaper Lab: greeter released, starting desktop session')
+            syslog.syslog('Wallpaper Studio: greeter released, starting desktop session')
             return 0
     # If graphics cannot start, keep login possible on the allocated VT.
     os.execvp('agreety',['agreety','--cmd','/usr/bin/start-hyprland'])

@@ -16,7 +16,7 @@ def exercise(app, output, total, language, design, palette, density, view=0, fon
     case.mkdir()
     library = case / "library"
     library.mkdir()
-    config = case / "config/wallpaper-lab"
+    config = case / "config/wallpaper-studio"
     config.mkdir(parents=True)
     (config / "settings.json").write_text(json.dumps({
         "general_font_enabled": font is not None, "font_family": font or "",
@@ -40,9 +40,11 @@ def exercise(app, output, total, language, design, palette, density, view=0, fon
             Image.new("RGB", size, (50 + index * 35, 92, 130)).save(project / "preview.png")
     env = os.environ | {f"XDG_{key}_HOME": str(case / key.lower())
                         for key in ("CONFIG", "STATE", "CACHE", "DATA")}
-    env.update(WALLPAPER_LAB_LIBRARY=str(library), WALLPAPER_LAB_UI_HIDDEN="1",
-               WALLPAPER_LAB_UI_READ_ONLY="1", WALLPAPER_LAB_UI_STATE=str(case / "ui"),
-               WALLPAPER_LAB_UI_CAPTURE=str(case))
+    (case / "home/.config").mkdir(parents=True)
+    env["HOME"] = str(case / "home")
+    env.update(WALLPAPER_STUDIO_LIBRARY=str(library), WALLPAPER_STUDIO_UI_HIDDEN="1",
+               WALLPAPER_STUDIO_UI_READ_ONLY="1", WALLPAPER_STUDIO_UI_STATE=str(case / "ui"),
+               WALLPAPER_STUDIO_UI_CAPTURE=str(case))
     with (case / "selector.log").open("w") as log:
         proc = subprocess.Popen([app], env=env, stdout=log, stderr=log)
         try:
@@ -82,7 +84,8 @@ def exercise(app, output, total, language, design, palette, density, view=0, fon
                     assert right < x and x + w <= shot.width and y + h < shot.height
                     assert abs(h - .64 * w) < 1 and w >= 210
                     right = x + w
-            assert not (case / "state/wallpaper-lab/running.json").exists()
+            assert not (case / "state/wallpaper-studio/running.json").exists()
+            assert not (case / "home/.config/wallpaper-studio").exists()
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -100,7 +103,7 @@ if __name__ == "__main__":
     folder = Path(tempfile.mkdtemp(dir=args.output.resolve(), prefix="gallery-"))
     if args.matrix:
         env = os.environ | {f'XDG_{key}_HOME': str(folder / key) for key in ('CONFIG','STATE','CACHE','DATA')}
-        env.update(HOME=str(folder), WALLPAPER_LAB_LIBRARY=str(folder/'empty'))
+        env.update(HOME=str(folder), WALLPAPER_STUDIO_LIBRARY=str(folder/'empty'))
         (folder/'empty').mkdir()
         fonts = json.loads(subprocess.check_output([args.app.resolve(),'--ui-preferences'],env=env))['fonts']
         source = Path(__file__).resolve().parents[1]/'src'

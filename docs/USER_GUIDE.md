@@ -1,6 +1,6 @@
-# Wallpaper Lab user guide
+# Wallpaper Studio user guide
 
-This guide describes **0.34.0-beta.5**, an open beta. See
+This guide describes **0.34.0-beta.6**, an open beta. See
 [beta status and known issues](STATUS.md) for verified scope and current limits.
 
 For installation, updates, rollback and removal, see the [installation guide](BETA.md).
@@ -22,26 +22,26 @@ Missing or disconnected outputs keep their saved assignments. Repeated starts
 skip running wallpapers. Turning the option off leaves the current session alone.
 
 The installed launcher and project files must be available at sign-in.
-The app creates `$XDG_CONFIG_HOME/autostart/wallpaper-lab.desktop` and a user
-systemd drop-in at `systemd/user/hyprland-session.target.d/50-wallpaper-lab.conf`
+The app creates `$XDG_CONFIG_HOME/autostart/wallpaper-studio.desktop` and a user
+systemd drop-in at `systemd/user/hyprland-session.target.d/50-wallpaper-studio.conf`
 under the same config directory. This requests the same generated service on
 plain Hyprland, even when general XDG autostart is inactive. Other XDG apps
 and personal Hyprland scripts are left alone. Upgrades repair an existing managed
-opt-in. The exact legacy Wallpaper Lab background entry that runs the installed
+opt-in. The exact legacy Wallpaper Studio background entry that runs the installed
 launcher with `--restore` is backed up and migrated to `--session-start`.
-This works through the switch, the installer or `wallpaper-lab --autostart repair`.
+This works through the switch, the installer or `wallpaper-studio --autostart repair`.
 Repair leaves a missing or disabled registration alone. Edited files, extra
 arguments and symlinks are preserved. For a conflict, review the path in
-`$XDG_STATE_HOME/wallpaper-lab/diagnostics.log` before moving a custom file
+`$XDG_STATE_HOME/wallpaper-studio/diagnostics.log` before moving a custom file
 or disabling its startup command. Backups are under
-`$XDG_STATE_HOME/wallpaper-lab/backups/autostart-*`.
+`$XDG_STATE_HOME/wallpaper-studio/backups/autostart-*`.
 If a startup script already starts the renderer, keep just one method enabled.
-The equivalent commands are `wallpaper-lab --autostart status`, `--autostart on`
+The equivalent commands are `wallpaper-studio --autostart status`, `--autostart on`
 and `--autostart off`. Manual `--restore` still works independently.
 
 ### What appears while the wallpaper loads
 
-With restore enabled, Wallpaper Lab can show the last rendered desktop wallpaper
+With restore enabled, Wallpaper Studio can show the last rendered desktop wallpaper
 on each named Wayland output. This starts after authentication. It uses the
 desktop profile independently of the login wallpaper and Caelestia palette.
 
@@ -56,7 +56,7 @@ desktop profile independently of the login wallpaper and Caelestia palette.
   External awww playback has its own startup behavior.
 
 A successful native apply, enabling restore on an active wallpaper, or a cache
-miss at sign-in can populate `$XDG_STATE_HOME/wallpaper-lab/startup-frames/`.
+miss at sign-in can populate `$XDG_STATE_HOME/wallpaper-studio/startup-frames/`.
 Each private file contains a JPEG and its matching key, including connector,
 project, output geometry and profile. Pictures retain their aspect ratio up to
 2560×1440 or its portrait equivalent. JPEG data is capped at 4 MiB per output
@@ -98,10 +98,10 @@ The same preferences can be set from a terminal. Reapply the wallpaper after
 changing a setting from the command line.
 
 ```sh
-wallpaper-lab --render-resolution 1280x720
-wallpaper-lab --render-resolution 1024x768 PROJECT_ID
-wallpaper-lab --render-resolution default PROJECT_ID
-wallpaper-lab --render-resolution auto
+wallpaper-studio --render-resolution 1280x720
+wallpaper-studio --render-resolution 1024x768 PROJECT_ID
+wallpaper-studio --render-resolution default PROJECT_ID
+wallpaper-studio --render-resolution auto
 ```
 
 **Playback → Frames per second** now offers 5 and 10 FPS for slow-moving wallpapers.
@@ -140,12 +140,12 @@ Publish again to update the boot screen after changing the default.
 
 In builds with awww support, open **Settings → Playback → Local image backend**
 and choose **awww**. Install awww separately and start `awww-daemon` through your
-normal session setup. Wallpaper Lab uses the existing daemon. Imported images
+normal session setup. Wallpaper Studio uses the existing daemon. Imported images
 and animated GIFs go to awww; videos and Workshop scene/web projects continue
 using the native renderer. Preview windows still use the native renderer.
 
 **Import from Caelestia CLI** reads `~/.config/caelestia/cli.json` (or its XDG
-equivalent), backs up Wallpaper Lab's settings, and imports a wallpaper hook
+equivalent), backs up Wallpaper Studio's settings, and imports a wallpaper hook
 beginning with `awww img "$WALLPAPER_PATH"`. It recognizes transition type, step,
 duration, FPS, angle, named origin, and `--invert-y`, including the Hyprland
 cursor expression `$(hyprctl cursorpos | tr -d ' ')`. Unsupported command forms
@@ -154,7 +154,7 @@ fail without changing settings. The CLI configuration remains unchanged.
 A shell command following `&&` is saved as the **Imported post-hook**. Each
 import leaves it disabled. Older imports also require fresh consent when you
 upgrade. Review the full command before enabling it in Playback settings or
-with `wallpaper-lab --awww-post-hook on`. Use `status` to inspect the setting
+with `wallpaper-studio --awww-post-hook on`. Use `status` to inspect the setting
 and `off` to disable it. Only enable commands you trust to run as your user.
 Once enabled, it runs after a successful awww application with `WALLPAPER_PATH` set to the
 actual imported media file. This can retain an existing cursor-theme rebuild.
@@ -166,10 +166,10 @@ When **Colors from wallpaper** is enabled, awww images use the installed
 Caelestia CLI wallpaper pipeline on the actual media file. Scheme flavour, smart
 mode/variant selection, quantization, thumbnail cache and theme application follow
 `caelestia wallpaper -f`, as with Hellpaper. The CLI wallpaper hook is suppressed
-only in the adapter process: Wallpaper Lab already runs awww with your GUI
+only in the adapter process: Wallpaper Studio already runs awww with your GUI
 settings and executes the imported trailing hook separately. Your `cli.json`
 stays unchanged. CLI theme hooks still run normally. There is no additional
-Wallpaper Lab tint or forced fidelity preset for these images.
+Wallpaper Studio tint or forced fidelity preset for these images.
 
 Under **Settings → Carousel → Transition**, select any awww effect. **Transition
 step** and **Transition duration** sliders appear directly below the style
@@ -185,7 +185,7 @@ and from the switcher's own animation. Native shader previews are disabled for
 awww; apply an image to see the actual effect. Reduced motion selects `none`.
 
 Use one monitor or mirror mode. Multi-monitor panorama is rejected before
-launching because awww does not implement Wallpaper Lab's combined canvas.
+launching because awww does not implement Wallpaper Studio's combined canvas.
 Native image adjustments, positioning, zoom and playback controls are hidden for
 awww images; awww uses its default crop scaling. Cursor origin uses the same
 Hyprland coordinates as the imported CLI expression. Mixed-DPI cursor alignment
@@ -195,7 +195,7 @@ Carousel selection, saved monitor assignments and restore use the selected
 backend. Stop clears only outputs still displaying that application's awww
 image, leaves the shared daemon running, and verifies renderer ownership before
 signaling a process. A failed awww launch preserves the previous renderer.
-`wallpaper-lab --import-awww` performs the same import as the GUI, and `--plan ID`
+`wallpaper-studio --import-awww` performs the same import as the GUI, and `--plan ID`
 prints the actual awww argument list for an imported image.
 
 ## Library and displays
@@ -326,15 +326,15 @@ picker does not import arbitrary projects or executables.
 
 Cards distinguish Steam and Local sources. **Settings → Libraries** selects the
 Workshop root (usually `steamapps/workshop/content/431960`) and local import root.
-The default local root is `$XDG_DATA_HOME/wallpaper-lab/wallpapers`, or
-`~/.local/share/wallpaper-lab/wallpapers`. Changing a root changes scanning and
+The default local root is `$XDG_DATA_HOME/wallpaper-studio/wallpapers`, or
+`~/.local/share/wallpaper-studio/wallpapers`. Changing a root changes scanning and
 future import destinations without moving existing files. Steam controls its
 own download destination.
 
 ```sh
-wallpaper-lab --import FILE...
-wallpaper-lab --library-path local DIRECTORY
-wallpaper-lab --library-path steam DIRECTORY
+wallpaper-studio --import FILE...
+wallpaper-studio --library-path local DIRECTORY
+wallpaper-studio --library-path steam DIRECTORY
 ```
 
 ## Workshop
@@ -394,7 +394,7 @@ backward when that combination is not itself captured by a global binding.
 The persistent popup stays open until you apply or cancel, without an idle
 timeout. Toggling this preference does not change or enable your global shortcut;
 it takes effect the next time the carousel opens. The app respects shortcut
-inhibitors. On other compositors, a manually configured `wallpaper-lab --next`
+inhibitors. On other compositors, a manually configured `wallpaper-studio --next`
 binding provides direct switching; popup integration needs separate verification.
 
 The customization button next to each selector exposes:
@@ -423,7 +423,7 @@ bottom layer stay visible when you change wallpapers. If you use Caelestia's
 desktop clock or audio visualiser, disable its own wallpaper and leave the
 widgets enabled.
 
-On Hyprland, an in-memory rule for `wallpaper-lab-background` prevents compositor
+On Hyprland, an in-memory rule for `wallpaper-studio-background` prevents compositor
 slide/fade animations from adding to the app's transition. It is reapplied at
 renderer startup and does not edit compositor configuration files.
 
@@ -467,10 +467,10 @@ The live inspector's **Zoom** slider accepts **25–300%**. Values below 100% sh
 the image and reveal black padding outside the source. Position and zoom persist
 per project and update the renderer live; Workshop thumbnails remain unchanged.
 
-Use the **power icon** in the top right (hover: **Stop and quit**) to stop all Wallpaper Lab desktop renderers,
+Use the **power icon** in the top right (hover: **Stop and quit**) to stop all Wallpaper Studio desktop renderers,
 close previews and exit the library. The existing desktop background underneath
 becomes visible again; its background service must still be running. Normal window
-close keeps animated wallpapers running. `wallpaper-lab --stop` stops the desktop
+close keeps animated wallpapers running. `wallpaper-studio --stop` stops the desktop
 renderers without opening a window. Both stop actions conditionally restore the
 previous Caelestia palette, respecting later manual edits. Saved wallpapers remain
 available to `--restore`; autostart and shortcuts are not changed.
@@ -496,14 +496,14 @@ output has no running wallpaper, the previous palette stays in place.
 Upstream Caelestia's [Colours service](https://github.com/caelestia-dots/shell/blob/main/services/Colours.qml)
 uses a singleton palette and one `scheme.json`; its per-monitor configuration does
 not provide independent wallpaper-derived shell palettes (checked 2026-11-03,
-including the installed shell). Wallpaper Lab therefore selects one source for
+including the installed shell). Wallpaper Studio therefore selects one source for
 all shell bars and widgets. Fork-specific per-monitor palette APIs are not used.
-The same source can be selected with `wallpaper-lab --caelestia-source DP-1`
+The same source can be selected with `wallpaper-studio --caelestia-source DP-1`
 (replace the connector with one listed by `--display-layout`).
 
 The integration is initially disabled. Install Caelestia separately.
 The optional generator needs Pillow and materialyoucolor in the Python
-environment used to launch Wallpaper Lab. Preparation checks for existing modules.
+environment used to launch Wallpaper Studio. Preparation checks for existing modules.
 It never installs packages. An explicitly configured project environment can be
 used if the distribution does not package these modules.
 
@@ -555,9 +555,9 @@ desktop while increasing dedicated GPU memory use and battery draw. With
 multiple NVIDIA devices the driver chooses the offload GPU.
 
 If an explicit selection produces a known software renderer or NVIDIA offload
-returns a different vendor, Wallpaper Lab cancels the replacement and keeps
+returns a different vendor, Wallpaper Studio cancels the replacement and keeps
 the previous wallpaper running. Check the **OpenGL renderer** line in
-`${XDG_STATE_HOME:-~/.local/state}/wallpaper-lab/renderer.log` after applying
+`${XDG_STATE_HOME:-~/.local/state}/wallpaper-studio/renderer.log` after applying
 a wallpaper. Automatic preserves the inherited driver environment and allows
 software rendering.
 
@@ -590,31 +590,31 @@ content policy, not an operating-system firewall. Only load trusted projects.
 The login renderer does not accept Web projects.
 
 The optional Steamworks library is loaded from the app runtime or an explicit
-absolute `WALLPAPER_LAB_STEAM_API` path. Wallpaper Lab no longer scans other
+absolute `WALLPAPER_STUDIO_STEAM_API` path. Wallpaper Studio no longer scans other
 applications for shared libraries. Use the installer's optional verified
 download if you previously relied on that behavior.
 
 ## Command-line reference
 
 ```sh
-wallpaper-lab --version
-wallpaper-lab --build-commit      # Exact source revision for packaged builds
-wallpaper-lab --list              # JSON catalog
-wallpaper-lab --plan PROJECT_ID   # Renderer arguments without startup
-wallpaper-lab --preview PROJECT_ID
-wallpaper-lab --apply PROJECT_ID
-wallpaper-lab --status
-wallpaper-lab --restore
-wallpaper-lab --stop
-wallpaper-lab --carousel          # Ordered favorites
-wallpaper-lab --favorite PROJECT_ID
-wallpaper-lab --next
-wallpaper-lab --previous
-wallpaper-lab --shortcut SUPER+Tab
-wallpaper-lab --shortcut-off
-wallpaper-lab --display-layout
-wallpaper-lab --display-layout-save physical top
-wallpaper-lab --display-settings
+wallpaper-studio --version
+wallpaper-studio --build-commit      # Exact source revision for packaged builds
+wallpaper-studio --list              # JSON catalog
+wallpaper-studio --plan PROJECT_ID   # Renderer arguments without startup
+wallpaper-studio --preview PROJECT_ID
+wallpaper-studio --apply PROJECT_ID
+wallpaper-studio --status
+wallpaper-studio --restore
+wallpaper-studio --stop
+wallpaper-studio --carousel          # Ordered favorites
+wallpaper-studio --favorite PROJECT_ID
+wallpaper-studio --next
+wallpaper-studio --previous
+wallpaper-studio --shortcut SUPER+Tab
+wallpaper-studio --shortcut-off
+wallpaper-studio --display-layout
+wallpaper-studio --display-layout-save physical top
+wallpaper-studio --display-settings
 ```
 
 A full preview uses a renderer window that stays open until closed. The library's
@@ -627,7 +627,7 @@ compositors and drivers need testing. Raylib's portability does not make the POS
 controller and Linux desktop engine portable as a whole. Windows/macOS are not
 supported; see the [Windows assessment](WINDOWS_PORT.md). Other wallpaper renderers
 on the same outputs may overlap surfaces or consume resources concurrently.
-Wallpaper Lab does not terminate unrelated applications.
+Wallpaper Studio does not terminate unrelated applications.
 
 ### Switcher colors
 
@@ -647,7 +647,7 @@ the operation. Workshop query identifiers remain unchanged internally.
 
 Native Steam, operating-system and renderer diagnostics may contain arbitrary
 text. The interface shows a localized summary and the location of
-`$XDG_STATE_HOME/wallpaper-lab/diagnostics.log` (normally under `~/.local/state`).
+`$XDG_STATE_HOME/wallpaper-studio/diagnostics.log` (normally under `~/.local/state`).
 The log retains the original technical message for troubleshooting. Project
 titles, author names, descriptions, unknown creator tags, font family names and
 named theme/palette artwork remain original content. CLI help and developer logs
@@ -701,7 +701,7 @@ The button has an independently editable label and text effect.
 Save **UI presets** in the editor, or **Complete presets** in Wallpapers to include
 wallpaper assignments and image edits. Name a new preset to Save, or Update an
 existing name; Load restores it into the draft. The folder button opens the JSON
-collection under `~/.config/wallpaper-lab/login-presets`. Presets do not include
+collection under `~/.config/wallpaper-studio/login-presets`. Presets do not include
 assets or enable the feature. Reset controls sit below Grid/Snap.
 Reset a widget or the entire UI while preserving wallpaper/display settings; a
 backup of the previous draft is saved. Preferences save automatically without

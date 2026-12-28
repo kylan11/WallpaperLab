@@ -3,8 +3,8 @@
 import argparse,json,os,pathlib,re,subprocess,time
 from PIL import Image
 p=argparse.ArgumentParser();p.add_argument('--app',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
-root=pathlib.Path(__file__).resolve().parents[1];config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True);library=out/'library';library.mkdir(exist_ok=True)
-env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'WALLPAPER_LAB_LIBRARY':str(library),'WALLPAPER_LAB_UI_READ_ONLY':'1','WALLPAPER_LAB_POPUP_HIDDEN':'1','LD_LIBRARY_PATH':':'.join(filter(None,[os.environ.get('LD_LIBRARY_PATH'),str(root/'local/sysroot/usr/lib'),str(root/'build-engine/output')]))}
+root=pathlib.Path(__file__).resolve().parents[1];config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True);library=out/'library';library.mkdir(exist_ok=True)
+env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'WALLPAPER_STUDIO_LIBRARY':str(library),'WALLPAPER_STUDIO_UI_READ_ONLY':'1','WALLPAPER_STUDIO_POPUP_HIDDEN':'1','LD_LIBRARY_PATH':':'.join(filter(None,[os.environ.get('LD_LIBRARY_PATH'),str(root/'local/sysroot/usr/lib'),str(root/'build-engine/output')]))}
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,text=True)
 def luminance(rgb):
  channels=[v/255 for v in rgb]
@@ -17,7 +17,7 @@ def read(file):
   try:return json.loads(file.read_text())
   except(FileNotFoundError,json.JSONDecodeError):time.sleep(.02)
  raise AssertionError(('incomplete state',file))
-installed=pathlib.Path.home()/'.local/bin/wallpaper-lab';before=subprocess.check_output([installed,'--status'],text=True)
+installed=pathlib.Path.home()/'.local/bin/wallpaper-studio';before=subprocess.check_output([installed,'--status'],text=True)
 fixtures=[]
 for i,color in enumerate([(55,95,145),(175,92,120),(60,135,100)]):
  d=library/str(1000+i);d.mkdir(exist_ok=True);fixtures.append(str(d));(d/'project.json').write_text(json.dumps({'type':'web','title':'Color fixture '+str(i),'file':'index.html','preview':'preview.png'}));(d/'index.html').write_text('<body>Read-only fixture</body>');Image.new('RGB',(320,180),color).save(d/'preview.png')
@@ -32,7 +32,7 @@ for n,palette in enumerate(ids):
  run(app,'--ui-option','switcher_palette',palette);run(app,'--ui-option','ui_design',n%4)
  saved=read(config/'settings.json');assert saved['switcher_palette']==palette and 'switcher_theme'not in saved
  for layout in(range(4)if palette in[14,28,24,31]else[0]):
-  run(app,'--ui-option','carousel_layout',layout);capture=out/f'palette-{palette}-layout-{layout}';capture.mkdir(exist_ok=True);trace=capture/'trace.json';pe=env|{'WALLPAPER_LAB_POPUP_CAPTURE':str(capture),'WALLPAPER_LAB_POPUP_STATE':str(trace)}
+  run(app,'--ui-option','carousel_layout',layout);capture=out/f'palette-{palette}-layout-{layout}';capture.mkdir(exist_ok=True);trace=capture/'trace.json';pe=env|{'WALLPAPER_STUDIO_POPUP_CAPTURE':str(capture),'WALLPAPER_STUDIO_POPUP_STATE':str(trace)}
   child=subprocess.Popen([app,'--carousel-event','colors-test',str(1+n*4+layout),'1','step'],env=pe,stdout=log,stderr=log)
   proc=pathlib.Path('/proc',str(child.pid));start=(proc/'stat').read_text().rsplit(')',1)[1].split()[19]
   try:
@@ -61,5 +61,5 @@ for n,palette in enumerate(ids):
    if child.poll()is None:
     assert os.readlink(proc/'exe')==str(app)and(proc/'stat').read_text().rsplit(')',1)[1].split()[19]==start
     child.terminate();child.wait(8)
-assert not(out/'state/wallpaper-lab/running.json').exists();assert before==subprocess.check_output([installed,'--status'],text=True)
+assert not(out/'state/wallpaper-studio/running.json').exists();assert before==subprocess.check_output([installed,'--status'],text=True)
 results.update({'theme_selection_rim':True,'independent_tray_colors':True,'plain_default_style':True,'transparent_margins':True,'personal_renderer_preserved':True});(out/'results.json').write_text(json.dumps(results,indent=2));print(json.dumps(results,indent=2))

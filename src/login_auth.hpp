@@ -1,7 +1,7 @@
 #pragma once
 #include "catalog.hpp"
 #include <future>
-namespace lab::login {
+namespace studio::login {
 struct Session {std::string id,name;std::vector<std::string> command,environment;};
 std::vector<Session> sessions(const fs::path& directory="/usr/share/wayland-sessions");
 std::string sessionCommand(const Session& session,bool journalAvailable);

@@ -7,7 +7,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-using namespace lab;
+using namespace studio;
 
 static void require(bool ok, const char* message) {
     if (!ok) throw std::runtime_error(message);

@@ -16,7 +16,7 @@ p.add_argument('--output',required=True,type=Path)
 a=p.parse_args()
 if not a.desktop:p.error('--desktop required: opens test carousel windows and injects keys')
 app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
-config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True)
+config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True)
 bin=out/'bin';bin.mkdir(exist_ok=True)
 (bin/'awww').write_text('''#!/usr/bin/python3
 import json,os,sys
@@ -33,9 +33,9 @@ f.write_text(json.dumps(s))
 ydotool=shutil.which('ydotool');ydotoold=shutil.which('ydotoold');assert ydotool and ydotoold
 socket=Path(os.environ['XDG_RUNTIME_DIR'])/f'wallpaper-carousel-{os.getpid()}.sock';socket.unlink(missing_ok=True)
 env=os.environ|{f'XDG_{kind}_HOME':str(out/kind.lower()) for kind in ('CONFIG','STATE','CACHE','DATA')}
-env.update(PATH=str(bin)+':'+os.environ['PATH'],PERSISTENT_TEST_ROOT=str(out),YDOTOOL_SOCKET=str(socket),WALLPAPER_LAB_POPUP_STATE=str(out/'popup.json'))
+env.update(PATH=str(bin)+':'+os.environ['PATH'],PERSISTENT_TEST_ROOT=str(out),YDOTOOL_SOCKET=str(socket),WALLPAPER_STUDIO_POPUP_STATE=str(out/'popup.json'))
 log=(out/'test.log').open('w');hosts=[];results={};session=0
-personal_launcher=Path.home()/'.local/bin/wallpaper-lab'
+personal_launcher=Path.home()/'.local/bin/wallpaper-studio'
 personal_status=subprocess.check_output([str(personal_launcher),'--status'],text=True)
 personal_image=subprocess.check_output(['awww','query'],text=True) if shutil.which('awww') else None
 def run(*args):return subprocess.check_output(list(map(str,args)),env=env,text=True,stderr=log)

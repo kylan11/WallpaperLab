@@ -13,14 +13,14 @@ from renderer_readiness_media import child
 
 def check(app, root):
     env = os.environ.copy()
-    config = root / 'config/wallpaper-lab'
+    config = root / 'config/wallpaper-studio'
     config.mkdir(parents=True)
     env.update({f'XDG_{key}_HOME': str(root / key.lower()) for key in ('CONFIG', 'STATE', 'CACHE', 'DATA')})
-    env.update(HOME=str(root), WALLPAPER_LAB_UI_STATE=str(root / 'ui'),
-               WALLPAPER_LAB_LIBRARY=str(root / 'library'), WALLPAPER_LAB_UI_READ_ONLY='1')
+    env.update(HOME=str(root), WALLPAPER_STUDIO_UI_STATE=str(root / 'ui'),
+               WALLPAPER_STUDIO_LIBRARY=str(root / 'library'), WALLPAPER_STUDIO_UI_READ_ONLY='1')
     # Exercise shortcut persistence without touching a compositor or real launcher.
     (root / '.local/bin').mkdir(parents=True)
-    (root / '.local/bin/wallpaper-lab').touch()
+    (root / '.local/bin/wallpaper-studio').touch()
     (config.parent / 'hypr').mkdir()
     (config.parent / 'hypr/hyprland.lua').touch()
     (config / 'shortcut.json').write_text(json.dumps(dict(combo='CTRL+Tab',enabled=True)))
@@ -28,13 +28,13 @@ def check(app, root):
     fake.write_text("""#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
-cfg = Path(os.environ['XDG_CONFIG_HOME'])/'wallpaper-lab/shortcut.lua'
+cfg = Path(os.environ['XDG_CONFIG_HOME'])/'wallpaper-studio/shortcut.lua'
 if sys.argv[1]=='systeminfo': print('configProvider: lua')
 elif sys.argv[1]=='binds':
     combo=cfg.read_text().split('hl.bind("')[1].split('"')[0] if cfg.exists() else 'CTRL+Tab'
     *mods,key=combo.split('+')
     bits={'SUPER':64, 'CTRL':4, 'ALT':8, 'SHIFT':1}
-    name='Wallpaper Lab carousel'
+    name='Wallpaper Studio carousel'
     binds=[dict(key=key, modmask=sum(bits[m] for m in mods), description=name)]
     for mod in mods:
         for side in ['_L','_R']:
@@ -46,7 +46,7 @@ else: print('[]')
 """)
     fake.chmod(0o755)
     env['PATH']=str(fake.parent)+os.pathsep+env['PATH']
-    pixels = os.environ.get('LAB_INPUT_PIXELS')
+    pixels = os.environ.get('STUDIO_INPUT_PIXELS')
     if pixels:
         from PIL import Image, ImageChops, ImageDraw, ImageGrab
     for i in range(10):
@@ -101,7 +101,7 @@ else: print('[]')
 
     with child([app,'--appearance-settings'],env,root/'selector.log') as proc:
         wait_for(lambda: read()['view_buttons'][1][0]>0)
-        window=event('search','--pid',proc.pid,'--name','Wallpaper Lab').splitlines()[-1]
+        window=event('search','--pid',proc.pid,'--name','Wallpaper Studio').splitlines()[-1]
         event('windowfocus','--sync',window)
         desktop=list(map(int,event('getdisplaygeometry').split()))
         frame=dict(line.split('=',1) for line in event('getwindowgeometry','--shell',window).splitlines())
@@ -119,7 +119,7 @@ else: print('[]')
 
         def capture(name):
             # Opt-in and confined to this private X server and synthetic catalog.
-            if os.environ.get('LAB_INPUT_SCREENSHOTS'):
+            if os.environ.get('STUDIO_INPUT_SCREENSHOTS'):
                 subprocess.run(['import','-window',window,str(root/(name+'.png'))],check=True,timeout=10)
 
         click(read()['view_buttons'][1])
@@ -172,7 +172,7 @@ else: print('[]')
             wait_for(lambda: read('ui')['detail'])
             event('key','Escape')
             wait_for(lambda: not read('ui')['detail'])
-            assert not (root/'state/wallpaper-lab/running.json').exists()
+            assert not (root/'state/wallpaper-studio/running.json').exists()
             print('PASS selection, right-click, Escape, persistence',view,flush=True)
             if view!=3:
                 click(read()['header']['settings'])
@@ -286,7 +286,7 @@ else: print('[]')
             event('key','--delay','0',keys)
             wait_for(lambda: not read('ui')['recording'])
             assert read('ui')['settings'], 'Cancel must leave shortcut settings open'
-            assert read('config/wallpaper-lab/shortcut.json')=={'combo':expected,'enabled':True},keys
+            assert read('config/wallpaper-studio/shortcut.json')=={'combo':expected,'enabled':True},keys
             print('PASS carousel',keys,expected,flush=True)
 
         record('Super_L+Tab','SUPER+Tab')
@@ -306,13 +306,13 @@ if __name__=='__main__':
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     root=Path(tempfile.mkdtemp(dir=args.output.resolve(),prefix='input-'))
-    env={k:v for k,v in os.environ.items() if not k.startswith('WALLPAPER_LAB_') and k not in
+    env={k:v for k,v in os.environ.items() if not k.startswith('WALLPAPER_STUDIO_') and k not in
          ('DISPLAY','WAYLAND_DISPLAY','HYPRLAND_INSTANCE_SIGNATURE','SWAYSOCK','XAUTHORITY')}
     env.update(XDG_SESSION_TYPE='x11',LIBGL_ALWAYS_SOFTWARE='1')
     if args.pixels:
-        env['LAB_INPUT_PIXELS']='1'
+        env['STUDIO_INPUT_PIXELS']='1'
     if args.screenshots:
-        env['LAB_INPUT_SCREENSHOTS']='1'
+        env['STUDIO_INPUT_SCREENSHOTS']='1'
     # Let Xvfb reserve its own display atomically when the wrapper supports it.
     help_text=subprocess.check_output(['xvfb-run','--help'],text=True,stderr=subprocess.STDOUT)
     display='--auto-display' if '--auto-display' in help_text else '-a'

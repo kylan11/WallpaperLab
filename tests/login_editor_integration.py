@@ -11,12 +11,12 @@ p=argparse.ArgumentParser()
 p.add_argument('--app',type=Path,required=True)
 p.add_argument('--output',type=Path,required=True)
 a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
-config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True)
+config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True)
 library=out/'library';library.mkdir(exist_ok=True)
-socket=Path(os.environ['XDG_RUNTIME_DIR'])/f'lab-integrations-{os.getpid()}.sock'
+socket=Path(os.environ['XDG_RUNTIME_DIR'])/f'studio-integrations-{os.getpid()}.sock'
 env=os.environ|dict(XDG_CONFIG_HOME=str(out/'config'),XDG_STATE_HOME=str(out/'state'),XDG_DATA_HOME=str(out/'data'),
-    XDG_CACHE_HOME=str(out/'cache'),WALLPAPER_LAB_LIBRARY=str(library),WALLPAPER_LAB_UI_STATE=str(out/'ui.json'),
-    WALLPAPER_LAB_UI_READ_ONLY='1',YDOTOOL_SOCKET=str(socket))
+    XDG_CACHE_HOME=str(out/'cache'),WALLPAPER_STUDIO_LIBRARY=str(library),WALLPAPER_STUDIO_UI_STATE=str(out/'ui.json'),
+    WALLPAPER_STUDIO_UI_READ_ONLY='1',YDOTOOL_SOCKET=str(socket))
 (config/'settings.json').write_text(json.dumps(dict(theme_scoped_v3=True,ui_design=0,ui_theme=14,language='en',caelestia_enabled=False)))
 (config/'login-screen.json').unlink(missing_ok=True)
 log=(out/'ui.log').open('w');ui=None;daemon=None;results={}
@@ -121,7 +121,7 @@ try:
     before_copy=draft();click(visible(lambda:g()['login_copy_library']));wait(lambda:draft()['profiles'][source].get('zoom')==1.6)
     copied=draft();assert all(copied['profiles'][source][k]==v for k,v in dict(x=-.4,y=.25,zoom=1.6,brightness=.2,contrast=1.15,saturation=.8,flip_x=1).items())
     assert copied['widgets']==before_copy['widgets'] and copied['mode']==before_copy['mode'] and copied['fps']==before_copy['fps']
-    assert json.loads((config/'wallpaper_profiles.json').read_text())==desktop_profiles and list((out/'state/wallpaper-lab/backups').glob('login-library-copy-*'))
+    assert json.loads((config/'wallpaper_profiles.json').read_text())==desktop_profiles and list((out/'state/wallpaper-studio/backups').glob('login-library-copy-*'))
     results['copy_library_adjustments_without_desktop_or_ui_changes']=True;shot('copy-library')
     click(g()['login_tabs'][1]);wait(lambda:g()['login_tab']==1)
     assert len(g()['login_tabs'])==2
@@ -163,7 +163,7 @@ try:
     # UI-only presets preserve the selected image and its crop settings.
     saved=draft();click(g()['login_presets'][0]);run('ydotool','type','Evening UI');click(g()['login_presets'][2]);wait(lambda:len(list((config/'login-presets/ui').glob('*.json')))==1)
     click(g()['login_reset'][1]);wait(lambda:draft()['widgets']['login']['button_label']=='');click(g()['login_presets'][1]);wait(lambda:draft()['widgets']==saved['widgets']);assert draft()['source']==source and draft()['profiles']==saved['profiles'];results['ui_preset_save_load']=True
-    kept={k:draft()[k]for k in ['source','profiles','mode','fps']};click(g()['login_reset'][1]);wait(lambda:draft()['widgets']['login']['color']=='#f5f5f5');assert all(draft()[k]==v for k,v in kept.items());assert list((out/'state/wallpaper-lab/backups').glob('login-ui-*'));results['full_ui_reset_preserves_wallpaper_and_backups']=True
+    kept={k:draft()[k]for k in ['source','profiles','mode','fps']};click(g()['login_reset'][1]);wait(lambda:draft()['widgets']['login']['color']=='#f5f5f5');assert all(draft()[k]==v for k,v in kept.items());assert list((out/'state/wallpaper-studio/backups').glob('login-ui-*'));results['full_ui_reset_preserves_wallpaper_and_backups']=True
     # A complete preset restores both wallpaper edits and the UI, surviving an app restart.
     click(g()['login_tabs'][0]);wait(lambda:g()['login_tab']==0);saved=draft();click(g()['login_presets'][0]);run('ydotool','type','Blue scene');click(g()['login_presets'][2]);wait(lambda:len(list((config/'login-presets/complete').glob('*.json')))==1)
     gold=next(i for i,v in enumerate(catalog)if v['title']=='Gold');card=next(c['rect']for c in g()['login_cards']if c['index']==gold);click([card[0]+card[2]/2,card[1]+30]);wait(lambda:draft()['source']!=source)

@@ -3,12 +3,12 @@ static int colorPickerOpen=-1,colorPickerDrag=-1,colorPickerNumeric=-1,colorPick
 static Color colorPickerDraft,colorPickerSample;static Vector3 colorPickerHsv;static char colorPickerNumbers[3][8];static TextEdit colorPickerEdits[3];
 static Rectangle colorPickerSwatch,colorPickerBox,colorPickerHue,colorPickerRgb[3],colorPickerInputs[3],colorPickerEye;
 static void ColorPickerSync(void){snprintf(colorPickerNumbers[0],8,"%d",colorPickerDraft.r);snprintf(colorPickerNumbers[1],8,"%d",colorPickerDraft.g);snprintf(colorPickerNumbers[2],8,"%d",colorPickerDraft.b);}
-static void ColorPickerPoll(void){if(colorPickerPicking<0)return;unsigned value=0;int result=lab_color_pick_poll(&value);if(!result)return;if(result>0&&colorPickerOpen==colorPickerPicking){colorPickerPicked=colorPickerPicking;colorPickerSample=(Color){value>>16,(value>>8)&255,value&255,255};}colorPickerPicking=-1;}
+static void ColorPickerPoll(void){if(colorPickerPicking<0)return;unsigned value=0;int result=studio_color_pick_poll(&value);if(!result)return;if(result>0&&colorPickerOpen==colorPickerPicking){colorPickerPicked=colorPickerPicking;colorPickerSample=(Color){value>>16,(value>>8)&255,value&255,255};}colorPickerPicking=-1;}
 static bool ColorPickerEscape(void){if(colorPickerNumeric>=0){colorPickerNumeric=-1;ColorPickerSync();return true;}if(colorPickerOpen>=0){colorPickerOpen=-1;colorPickerDrag=-1;return true;}return false;}
 static bool VisualColorPicker(int id,int x,int* y,int w,Color current,Color* result,float* scroll){
  bool changed=false,opened=false;Color shown=colorPickerOpen==id?colorPickerDraft:current;
  colorPickerSwatch=(Rectangle){x,*y,w,36};
- if(Button(colorPickerSwatch,lab_tr("Scegli colore"),colorPickerOpen==id,!applying)){if(colorPickerOpen==id)colorPickerOpen=-1;else{colorPickerOpen=id;opened=true;colorPickerDraft=current;colorPickerHsv=ColorToHSV(current);ColorPickerSync();}colorPickerNumeric=-1;colorPickerDrag=-1;}
+ if(Button(colorPickerSwatch,studio_tr("Scegli colore"),colorPickerOpen==id,!applying)){if(colorPickerOpen==id)colorPickerOpen=-1;else{colorPickerOpen=id;opened=true;colorPickerDraft=current;colorPickerHsv=ColorToHSV(current);ColorPickerSync();}colorPickerNumeric=-1;colorPickerDrag=-1;}
  Rectangle swatch={x+8,*y+6,38,24};DrawRectangleRounded(swatch,.2,8,shown);DrawRectangleRoundedLinesEx(swatch,.2,8,1,muted);*y+=44;
  if(colorPickerOpen!=id)return false;
  if(colorPickerPicked==id){colorPickerDraft=colorPickerSample;colorPickerHsv=ColorToHSV(colorPickerDraft);ColorPickerSync();colorPickerPicked=-1;changed=true;}
@@ -39,8 +39,8 @@ static bool VisualColorPicker(int id,int x,int* y,int w,Color current,Color* res
  }
  if(colorPickerDrag>=0){colorPickerNumeric=-1;ColorPickerSync();if(colorPickerDrag>=2){Vector3 rgb=ColorToHSV(colorPickerDraft);if(rgb.y<.001)rgb.x=colorPickerHsv.x;colorPickerHsv=rgb;}}
  if(colorPickerDrag>=0&&!IsMouseButtonDown(MOUSE_BUTTON_LEFT)){colorPickerDrag=-1;changed=true;}
- colorPickerEye=(Rectangle){x,*y,w,32};if(Button(colorPickerEye,lab_tr("Contagocce sullo schermo"),colorPickerPicking==id,lab_color_pick_available()&&colorPickerPicking<0)){colorPickerNumeric=-1;if(lab_color_pick_start())colorPickerPicking=id;}*y+=38;
- if(!lab_color_pick_available()){*y+=TextLines(lab_tr("Contagocce: richiede Hyprpicker su Wayland."),x,*y,w,12,2,muted)+6;}
+ colorPickerEye=(Rectangle){x,*y,w,32};if(Button(colorPickerEye,studio_tr("Contagocce sullo schermo"),colorPickerPicking==id,studio_color_pick_available()&&colorPickerPicking<0)){colorPickerNumeric=-1;if(studio_color_pick_start())colorPickerPicking=id;}*y+=38;
+ if(!studio_color_pick_available()){*y+=TextLines(studio_tr("Contagocce: richiede Hyprpicker su Wayland."),x,*y,w,12,2,muted)+6;}
  if(changed)*result=colorPickerDraft;
  *y+=8;if(opened&&scroll)*scroll+=fmaxf(0,*y-(inputClip.y+inputClip.height)+12);return changed;
 }

@@ -1,6 +1,6 @@
 # Provenance and licenses
 
-Wallpaper Lab is a derivative application distributed under GPL-3.0. The name is
+Wallpaper Studio is a derivative application distributed under GPL-3.0. The name is
 provisional. Upstream notices remain in the source tree and release payloads.
 Wallpaper Engine and Workshop content belong to their respective owners and are
 not included in the source repository or application runtime.
@@ -13,7 +13,7 @@ not included in the source repository or application runtime.
   `build-manifest.json`.
 - **danihek/hellpaper**, copyright 2025 danihek, and **Belial02/hellpaper**, MIT:
   selector foundation, shaders, four layouts and animation. `src/selector.c` is
-  modified for Wallpaper Lab; `vendor/hellpaper` pins the original. Full notice:
+  modified for Wallpaper Studio; `vendor/hellpaper` pins the original. Full notice:
   `assets/LICENSE.hellpaper`.
 - **raylib**, Ramon Santamaria and contributors, zlib/libpng: UI and image
   handling. Version 5.5 is pinned in `vendor/raylib`; license:
@@ -99,7 +99,7 @@ component retains its own terms. No npm or JavaScript code is executed by this
 preparation step.
 
 WallpaperX was consulted for UGC query, tag, subscription and download behavior.
-Wallpaper Lab does not launch its JavaScript bundle or executable. Downloads
+Wallpaper Studio does not launch its JavaScript bundle or executable. Downloads
 remain managed by Steam in its library folders.
 
 ## Visual references and optional integration
@@ -128,7 +128,7 @@ The optional Python helper uses [materialyoucolor](https://github.com/T-Dynamos/
 (MIT), based on [Material Color Utilities](https://github.com/material-foundation/material-color-utilities)
 (Apache-2.0), and [Pillow](https://python-pillow.org/) (MIT-CMU/PIL notices).
 These are prepared separately on feature activation, outside the base runtime.
-The helper and additional surface tint are Wallpaper Lab code.
+The helper and additional surface tint are Wallpaper Studio code.
 
 ## Bundled fonts
 
@@ -156,7 +156,7 @@ download. See [Releasing](docs/RELEASING.md) for source and binary packaging che
 
 ## Native login UI and greetd
 
-The native base UI is Wallpaper Lab Cairo/Pango code. Its icon-led fields and
+The native base UI is Wallpaper Studio Cairo/Pango code. Its icon-led fields and
 focus styling are informed by the GPLv3+ [Astronaut input component](https://github.com/Keyitdev/sddm-astronaut-theme/blob/master/Components/Input.qml),
 copyright Keyitdev, with the sddm-sugar-dark ancestry credited upstream. No QML
 component is embedded or executed.
@@ -174,6 +174,6 @@ license information under `assets/fonts/astronaut`. The other original font
 families are optional user-installed fonts and are excluded from release archives.
 
 [greetd](https://git.sr.ht/~kennylevinsen/greetd), its agreety fallback and Hyprland
-are separately installed system dependencies. Wallpaper Lab implements the public
+are separately installed system dependencies. Wallpaper Studio implements the public
 [greetd IPC protocol](https://man.archlinux.org/man/greetd-ipc.7.en) for authentication
 and session startup. PAM is provided by the system, not reimplemented here.

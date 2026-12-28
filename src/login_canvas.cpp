@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-namespace lab::login {
+namespace studio::login {
 std::array<double,4> widgetRect(const json& d,int i){auto& w=d.at("widgets").at(widgets.at(i));return {w.at("x"),w.at("y"),w.at("width"),w.at("height")};}
 std::array<double,4> sessionMenuRect(const json& d,int count){
     if(astronaut(d)){auto r=astronautControls(d)[2].rect;double h=std::min(5,std::max(1,count))*.035;r[1]=std::max(.01,r[1]-h);r[3]=h;return r;}

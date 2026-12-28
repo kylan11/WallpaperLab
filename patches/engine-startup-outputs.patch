@@ -20,7 +20,7 @@ diff --git a/src/WallpaperEngine/Render/Helpers/LiveFeed.h b/src/WallpaperEngine
  // On-demand downsample of the composed monitor. No second scene/decoder.
 -inline void publishLiveFrame (const std::string& output, const glm::ivec4& viewport) {
 +inline void publishLiveFrame (const std::string& output, const glm::ivec4& viewport, bool stable) {
-     const char *directory = std::getenv ("WALLPAPER_LAB_FEED_DIR"), *project = std::getenv ("WALLPAPER_LAB_PROJECT");
+     const char *directory = std::getenv ("WALLPAPER_STUDIO_FEED_DIR"), *project = std::getenv ("WALLPAPER_STUDIO_PROJECT");
      if (!directory || !project) {
 @@ -38,17 +41,40 @@
      try{
@@ -96,12 +96,12 @@ diff --git a/src/WallpaperEngine/Render/Helpers/Transition.h b/src/WallpaperEngi
 -inline void transitionFrame(const std::string& output,const glm::ivec4& vp,bool sourceReady){
 +inline void transitionFrame(const std::string& output,const glm::ivec4& vp,bool sourceReady, bool& stable){
   struct State{bool initialized=false,finished=false,snapshot=false;int stable=0,effect=0,sampleFlags=0,frames=0;float maxGapMs=0;glm::ivec3 sampleOld{0};GLuint program=0,vao=0,old=0,current=0,fb=0;int w=0,h=0;float x=.5,y=.5,duration=.7f,zoom=.3f;int direction=0,curve=0;std::string startFile;std::chrono::steady_clock::time_point start{},waiting{},lastFrame{};};
-  static std::map<std::string,State> states;auto& s=states[output];auto adjustment=imageAdjustments();bool neutral=adjustment.neutral();const char* raw=std::getenv("WALLPAPER_LAB_TRANSITION");if((!raw||s.finished)&&neutral)return;if(vp.z<1||vp.w<1)return;
+  static std::map<std::string,State> states;auto& s=states[output];auto adjustment=imageAdjustments();bool neutral=adjustment.neutral();const char* raw=std::getenv("WALLPAPER_STUDIO_TRANSITION");if((!raw||s.finished)&&neutral)return;if(vp.z<1||vp.w<1)return;
 @@ -35,4 +35,5 @@
   float t=s.finished?1:s.start==std::chrono::steady_clock::time_point{}?0:std::chrono::duration<float>(now-s.start).count()/s.duration;
   if(!s.finished&&s.start!=std::chrono::steady_clock::time_point{}){s.frames++;if(s.lastFrame!=std::chrono::steady_clock::time_point{})s.maxGapMs=std::max(s.maxGapMs,std::chrono::duration<float,std::milli>(now-s.lastFrame).count());s.lastFrame=now;}
 + if (t < 1.f) stable = false;
-  if(t>=1&&!s.finished){s.finished=true;if(auto trace=std::getenv("WALLPAPER_LAB_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" completed\n";}
+  if(t>=1&&!s.finished){s.finished=true;if(auto trace=std::getenv("WALLPAPER_STUDIO_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" completed\n";}
   glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,s.current);if(s.w!=vp.z||s.h!=vp.w){s.w=vp.z;s.h=vp.w;glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,s.w,s.h,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);}glBindFramebuffer(GL_DRAW_FRAMEBUFFER,s.fb);glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,s.current,0);glBindFramebuffer(GL_READ_FRAMEBUFFER,restore.draw);glBlitFramebuffer(vp.x,vp.y,vp.x+vp.z,vp.y+vp.w,0,0,vp.z,vp.w,GL_COLOR_BUFFER_BIT,GL_NEAREST);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,restore.draw);glViewport(vp.x,vp.y,vp.z,vp.w);
 diff --git a/src/WallpaperEngine/Render/RenderContext.cpp b/src/WallpaperEngine/Render/RenderContext.cpp
 --- a/src/WallpaperEngine/Render/RenderContext.cpp
@@ -114,5 +114,5 @@ diff --git a/src/WallpaperEngine/Render/RenderContext.cpp b/src/WallpaperEngine/
 +    bool stable = sourceReady;
 +    Helpers::transitionFrame(viewport->name,viewport->viewport,sourceReady,stable);
 +    Helpers::publishLiveFrame(viewport->name,viewport->viewport,stable);
-     if (labLoginActive()) wallpaper_lab_login_draw(viewport->name.c_str(),viewport->viewport.x,viewport->viewport.y,viewport->viewport.z,viewport->viewport.w);
+     if (studioLoginActive()) wallpaper_studio_login_draw(viewport->name.c_str(),viewport->viewport.x,viewport->viewport.y,viewport->viewport.z,viewport->viewport.w);
      viewport->swapOutput ();

@@ -27,7 +27,7 @@ static void DefaultBackdrop(int w,int h){
 }
 // Original geometric pixel artwork, drawn at integer sprite coordinates.
 static Color ArcadeCyan(void){return ThemeHex(0x00eaff);}
-static float ArcadeTime(void){return lab_option("reduce_motion")?0:GetTime();}
+static float ArcadeTime(void){return studio_option("reduce_motion")?0:GetTime();}
 // Hand-drawn pixel tributes, with no extracted game sprites or textures.
 // Each row is addressed separately so transparent padding cannot shift a sprite.
 static void ArcadeHero(float x,float y,int u,int kind,int frame){
@@ -53,7 +53,7 @@ static void ArcadeMushroom(float x,float y,int u,float t){
  if(fmodf(t,4)<3.7f){DrawRectangle(x+4*u,y+9*u,u,2*u,dark);DrawRectangle(x+7*u,y+9*u,u,2*u,dark);}
 }
 static void ArcadeCoin(float x,float y,int u,float t){
- int width=lab_option("reduce_motion")?5:2+(int)(fabsf(cosf(t*3))*4);
+ int width=studio_option("reduce_motion")?5:2+(int)(fabsf(cosf(t*3))*4);
  DrawRectangle(x+(6-width)*u/2,y,width*u,9*u,ThemeHex(0xff9b00));
  DrawRectangle(x+(6-width)*u/2+u,y+u,fmaxf(1,width-2)*u,7*u,ThemeHex(0xffe500));
  DrawRectangle(x+3*u,y+2*u,u,4*u,ThemeHex(0xfff7ad));
@@ -148,7 +148,7 @@ static void ArcadeChaseFrame(Rectangle lane,float t){
  }
  ArcadePac(x,y,u,!powered,t);
 }
-static void ArcadeChase(Rectangle lane){ArcadeChaseFrame(lane,lab_option("reduce_motion")?2:fmodf(GetTime(),14));}
+static void ArcadeChase(Rectangle lane){ArcadeChaseFrame(lane,studio_option("reduce_motion")?2:fmodf(GetTime(),14));}
 // A clipped marquee keeps recognizable characters visible above a dense library.
 // It never borrows the navigation or power button's reserved space.
 static void ArcadeMarquee(Rectangle lane){
@@ -171,7 +171,7 @@ static void ArcadeMarquee(Rectangle lane){
  EndScissorMode();
 }
 static void PixelBackdrop(int w,int h){
- int p=ActiveBackgroundPreset();float t=lab_option("reduce_motion")?0:GetTime();Color cyan=ArcadeCyan(),pink=AppTheme.border;
+ int p=ActiveBackgroundPreset();float t=studio_option("reduce_motion")?0:GetTime();Color cyan=ArcadeCyan(),pink=AppTheme.border;
  DrawRectangleGradientV(0,0,w,h,AppTheme.bg,ColorLerp(AppTheme.bg,ThemeHex(0x5312b8),.34f));
  // Pixel constellations and candy-coloured nebula bands connect all four scenes.
  for(int i=0;i<42;i++){int x=(i*197+37)%w,y=(i*83+19)%(int)(h*.85f)+(int)roundf(sinf(t+i)*7);if(i%5==0)ArcadeStar(x,y,1+i%2,Fade(i%2?pink:cyan,.65f+.12f*sinf(t+i)));else DrawRectangle(x,y,2,2,Fade(AppTheme.text,.55f));}

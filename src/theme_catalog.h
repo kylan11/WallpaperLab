@@ -3,9 +3,9 @@
 #include <strings.h>
 #include <string.h>
 // Stable palette IDs. Default supports both light and dark palettes.
-typedef struct LabTheme {const char* name;int light,effect;unsigned int bg,surface,text,muted,accent;float radius;int collection;} LabTheme;
+typedef struct StudioTheme {const char* name;int light,effect;unsigned int bg,surface,text,muted,accent;float radius;int collection;} StudioTheme;
 // Each active palette belongs to exactly one UI. Historical palettes live in Git/backup.
-static const LabTheme labThemes[]={
+static const StudioTheme studioThemes[]={
  {"Strawberry Milk",1,0,0xfbe8eb,0xfff9f4,0x542835,0x855162,0xad3156,1.7f,1},
  {"Raspberry Ribbon",1,0,0xf5dce7,0xfff2f7,0x663347,0x8b536a,0xac315b,1.7f,1},
  {"Vanilla Shortcake",1,0,0xf9eddf,0xfffaf0,0x70483e,0x926358,0xb64759,1.7f,1},
@@ -45,16 +45,16 @@ static const LabTheme labThemes[]={
  {"Peach Sorbet",1,0,0xfbe9dc,0xfffaf4,0x583e2d,0x8a6b54,0xa95e32,1,0},
  {"Buttercream",1,0,0xf8f2d5,0xfffdef,0x504723,0x807448,0x8b741e,1,0}
 };
-#define LAB_THEME_COUNT ((int)(sizeof(labThemes)/sizeof(labThemes[0])))
-#define LAB_STRAWBERRY_PALETTE 0
-#define LAB_DESIGN_COUNT 4
-static const char* labDesignNames[]={"Default","Strawberry core","2077","Arcade"};
-static int LabDefaultPalette(int design){static const int ids[]={14,0,3,17};return ids[design>=0&&design<4?design:0];}
-static const char* LabPaletteKey(int d){static const char* keys[]={"default_palette","strawberry_palette","cyber_palette","pixel_palette"};return keys[d>=0&&d<4?d:0];}
-static const char* LabBackgroundKey(int d){static const char* keys[]={"default_background","strawberry_background","cyber_background","pixel_background"};return keys[d>=0&&d<4?d:0];}
-static const char* LabFontKey(int d){static const char* keys[]={"theme_font_default","theme_font_strawberry","theme_font_cyber","theme_font_pixel"};return keys[d>=0&&d<4?d:0];}
-static const char* LabDefaultFont(int d){return d==2?"Oxanium":d==3?"Silkscreen":"Sans";}
-static int LabTextFamily(const char* family){
+#define STUDIO_THEME_COUNT ((int)(sizeof(studioThemes)/sizeof(studioThemes[0])))
+#define STUDIO_STRAWBERRY_PALETTE 0
+#define STUDIO_DESIGN_COUNT 4
+static const char* studioDesignNames[]={"Default","Strawberry core","2077","Arcade"};
+static int StudioDefaultPalette(int design){static const int ids[]={14,0,3,17};return ids[design>=0&&design<4?design:0];}
+static const char* StudioPaletteKey(int d){static const char* keys[]={"default_palette","strawberry_palette","cyber_palette","pixel_palette"};return keys[d>=0&&d<4?d:0];}
+static const char* StudioBackgroundKey(int d){static const char* keys[]={"default_background","strawberry_background","cyber_background","pixel_background"};return keys[d>=0&&d<4?d:0];}
+static const char* StudioFontKey(int d){static const char* keys[]={"theme_font_default","theme_font_strawberry","theme_font_cyber","theme_font_pixel"};return keys[d>=0&&d<4?d:0];}
+static const char* StudioDefaultFont(int d){return d==2?"Oxanium":d==3?"Silkscreen":"Sans";}
+static int StudioTextFamily(const char* family){
  if(!family||!*family||strlen(family)>=96)return 0;
  // Some legacy symbol faces advertise English and even map ASCII letters.
  const char* excluded[]={"d050000l","dingbat","wingdings","webdings","pictograph","pictogram","emoji","symbol","icons","font awesome","fontawesome","math","rotated"};
@@ -63,73 +63,73 @@ static int LabTextFamily(const char* family){
  }
  return 1;
 }
-static int LabSuggestedFonts(int d,const char** names){
- names[0]=LabDefaultFont(d);names[1]=d==2?"Rajdhani":d==3?"Oxanium":"Adwaita Sans";names[2]=d==2?"Orbitron":d==3?"DejaVu Sans Mono":"Noto Sans";return 3;
+static int StudioSuggestedFonts(int d,const char** names){
+ names[0]=StudioDefaultFont(d);names[1]=d==2?"Rajdhani":d==3?"Oxanium":"Adwaita Sans";names[2]=d==2?"Orbitron":d==3?"DejaVu Sans Mono":"Noto Sans";return 3;
 }
-static int LabPaletteForDesign(int id,int design){return id>=0&&id<LAB_THEME_COUNT&&labThemes[id].collection==design?id:LabDefaultPalette(design);}
+static int StudioPaletteForDesign(int id,int design){return id>=0&&id<STUDIO_THEME_COUNT&&studioThemes[id].collection==design?id:StudioDefaultPalette(design);}
 // Preserve an old themed switcher's accent as closely as the plain catalog allows.
-static int LabSwitcherPalette(int id){
- if(id<0||id>=LAB_THEME_COUNT)return LabDefaultPalette(0);
- if(labThemes[id].collection==0)return id;
- int best=LabDefaultPalette(0),distance=2147483647;
- for(int i=0;i<LAB_THEME_COUNT;i++)if(labThemes[i].collection==0){
-  int d=labThemes[i].light==labThemes[id].light?0:1000000;
-  for(int shift=0;shift<=16;shift+=8){int delta=(int)((labThemes[i].accent>>shift)&255)-(int)((labThemes[id].accent>>shift)&255);d+=delta*delta;}
+static int StudioSwitcherPalette(int id){
+ if(id<0||id>=STUDIO_THEME_COUNT)return StudioDefaultPalette(0);
+ if(studioThemes[id].collection==0)return id;
+ int best=StudioDefaultPalette(0),distance=2147483647;
+ for(int i=0;i<STUDIO_THEME_COUNT;i++)if(studioThemes[i].collection==0){
+  int d=studioThemes[i].light==studioThemes[id].light?0:1000000;
+  for(int shift=0;shift<=16;shift+=8){int delta=(int)((studioThemes[i].accent>>shift)&255)-(int)((studioThemes[id].accent>>shift)&255);d+=delta*delta;}
   if(d<distance){distance=d;best=i;}
  }
  return best;
 }
-static unsigned int LabMixHex(unsigned int a,unsigned int b,float t){
+static unsigned int StudioMixHex(unsigned int a,unsigned int b,float t){
  unsigned int out=0;for(int shift=0;shift<=16;shift+=8)out|=(unsigned int)(((a>>shift)&255)*(1-t)+((b>>shift)&255)*t)<<shift;return out;
 }
-static double LabLinearChannel(unsigned rgb,int shift){
+static double StudioLinearChannel(unsigned rgb,int shift){
  double v=((rgb>>shift)&255)/255.;
  return v<=.04045?v/12.92:pow((v+.055)/1.055,2.4);
 }
-static double LabLuminance(unsigned rgb){
- return .2126*LabLinearChannel(rgb,16)+.7152*LabLinearChannel(rgb,8)+.0722*LabLinearChannel(rgb,0);
+static double StudioLuminance(unsigned rgb){
+ return .2126*StudioLinearChannel(rgb,16)+.7152*StudioLinearChannel(rgb,8)+.0722*StudioLinearChannel(rgb,0);
 }
 // A light UI can be paired with a dark switcher and vice versa. Preserve
 // the original accent whenever it already contrasts with the tray.
-static unsigned LabSwitcherRim(unsigned accent,LabTheme tray){
- double base=LabLuminance(tray.surface);
+static unsigned StudioSwitcherRim(unsigned accent,StudioTheme tray){
+ double base=StudioLuminance(tray.surface);
  for(int i=0;i<100;i+=2){
-  unsigned rim=i?LabMixHex(accent,tray.text,i*.01f):accent;
-  double ink=LabLuminance(rim);
+  unsigned rim=i?StudioMixHex(accent,tray.text,i*.01f):accent;
+  double ink=StudioLuminance(rim);
   if((fmax(base,ink)+.05)/(fmin(base,ink)+.05)>=3)return rim;
  }
  return tray.text;
 }
-static unsigned LabControlFace(LabTheme t){return LabMixHex(t.surface,t.text,t.light?.062f:.052f);}
-static unsigned LabControlHover(LabTheme t){return LabMixHex(t.surface,t.accent,t.light?.13f:.19f);}
-static unsigned LabAccentInk(LabTheme t){return t.light?0xffffff:0x101318;}
+static unsigned StudioControlFace(StudioTheme t){return StudioMixHex(t.surface,t.text,t.light?.062f:.052f);}
+static unsigned StudioControlHover(StudioTheme t){return StudioMixHex(t.surface,t.accent,t.light?.13f:.19f);}
+static unsigned StudioAccentInk(StudioTheme t){return t.light?0xffffff:0x101318;}
 // Retain the source palette for artwork, imports and switcher matching.
 // Move only low-contrast label colors towards the palette's normal ink.
-static unsigned LabReadableLabel(LabTheme t,int accent){
+static unsigned StudioReadableLabel(StudioTheme t,int accent){
  unsigned original=accent?t.accent:t.muted;
- double bg=LabLuminance(t.bg),panel=LabLuminance(t.surface),control=LabLuminance(LabControlFace(t));
+ double bg=StudioLuminance(t.bg),panel=StudioLuminance(t.surface),control=StudioLuminance(StudioControlFace(t));
  double base=t.light?fmin(bg,fmin(panel,control)):fmax(bg,fmax(panel,control));
  for(int i=0;i<100;i+=2){
-  unsigned ink=i?LabMixHex(original,t.text,i*.01f):original;
+  unsigned ink=i?StudioMixHex(original,t.text,i*.01f):original;
   if(accent)t.accent=ink;
-  double hover=LabLuminance(LabControlHover(t)),label=LabLuminance(ink);
+  double hover=StudioLuminance(StudioControlHover(t)),label=StudioLuminance(ink);
   double ratio=t.light?(fmin(base,hover)+.05)/(label+.05):(label+.05)/(fmax(base,hover)+.05);
   if(ratio>=4.5)return ink;
  }
  return t.text;
 }
-static LabTheme LabResolvedPalette(int id,int light){
- if(id<0||id>=LAB_THEME_COUNT)id=0;LabTheme t=labThemes[id];
+static StudioTheme StudioResolvedPalette(int id,int light){
+ if(id<0||id>=STUDIO_THEME_COUNT)id=0;StudioTheme t=studioThemes[id];
  if(t.light!=light){
   unsigned int accent=t.accent;
-  t.bg=LabMixHex(light?0xfff8f4:0x1b1219,accent,light?.07f:.09f);
-  t.surface=LabMixHex(light?0xfffdfa:0x2c2028,accent,light?.025f:.06f);
-  t.text=LabMixHex(light?0x30212b:0xffeff5,accent,.12f);
-  t.muted=LabMixHex(t.text,t.surface,.28f);
-  t.accent=LabMixHex(light?0x60243e:0xffc5d8,accent,light?.42f:.25f);
+  t.bg=StudioMixHex(light?0xfff8f4:0x1b1219,accent,light?.07f:.09f);
+  t.surface=StudioMixHex(light?0xfffdfa:0x2c2028,accent,light?.025f:.06f);
+  t.text=StudioMixHex(light?0x30212b:0xffeff5,accent,.12f);
+  t.muted=StudioMixHex(t.text,t.surface,.28f);
+  t.accent=StudioMixHex(light?0x60243e:0xffc5d8,accent,light?.42f:.25f);
  }
  t.light=light;
- t.accent=LabReadableLabel(t,1);
- t.muted=LabReadableLabel(t,0);
+ t.accent=StudioReadableLabel(t,1);
+ t.muted=StudioReadableLabel(t,0);
  return t;
 }

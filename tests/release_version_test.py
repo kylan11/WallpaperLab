@@ -16,7 +16,7 @@ assert re.search(r'^release_version=(.+)$', helper, re.M)[1] == version
 assert '/releases/latest' not in helper
 for name in ['README.md', 'docs/BETA.md', '.github/ISSUE_TEMPLATE/beta-bug.yml']:
     assert version in (root / name).read_text(), name
-assert subprocess.check_output([sys.argv[1], '--version'], text=True).strip() == 'Wallpaper Lab ' + version
+assert subprocess.check_output([sys.argv[1], '--version'], text=True).strip() == 'Wallpaper Studio ' + version
 for invalid in [dict(version='1.0.0', channel='stable'), dict(version='0.25.0', channel='beta'),
                 dict(version='0.25.0-beta.0', channel='beta'), dict(version='0.25.0-beta.1-beta.1', channel='beta')]:
     try:

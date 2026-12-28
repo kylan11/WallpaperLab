@@ -3,9 +3,9 @@
 set -eu
 command -v curl >/dev/null || { echo 'Install curl first.' >&2; exit 1; }
 command -v sha256sum >/dev/null || { echo 'Install coreutils first.' >&2; exit 1; }
-release_version=0.34.0-beta.5
-release_url=https://github.com/scolapvsta/WallpaperLab/releases/download/v$release_version
-installer_name=Wallpaper-Lab-$release_version-Arch-x86_64.run
+release_version=0.34.0-beta.6
+release_url=https://github.com/scolapvsta/WallpaperStudio/releases/download/v$release_version
+installer_name=Wallpaper-Studio-$release_version-Arch-x86_64.run
 work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT HUP INT TERM
 cd "$work_dir"

@@ -1,6 +1,6 @@
 #pragma once
 #include "catalog.hpp"
-namespace lab {
+namespace studio {
 struct Display {
     std::string name,model;
     int width=0,height=0;

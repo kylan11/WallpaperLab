@@ -10,7 +10,7 @@ p=argparse.ArgumentParser();p.add_argument('--app',type=Path,required=True);p.ad
 app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
 root=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('session',root/'assets/login_session.py');session=importlib.util.module_from_spec(spec);spec.loader.exec_module(session)
-env=os.environ|dict(XDG_CONFIG_HOME=str(out/'config'),XDG_STATE_HOME=str(out/'state'),XDG_CACHE_HOME=str(out/'cache'),XDG_DATA_HOME=str(out/'data'),WALLPAPER_LAB_LIBRARY=str(out/'library'))
+env=os.environ|dict(XDG_CONFIG_HOME=str(out/'config'),XDG_STATE_HOME=str(out/'state'),XDG_CACHE_HOME=str(out/'cache'),XDG_DATA_HOME=str(out/'data'),WALLPAPER_STUDIO_LIBRARY=str(out/'library'))
 (out/'library').mkdir(exist_ok=True)
 def run(*args):return subprocess.check_output(list(map(str,args)),env=env,text=True)
 monitors=sorted(json.loads(run('hyprctl','monitors','-j')),key=lambda m:m['x'])

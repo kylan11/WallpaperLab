@@ -1,7 +1,7 @@
 #pragma once
 #include "login_config.hpp"
 #include <ctime>
-namespace lab::login {
+namespace studio::login {
 struct CanvasState {
     std::string username="User",input,session="Desktop",prompt="Password",status,title;
     bool keyboardOpen=false,keyboardShift=false,reveal=false;

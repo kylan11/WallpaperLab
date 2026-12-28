@@ -19,7 +19,7 @@ def sample(proc):
 
 
 def measure(app, root, simple, seconds, visible):
-    config = root / 'config/wallpaper-lab'
+    config = root / 'config/wallpaper-studio'
     config.mkdir(parents=True, exist_ok=True)
     (config / 'settings.json').write_text(json.dumps({
         'theme_scoped_v3': True, 'language': 'en', 'ui_design': 0, 'ui_theme': 14,
@@ -34,12 +34,12 @@ def measure(app, root, simple, seconds, visible):
         }))
         (project / 'index.html').write_text('<body></body>')
         Image.new('RGB', (320, 180), (i, 80, 120)).save(project / 'preview.png')
-    env = {k: v for k, v in os.environ.items() if not k.startswith('WALLPAPER_LAB_')}
+    env = {k: v for k, v in os.environ.items() if not k.startswith('WALLPAPER_STUDIO_')}
     env.update({f'XDG_{key}_HOME': str(root / key.lower()) for key in ('CONFIG', 'STATE', 'CACHE', 'DATA')})
-    env.update(HOME=str(root), WALLPAPER_LAB_LIBRARY=str(library), WALLPAPER_LAB_UI_HIDDEN='1',
-               WALLPAPER_LAB_UI_READ_ONLY='1', WALLPAPER_LAB_UI_STATE=str(root / 'ui'))
+    env.update(HOME=str(root), WALLPAPER_STUDIO_LIBRARY=str(library), WALLPAPER_STUDIO_UI_HIDDEN='1',
+               WALLPAPER_STUDIO_UI_READ_ONLY='1', WALLPAPER_STUDIO_UI_STATE=str(root / 'ui'))
     if visible:
-        del env['WALLPAPER_LAB_UI_HIDDEN']
+        del env['WALLPAPER_STUDIO_UI_HIDDEN']
     with child([app], env, root / 'selector.log') as proc:
         deadline = time.monotonic() + 15
         while not (root / 'ui').exists():
@@ -58,7 +58,7 @@ def measure(app, root, simple, seconds, visible):
             assert max(rates) <= 35, ('unbounded idle redraws', rates)
         end, total = sample(proc)
         assert (root / 'ui').stat().st_mtime_ns > before, 'idle selector stopped servicing timers'
-        assert not (root / 'state/wallpaper-lab/running.json').exists()
+        assert not (root / 'state/wallpaper-studio/running.json').exists()
     return {'simple_ui': simple, 'sampled_fps': rates, 'seconds': round(end-start, 3),
             'cpu_percent_one_core': round(100*(total-ticks)/(end-start), 2)}
 

@@ -2,7 +2,7 @@
 """Patterned desktop pixels must stay still during renderer handoff, despite layer animations."""
 import argparse,pathlib,json,subprocess,os,time,signal,io,threading
 from PIL import Image,ImageDraw
-p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);env=os.environ|{f'XDG_{n}_HOME':str(out/n.lower())for n in ['CONFIG','STATE','DATA','CACHE']};env['LD_LIBRARY_PATH']=':'.join(str(app.parent/x)for x in ['.','lib','deps']);log=open(out/'log','w');config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True);personal=pathlib.Path.home()/'.local/bin/wallpaper-lab';before=subprocess.check_output([personal,'--status']);old=None;job=None;paused=False;thread=None;stop=threading.Event();samples=[]
+p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);env=os.environ|{f'XDG_{n}_HOME':str(out/n.lower())for n in ['CONFIG','STATE','DATA','CACHE']};env['LD_LIBRARY_PATH']=':'.join(str(app.parent/x)for x in ['.','lib','deps']);log=open(out/'log','w');config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True);personal=pathlib.Path.home()/'.local/bin/wallpaper-studio';before=subprocess.check_output([personal,'--status']);old=None;job=None;paused=False;thread=None;stop=threading.Event();samples=[]
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,stderr=log,text=True)
 def same_old():
  try:
@@ -22,11 +22,11 @@ try:
    time.sleep(.002)
  thread=threading.Thread(target=pause_old);thread.start();began=time.monotonic();job=subprocess.Popen([str(app),'--apply',paths[1]],env=env,stdout=log,stderr=log)
  while time.monotonic()-began<6:
-  if list((out/'state/wallpaper-lab/transitions').glob('*/start.json')):break
+  if list((out/'state/wallpaper-studio/transitions').glob('*/start.json')):break
   value=pixel()
-  if not list((out/'state/wallpaper-lab/transitions').glob('*/start.json')):samples.append({'t':time.monotonic()-began,'rgb':value})
+  if not list((out/'state/wallpaper-studio/transitions').glob('*/start.json')):samples.append({'t':time.monotonic()-began,'rgb':value})
   time.sleep(.025)
- job.wait(35);assert job.returncode==0 and paused;assert len(samples)>20 and list((out/'state/wallpaper-lab/transitions').glob('*/start.json')),'handoff gate was not exercised'
+ job.wait(35);assert job.returncode==0 and paused;assert len(samples)>20 and list((out/'state/wallpaper-studio/transitions').glob('*/start.json')),'handoff gate was not exercised'
  changed=[s for s in samples if max(abs(v-b)for v,b in zip(s['rgb'],base))>5];result={'baseline':base,'pre_gate_samples':len(samples),'unexpected_changes':len(changed),'changed_samples':changed,'all_samples':samples};(out/'results.json').write_text(json.dumps(result,indent=2));print(json.dumps({k:v for k,v in result.items()if not k.endswith('samples')},indent=2));assert not changed,'compositor animated the held snapshot before the app transition started'
 finally:
  stop.set()

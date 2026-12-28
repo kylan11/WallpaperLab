@@ -12,13 +12,13 @@ def apply(image):
     from caelestia.utils.paths import c_state_dir
     from caelestia.utils.scheme import get_scheme
 
-    # Keep theme settings and hooks intact. Wallpaper Lab already owns awww's
+    # Keep theme settings and hooks intact. Wallpaper Studio already owns awww's
     # transition and runs the separately imported wallpaper post-hook afterward.
     config = wallpaper.get_config()
     config = dict(config, wallpaper=dict(config.get('wallpaper', {})))
     config['wallpaper'].pop('postHook', None)
     wallpaper.get_config = lambda: config
-    log = c_state_dir.parent / 'wallpaper-lab/integrations/caelestia-cli.log'
+    log = c_state_dir.parent / 'wallpaper-studio/integrations/caelestia-cli.log'
     log.parent.mkdir(parents=True, exist_ok=True)
     # CLI theme hooks can print to OS stdout; keep the result channel JSON-only.
     with log.open('a') as output:

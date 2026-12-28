@@ -1,7 +1,7 @@
 #include "project_properties.hpp"
 #include "WallpaperEngine/Render/Helpers/WallpaperPlacement.h"
 #include <iostream>
-using namespace lab;
+using namespace studio;
 static void check(bool b){if(!b)throw std::runtime_error("Project property regression");}
 int main(){
  json schema={{"shape",{{"type","combo"},{"value","1"},{"order",1},{"text","Shape"},{"options",json::array({{{"label","Square"},{"value","1"}},{{"label","Circle"},{"value","2"}}})}}},{"amount",{{"type","slider"},{"value",.3},{"min",0},{"max",1},{"step",.1},{"order",2},{"text","Amount"}}}};

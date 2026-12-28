@@ -1,7 +1,7 @@
 # Code of conduct
 
 People with different backgrounds and levels of experience are welcome in
-Wallpaper Lab issues, reviews and discussions. Explain disagreements with
+Wallpaper Studio issues, reviews and discussions. Explain disagreements with
 examples, focus feedback on the work and give others room to learn.
 
 Harassment, threats, discrimination, repeated personal attacks and publication

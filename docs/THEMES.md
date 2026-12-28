@@ -61,7 +61,7 @@ Palettes: **Violet Afterglow**, **Pink Voltage**, **Electric Blue**, **Night Dri
 
 Backgrounds: **Neon District**, **Afterlife Alley**, **Binary Rain** and
 **Edge Signal**. Neon skylines, rain, LEDs and binary details accompany the
-WALLPAPER LAB / CONTROL DECK header. The 2077 mark uses chromatic separation and
+WALLPAPER STUDIO / CONTROL DECK header. The 2077 mark uses chromatic separation and
 glitch bands for about 0.32 seconds every 1.8 seconds. Reduced motion stops these
 animations. Small side accents appear on text buttons.
 
@@ -144,7 +144,7 @@ rendering. Imported app backgrounds remain separate from switcher content.
 
 Choose one of four included backgrounds or **Load from PC**. Imported files are
 copied as static PNGs, up to 2048 × 2048, into the XDG data directory under
-`wallpaper-lab/app-backgrounds/`. The original can then be moved or removed.
+`wallpaper-studio/app-backgrounds/`. The original can then be moved or removed.
 **Restore theme** selects the theme's first included background. Invalid images
 retain the previous selection.
 

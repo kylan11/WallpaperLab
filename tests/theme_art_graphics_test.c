@@ -10,7 +10,7 @@ static Color surface;
 static int preset,design,motion;
 static int ActiveThemeDesign(void){return design;}
 static int ActiveBackgroundPreset(void){return preset;}
-static int lab_option(const char* key){return motion;}
+static int studio_option(const char* key){return motion;}
 static Color ThemeHex(unsigned int c){return (Color){c>>16,(c>>8)&255,c&255,255};}
 #include "strawberry_ui.h"
 #include "pixel_ui.h"
@@ -23,7 +23,7 @@ int main(int argc,char** argv){
  SetConfigFlags(FLAG_WINDOW_HIDDEN);InitWindow(1280,720,"Theme artwork verification");
  RenderTexture2D target=LoadRenderTexture(1280,720);
  for(design=1;design<=3;design+=2){
-  LabTheme theme=labThemes[LabDefaultPalette(design)];AppTheme.bg=ThemeHex(theme.bg);surface=ThemeHex(theme.surface);AppTheme.text=ThemeHex(theme.text);AppTheme.border=ThemeHex(theme.accent);
+  StudioTheme theme=studioThemes[StudioDefaultPalette(design)];AppTheme.bg=ThemeHex(theme.bg);surface=ThemeHex(theme.surface);AppTheme.text=ThemeHex(theme.text);AppTheme.border=ThemeHex(theme.accent);
   for(preset=0;preset<4;preset++){
    BeginTextureMode(target);ClearBackground(BLANK);if(design==1)BerryBackdrop(1280,720);else PixelBackdrop(1280,720);EndTextureMode();save(target,argv[1],TextFormat("art-%d-%d",design,preset));
   }
@@ -36,7 +36,7 @@ int main(int argc,char** argv){
  DrawText("ARCADE / CHARACTER & CONTROL STUDY",32,20,24,AppTheme.text);
  for(int kind=0;kind<4;kind++)for(int frame=0;frame<2;frame++)ArcadeHero(40+kind*290,76+frame*110,5,kind,frame);
  for(int i=0;i<4;i++){
-  AppTheme.border=ThemeHex(labThemes[17+i].accent);
+  AppTheme.border=ThemeHex(studioThemes[17+i].accent);
   ArcadeButton((Rectangle){40+i*300,350,240,48},surface);
   ArcadeButton((Rectangle){40+i*300,420,240,48},AppTheme.border);
   ArcadeButton((Rectangle){50+i*300,490,44,44},surface);

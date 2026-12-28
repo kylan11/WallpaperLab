@@ -6,7 +6,7 @@
 #include <cstring>
 #include <fstream>
 #include <algorithm>
-namespace lab::login {
+namespace studio::login {
 std::vector<Session> sessions(const fs::path& directory){
     std::vector<Session> result;std::error_code ec;
     for(auto& entry:fs::directory_iterator(directory,ec)){
@@ -53,7 +53,7 @@ std::string sessionCommand(const Session& session,bool journalAvailable){
     auto program=fs::path(session.command.front()).filename();
     std::string command;
     if(journalAvailable && (program=="start-hyprland"||program=="Hyprland"))
-        command="/usr/bin/systemd-cat --identifier=wallpaper-lab-hyprland --";
+        command="/usr/bin/systemd-cat --identifier=wallpaper-studio-hyprland --";
     for(const auto& argument:session.command){
         auto quoted=g_shell_quote(argument.c_str());
         if(!command.empty())command+=' ';

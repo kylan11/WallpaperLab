@@ -61,7 +61,7 @@ diff --git a/src/WallpaperEngine/Render/RenderContext.cpp b/src/WallpaperEngine/
  
 +    // Explicit opt-in framebuffer evidence, also usable behind a lock screen.
 +    // Normal rendering does not create screenshots or touch this path.
-+    if (const char* directory = std::getenv ("WALLPAPER_LAB_SPAN_CAPTURE")) {
++    if (const char* directory = std::getenv ("WALLPAPER_STUDIO_SPAN_CAPTURE")) {
 +        static std::set<std::string> captured;
 +        const auto wallpaper = m_wallpapers.find (viewport->name);
 +        if (m_driver.getFrameCounter () >= 120 && !captured.contains (viewport->name)
@@ -118,7 +118,7 @@ new file mode 100644
 +    return result;
 +}
 +inline const Rects& configured(){
-+    static const Rects value=[](){const char* raw=std::getenv("WALLPAPER_LAB_SPAN_LAYOUT");return raw&&*raw?parse(raw):Rects{};}();
++    static const Rects value=[](){const char* raw=std::getenv("WALLPAPER_STUDIO_SPAN_LAYOUT");return raw&&*raw?parse(raw):Rects{};}();
 +    return value;
 +}
 +inline glm::ivec4 rect(const std::string& name,const glm::ivec2& position,const glm::ivec2& size){

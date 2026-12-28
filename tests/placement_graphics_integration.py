@@ -8,7 +8,7 @@ app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
 def run(*args,env=None):return subprocess.check_output([str(x) for x in args],text=True,env=env)
 def identity(pid):
     r=pathlib.Path('/proc')/str(pid);return str((r/'exe').readlink()),(r/'stat').read_text().rsplit(')',1)[1].split()[19]
-installed=pathlib.Path.home()/'.local/bin/wallpaper-lab';before=json.loads(run(installed,'--status'))
+installed=pathlib.Path.home()/'.local/bin/wallpaper-studio';before=json.loads(run(installed,'--status'))
 layout=json.loads(run(app,'--display-layout'));rects=layout['renderer'];displays=layout['outputs'];assert len(displays)==2
 valid=next(r for r in json.loads(run(app,'--list')) if not r['reason']);plan=json.loads(run(app,'--plan',valid['id']));assets=plan[plan.index('--assets-dir')+1]
 fixture=out/'fixture';fixture.mkdir(exist_ok=True)
@@ -18,8 +18,8 @@ envbase=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out
 for label,x,y in [('center',0,0),('right',.4,0),('down',0,.4)]:
     d=out/label;d.mkdir(exist_ok=True)
     for old in d.glob('*.ppm'):old.unlink()
-    env=envbase|{'WALLPAPER_LAB_SPAN_CAPTURE':str(d)}
-    args=[str(app),'--render','--assets-dir',assets,'--fps','30','--volume','0','--no-fullscreen-pause','--scaling','stretch','--screen-span',','.join(rects),'--bg',str(fixture),'--lab-layout',json.dumps(rects),'--lab-position',json.dumps({'x':x,'y':y,'zoom':2})]
+    env=envbase|{'WALLPAPER_STUDIO_SPAN_CAPTURE':str(d)}
+    args=[str(app),'--render','--assets-dir',assets,'--fps','30','--volume','0','--no-fullscreen-pause','--scaling','stretch','--screen-span',','.join(rects),'--bg',str(fixture),'--studio-layout',json.dumps(rects),'--studio-position',json.dumps({'x':x,'y':y,'zoom':2})]
     with (d/'renderer.log').open('w') as log:
         child=subprocess.Popen(args,env=env,stdout=log,stderr=log,start_new_session=True);owner=None
         try:

@@ -13,13 +13,13 @@ installer = runpy.run_path(repo / 'scripts/beta-install.py')
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     env = dict(os.environ, XDG_STATE_HOME=tmp)
-    popup = root / 'wallpaper-lab/popup'
+    popup = root / 'wallpaper-studio/popup'
     popup.mkdir(parents=True)
     state = popup / 'event.json'
     state.write_text(json.dumps(dict(epoch='abc', session=4, steps=1, commit=False, done=False)))
     runtime = root / 'runtime with spaces'
     runtime.mkdir()
-    stub = runtime / 'wallpaper-lab'
+    stub = runtime / 'wallpaper-studio'
     stub.write_text('#!/bin/sh\nexit 42\n')
     stub.chmod(0o755)
     helper = repo / 'assets/carousel_event.py'

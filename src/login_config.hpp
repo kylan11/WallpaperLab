@@ -1,7 +1,7 @@
 #pragma once
 #include "catalog.hpp"
 #include <array>
-namespace lab::login {
+namespace studio::login {
 inline constexpr std::array<const char*,3> widgets={"clock","date","login"};
 json defaults();
 fs::path adminHelper();

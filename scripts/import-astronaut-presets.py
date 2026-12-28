@@ -84,7 +84,7 @@ def generate():
             login['astronaut'].update(field_y=(573-padding)/fh, button_y=(708-padding)/fh,
                                      session_y=(994-padding)/fh, keyboard_y=(1019-padding)/fh)
         data = dict(font=c['Font'], accent=c['LoginButtonBackgroundColor'], grid=dict(visible=False,snap=True,step=.025), widgets=dict(clock=clock,date=date,login=login))
-        preset = dict(format='wallpaper-lab-login-preset',version=1,kind='ui',name='Astronaut · '+filename.stem.replace('_',' ').replace('-',' ').title(),data=data,
+        preset = dict(format='wallpaper-studio-login-preset',version=1,kind='ui',name='Astronaut · '+filename.stem.replace('_',' ').replace('-',' ').title(),data=data,
                       provenance=dict(project='sddm-astronaut-theme',author='Keyitdev',commit=PIN,source='Themes/'+filename.name,license='GPL-3.0-or-later'))
         (DEST/'presets'/f'{filename.stem}.json').write_text(json.dumps(preset,indent=2)+'\n')
     for icon in ['User','Password','Password2','Shutdown','Reboot','Suspend','Hibernate']:

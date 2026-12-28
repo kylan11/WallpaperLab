@@ -12,12 +12,12 @@ def wait(fn):
         if found:return found
         time.sleep(.05)
     raise AssertionError('Window/input condition timed out')
-before=json.loads(run(pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'))
+before=json.loads(run(pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'))
 with tempfile.TemporaryDirectory(prefix='display-ui-',dir=a.output.resolve()) as tmp,(a.output/'test.log').open('w') as log:
     root=pathlib.Path(tmp);fixture=root/'library/1';fixture.mkdir(parents=True)
     (fixture/'project.json').write_text(json.dumps({'title':'Display UI fixture','type':'web','file':'index.html'}));(fixture/'index.html').write_text('<html></html>')
     socket=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'display-ui-{os.getpid()}.sock'
-    env=os.environ|{'XDG_CONFIG_HOME':str(root/'config'),'XDG_STATE_HOME':str(root/'state'),'WALLPAPER_LAB_LIBRARY':str(root/'library'),'WALLPAPER_LAB_UI_STATE':str(root/'ui.json'),'YDOTOOL_SOCKET':str(socket)}
+    env=os.environ|{'XDG_CONFIG_HOME':str(root/'config'),'XDG_STATE_HOME':str(root/'state'),'WALLPAPER_STUDIO_LIBRARY':str(root/'library'),'WALLPAPER_STUDIO_UI_STATE':str(root/'ui.json'),'YDOTOOL_SOCKET':str(socket)}
     daemon=subprocess.Popen(['ydotoold','--socket-path='+str(socket)],stdout=log,stderr=log);ui=None
     try:
         wait(socket.exists);time.sleep(1.5);ui=subprocess.Popen([str(app)],env=env,stdout=log,stderr=log)
@@ -50,10 +50,10 @@ with tempfile.TemporaryDirectory(prefix='display-ui-',dir=a.output.resolve()) as
         drag_left(False);click(lambda w:w['size'][0]-190,lambda w:w['size'][1]-111)
         restored=layout();assert abs(restored['outputs'][0]['rect'][1]-restored['outputs'][1]['rect'][1])<1,restored
         results['drag_back_and_edge_snap']=True
-        plan=json.loads(run(app,'--plan','1',env=env));assert json.loads(plan[plan.index('--lab-layout')+1])==restored['renderer']
+        plan=json.loads(run(app,'--plan','1',env=env));assert json.loads(plan[plan.index('--studio-layout')+1])==restored['renderer']
         results['saved_positions_reach_renderer_plan']=True
-        assert list((root/'state/wallpaper-lab/backups').glob('display-*/settings.json'));results['preference_backups_created']=True
-        assert not (root/'state/wallpaper-lab/running.json').exists();results['no_renderer_started']=True
+        assert list((root/'state/wallpaper-studio/backups').glob('display-*/settings.json'));results['preference_backups_created']=True
+        assert not (root/'state/wallpaper-studio/running.json').exists();results['no_renderer_started']=True
     finally:
         if ui and ui.poll() is None:
             w=window()
@@ -61,5 +61,5 @@ with tempfile.TemporaryDirectory(prefix='display-ui-',dir=a.output.resolve()) as
             ui.terminate();ui.wait(timeout=5)
         daemon.terminate();daemon.wait(timeout=5);socket.unlink(missing_ok=True)
         (a.output/'results.json').write_text(json.dumps(results,indent=2)+'\n')
-assert json.loads(run(pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'))==before
+assert json.loads(run(pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'))==before
 results['personal_renderer_preserved']=True;(a.output/'results.json').write_text(json.dumps(results,indent=2)+'\n');print(json.dumps(results,indent=2))

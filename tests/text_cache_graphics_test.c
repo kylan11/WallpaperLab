@@ -5,14 +5,14 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
-static const char* lab_font_family(void){return "Sans";}
-static int lab_font_revision(void){return 1;}
-static int lab_font_selected(void){return 0;}
-static const char* lab_font_name(int i){(void)i;return "Sans";}
-static int lab_option(const char* key){(void)key;return 1;}
+static const char* studio_font_family(void){return "Sans";}
+static int studio_font_revision(void){return 1;}
+static int studio_font_selected(void){return 0;}
+static const char* studio_font_name(int i){(void)i;return "Sans";}
+static int studio_option(const char* key){(void)key;return 1;}
 #include "shaped_text.h"
 int main(int argc,char** argv){
- SetTraceLogLevel(LOG_ERROR);InitWindow(1280,720,"Wallpaper Lab text cache regression");SetTargetFPS(60);
+ SetTraceLogLevel(LOG_ERROR);InitWindow(1280,720,"Wallpaper Studio text cache regression");SetTargetFPS(60);
  unsigned before=shapedRasterizations;
  for(int n=0;n<3000;n++){char label[80];snprintf(label,sizeof(label),"Workshop title measurement %d",n);MeasureShaped(label,14);}
  if(shapedRasterizations!=before)return 2;

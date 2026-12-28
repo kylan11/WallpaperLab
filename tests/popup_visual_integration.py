@@ -2,12 +2,12 @@
 """Live graphical checks with isolated XDG state; no keyboard injection or rendering."""
 import argparse,json,os,pathlib,subprocess,tempfile,time
 
-p=argparse.ArgumentParser();p.add_argument('--desktop',action='store_true');p.add_argument('--capture-canvas',action='store_true');p.add_argument('--output',required=True);p.add_argument('--app',type=pathlib.Path,default=pathlib.Path.home()/'.local/bin/wallpaper-lab');args=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--desktop',action='store_true');p.add_argument('--capture-canvas',action='store_true');p.add_argument('--output',required=True);p.add_argument('--app',type=pathlib.Path,default=pathlib.Path.home()/'.local/bin/wallpaper-studio');args=p.parse_args()
 if not args.desktop:p.error('--desktop required: briefly opens popup windows')
 out=pathlib.Path(args.output);out.mkdir(parents=True,exist_ok=True)
 app=args.app.resolve()
 def run(*cmd):return subprocess.check_output([str(x) for x in cmd],text=True)
-def windows():return [w for w in json.loads(run('hyprctl','clients','-j')) if w['title']=='Wallpaper Lab Carousel']
+def windows():return [w for w in json.loads(run('hyprctl','clients','-j')) if w['title']=='Wallpaper Studio Carousel']
 def wait(fn,timeout=5):
     until=time.monotonic()+timeout
     while time.monotonic()<until:
@@ -19,31 +19,31 @@ def close(w):
     proc=pathlib.Path('/proc')/str(w['pid'])
     if not proc.exists():return
     identity=(os.readlink(proc/'exe'),(proc/'stat').read_text().rsplit(')',1)[1].split()[19])
-    data=pathlib.Path(os.environ.get('XDG_DATA_HOME') or pathlib.Path.home()/'.local/share')/'wallpaper-lab'
+    data=pathlib.Path(os.environ.get('XDG_DATA_HOME') or pathlib.Path.home()/'.local/share')/'wallpaper-studio'
     receipt=data/'installation.json'
-    runtime=pathlib.Path(json.loads(receipt.read_text())['runtime']) if receipt.exists() else pathlib.Path.home()/'.local/share/wallpaper-lab/runtime'
-    assert identity[0]==str(app if args.app != pathlib.Path.home()/'.local/bin/wallpaper-lab' else runtime/'wallpaper-lab')
+    runtime=pathlib.Path(json.loads(receipt.read_text())['runtime']) if receipt.exists() else pathlib.Path.home()/'.local/share/wallpaper-studio/runtime'
+    assert identity[0]==str(app if args.app != pathlib.Path.home()/'.local/bin/wallpaper-studio' else runtime/'wallpaper-studio')
     assert identity==(os.readlink(proc/'exe'),(proc/'stat').read_text().rsplit(')',1)[1].split()[19])
     run('hyprctl','eval',f'hl.dispatch(hl.dsp.window.close({{window="pid:{w["pid"]}"}}))')
 def shot(w,name):
     x,y=w['at'];width,height=w['size'];run('grim','-g',f'{x},{y} {width}x{height}',out/(name+'.png'))
 
 valid=[r['path'] for r in json.loads(run(app,'--list')) if not r['reason']]
-personal=json.loads((pathlib.Path.home()/'.config/wallpaper-lab/carousel.json').read_text())
+personal=json.loads((pathlib.Path.home()/'.config/wallpaper-studio/carousel.json').read_text())
 favorites=[path for path in personal if path in valid][:4]
 assert favorites
 workers=[];owned=set();results={}
 with tempfile.TemporaryDirectory(prefix='wallpaper-motion-') as tmp, (out/'test.log').open('w') as log:
-    root=pathlib.Path(tmp);config=root/'config/wallpaper-lab';config.mkdir(parents=True)
+    root=pathlib.Path(tmp);config=root/'config/wallpaper-studio';config.mkdir(parents=True)
     env=os.environ|{'XDG_CONFIG_HOME':str(root/'config'),'XDG_STATE_HOME':str(root/'state')}
     def event(session,steps,action):
         child_env=env.copy()
         if args.capture_canvas:
             capture=(out/f'canvas-{session}').resolve();capture.mkdir(exist_ok=True)
-            child_env['WALLPAPER_LAB_POPUP_CAPTURE']=str(capture)
+            child_env['WALLPAPER_STUDIO_POPUP_CAPTURE']=str(capture)
         worker=subprocess.Popen([str(app),'--carousel-event','visual',str(session),str(steps),action],env=child_env,stdout=log,stderr=log)
         workers.append(worker);owned.add(worker.pid);return worker
-    def state():return json.loads((root/'state/wallpaper-lab/popup/event.json').read_text())
+    def state():return json.loads((root/'state/wallpaper-studio/popup/event.json').read_text())
     try:
         (config/'carousel.json').write_text(json.dumps(favorites))
         for mode in range(4):
@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory(prefix='wallpaper-motion-') as tmp, (out/'test.
         owned.add(second['pid']);time.sleep(.2);assert state()['session']==6 and not state()['done']
         close(second);wait(lambda:state()['done']);wait(lambda:not any(w['pid'] in owned for w in windows()))
         results['new_session_during_fade_out']=True
-        assert not (root/'state/wallpaper-lab/running.json').exists(),'Visual test unexpectedly started a renderer'
+        assert not (root/'state/wallpaper-studio/running.json').exists(),'Visual test unexpectedly started a renderer'
     finally:
         for w in windows():
             if w['pid'] in owned:close(w)

@@ -7,7 +7,7 @@
 #include <cmath>
 #include "WallpaperEngine/Render/Helpers/WallpaperPlacement.h"
 #include <iostream>
-using namespace lab;
+using namespace studio;
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 template<class F>void rejects(F f,const char* message){bool failed=false;try{f();}catch(...){failed=true;}require(failed,message);}
 int main(){try{

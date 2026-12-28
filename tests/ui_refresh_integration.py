@@ -15,15 +15,15 @@ def wait(fn):
   if value:return value
   time.sleep(.05)
  raise AssertionError('UI condition timed out')
-installed=pathlib.Path.home()/'.local/bin/wallpaper-lab';before=json.loads(run(installed,'--status'))
+installed=pathlib.Path.home()/'.local/bin/wallpaper-studio';before=json.loads(run(installed,'--status'))
 with tempfile.TemporaryDirectory(prefix='ui-fixtures-',dir=a.output.resolve()) as tmp,(a.output/'mouse.log').open('w') as log:
- root=pathlib.Path(tmp);config=root/'config/wallpaper-lab';library=root/'library';config.mkdir(parents=True)
+ root=pathlib.Path(tmp);config=root/'config/wallpaper-studio';library=root/'library';config.mkdir(parents=True)
  for index,tags in [(1,['3840 x 1080','5120 x 1440']),(2,['1920 x 1080'])]:
   project=library/str(index);project.mkdir(parents=True)
   (project/'project.json').write_text(json.dumps({'title':f'Fixture {index}','type':'web','file':'index.html','tags':tags}))
   (project/'index.html').write_text('<!doctype html><html><style>html,body{margin:0;width:100%;height:100%;background:linear-gradient(45deg,#216ca0,#c5ebad)}</style></html>')
  socket=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'wallpaper-ui-{os.getpid()}.sock';statefile=root/'ui-state.json'
- env=os.environ|{'XDG_CONFIG_HOME':str(root/'config'),'XDG_STATE_HOME':str(root/'state'),'XDG_DATA_HOME':str(root/'data'),'WALLPAPER_LAB_LIBRARY':str(library),'YDOTOOL_SOCKET':str(socket),'WALLPAPER_LAB_UI_STATE':str(statefile)}
+ env=os.environ|{'XDG_CONFIG_HOME':str(root/'config'),'XDG_STATE_HOME':str(root/'state'),'XDG_DATA_HOME':str(root/'data'),'WALLPAPER_STUDIO_LIBRARY':str(library),'YDOTOOL_SOCKET':str(socket),'WALLPAPER_STUDIO_UI_STATE':str(statefile)}
  daemon=subprocess.Popen(['ydotoold','--socket-path='+str(socket)],stdout=log,stderr=log);ui=None
  try:
   wait(socket.exists);time.sleep(2);ui=subprocess.Popen([str(app)],env=env,stdout=log,stderr=log)
@@ -37,17 +37,17 @@ with tempfile.TemporaryDirectory(prefix='ui-fixtures-',dir=a.output.resolve()) a
   def click(x,y):
    run('hyprctl','eval',f'hl.dispatch(hl.dsp.focus({{window="pid:{ui.pid}"}}))');time.sleep(.2);move(x,y);time.sleep(.08);run('ydotool','click','0xC0',env=env);time.sleep(.22)
   def active(index):
-   path=root/'state/wallpaper-lab/running.json'
+   path=root/'state/wallpaper-studio/running.json'
    return path.exists() and json.loads(path.read_text()).get('path')==str(library/str(index))
   click(lambda w:20+geometry()['tile']-24,208)
   assert (config/'carousel.json').exists(),'Pointer did not reach library: session may be locked'
   results['star_add']=json.loads((config/'carousel.json').read_text())==[str(library/'1')]
   click(120,300);wait(lambda:active(1));assert state()['detail'];results['click_applies_without_button']=True
   time.sleep(.5);track=geometry()['position'][0];profiles=config/'wallpaper_profiles.json'
-  first_process=json.loads((root/'state/wallpaper-lab/running.json').read_text())
+  first_process=json.loads((root/'state/wallpaper-studio/running.json').read_text())
   move(track[0]+track[2]/2,track[1]);run('ydotool','click','0x40',env=env);time.sleep(.25);(a.output/'drag-start.json').write_text(json.dumps(geometry(),indent=2));run('ydotool','mousemove','--',str(round(track[2]*.2)),'0',env=env);time.sleep(.4);(a.output/'drag-move.json').write_text(json.dumps(geometry(),indent=2));run('ydotool','click','0x80',env=env)
   wait(lambda:profiles.exists() and 0.05<json.loads(profiles.read_text())[str(library/'1')]['position']['x']<=1)
-  assert json.loads((root/'state/wallpaper-lab/running.json').read_text())==first_process;results['position_drag_without_restart_or_apply']=True
+  assert json.loads((root/'state/wallpaper-studio/running.json').read_text())==first_process;results['position_drag_without_restart_or_apply']=True
   click(*geometry()['center']);wait(lambda:json.loads(profiles.read_text())[str(library/'1')]['position']['x']==0);results['center_resets_saved_position']=True
   click(*geometry()['header']['filter']);wait(lambda:geometry()['filter_width']>0)
   # Collapse the single-monitor accordion; dual remains expanded by default.

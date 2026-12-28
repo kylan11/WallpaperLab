@@ -69,7 +69,7 @@ The initial beta targets up-to-date Arch x86_64 with Hyprland. Future package
 manager/SONAME changes can require a rebuild. Do not advertise Windows/macOS or
 all Linux compositors as supported by this artifact.
 
-Attach `scripts/download-install.sh` as `Install-Wallpaper-Lab.sh` and include its
+Attach `scripts/download-install.sh` as `Install-Wallpaper-Studio.sh` and include its
 hash in SHA256SUMS. Use exact `/releases/download/v0.x.y-beta.N/…` URLs: GitHub's
 stable-only `/releases/latest` endpoint does not select prereleases. The helper is
 pinned to the release beside it; it must not silently fetch an older stable build.
@@ -81,7 +81,7 @@ current beta. Older application version strings remain historical. A future stab
 1.0 requires an explicit maintainer decision and deliberate version-policy changes,
 not simply changing a GitHub release checkbox.
 
-The icon master is `assets/wallpaper-lab.svg`. Run
+The icon master is `assets/wallpaper-studio.svg`. Run
 `python3 scripts/generate-icon.py` with librsvg installed to regenerate the PNG
 and embedded window icon. Both installers write the SVG before the
 menu entry. Keep the absolute SVG path in the entry’s `Icon` field so existing

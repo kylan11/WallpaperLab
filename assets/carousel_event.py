@@ -15,7 +15,7 @@ def deliver(epoch, session, steps, action):
             or not steps.isascii() or not steps.isdecimal() or not 1 <= int(steps) <= 1000000):
         return False
     state = os.environ.get('XDG_STATE_HOME', os.path.expanduser('~/.local/state'))
-    directory = os.path.join(state, 'wallpaper-lab', 'popup')
+    directory = os.path.join(state, 'wallpaper-studio', 'popup')
     path = os.path.join(directory, 'event.json')
     with open(os.path.join(directory, 'events.lock'), 'a') as events, \
             open(os.path.join(directory, 'instance.lock'), 'r') as host:

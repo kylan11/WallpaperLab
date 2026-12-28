@@ -3,7 +3,7 @@
 #include <cmath>
 #include <limits>
 #include <set>
-namespace lab {
+namespace studio {
 std::vector<Display> parseDisplays(const json& list){
     std::vector<Display> result;std::set<std::string> seen;
     if(!list.is_array())return result;

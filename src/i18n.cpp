@@ -5,7 +5,7 @@
 #include <mutex>
 #include <nlohmann/json.hpp>
 #include "translations_data.h"
-namespace lab {
+namespace studio {
 static constexpr const char* codes[]={"it","en","de","es","fr","pt","nl","pl","ro","sv","zh-CN","zh-TW","ja","ko","hi","ru","ar","bn","id","tr","vi","ur"};
 static constexpr const char* names[]={"Italiano","English","Deutsch","Español","Français","Português","Nederlands","Polski","Română","Svenska","简体中文","繁體中文","日本語","한국어","हिन्दी","Русский","العربية","বাংলা","Bahasa Indonesia","Türkçe","Tiếng Việt","اردو"};
 static std::atomic<int> language{0};
@@ -50,4 +50,4 @@ std::string diagnosticText(const std::string& raw){
  return translate(key?key->c_str():"Operazione non riuscita. Dettagli nel registro.");
 }
 }
-extern "C" const char* lab_tr(const char* key){return lab::translate(key);}
+extern "C" const char* studio_tr(const char* key){return studio::translate(key);}

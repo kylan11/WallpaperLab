@@ -5,7 +5,7 @@
 #include <regex>
 #include <thread>
 #include <sys/wait.h>
-namespace lab {
+namespace studio {
 inline constexpr const char* awwwTransitions[]={"none","simple","fade","left","right","top","bottom","wipe","wave","grow","center","any","outer","random"};
 inline constexpr const char* awwwPositions[]={"cursor","center","top","left","right","bottom","top-left","top-right","bottom-left","bottom-right"};
 inline bool usesAwww(const Item& item,const json& prefs){return prefs.value("wallpaper_backend",0)==1&&item.origin=="local"&&item.type=="image";}
@@ -99,7 +99,7 @@ inline void runWallpaperPostHook(const Item& item,const json& prefs){
  try{
   // Keep the command output under capture's byte and time limits. Append the
   // subshell's status after its output so failures still have a useful log.
-  auto result=capture({"/bin/sh","-c","export WALLPAPER_PATH=\"$1\"\n(\n"+hook+"\n) 2>&1\nprintf '\\n%d' \"$?\"\n","wallpaper-lab-post-hook",awwwImage(item).string()});
+  auto result=capture({"/bin/sh","-c","export WALLPAPER_PATH=\"$1\"\n(\n"+hook+"\n) 2>&1\nprintf '\\n%d' \"$?\"\n","wallpaper-studio-post-hook",awwwImage(item).string()});
   auto end=result.empty()?std::string::npos:result[0].rfind('\n');
   bool ok=end!=std::string::npos&&result[0].substr(end+1)=="0";
   writePrivateFile(stateDir()/"post-hook.log",end==std::string::npos

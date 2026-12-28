@@ -28,7 +28,7 @@
 #include <chrono>
 int engineMain(int,char**,const std::string&);
 namespace {
-using namespace lab;using namespace lab::login;
+using namespace studio;using namespace studio::login;
 json document;CanvasState state;bool active=false,quit=false;std::unique_ptr<Auth> auth;
 // Only the dedicated greeter receives a private notification socket.
 int releaseSocket=-1;
@@ -85,7 +85,7 @@ void pollLogin(){
     }
     if(auth->phase==Auth::Phase::Started){
         // Remember identities only. Never persist PAM messages or responses.
-        if(const char* storage=getenv("WALLPAPER_LAB_LOGIN_STATE"))try{writeJson(fs::path(storage)/"last-session.json",{{"username",state.username},{"session",choices.at(selectedSession).id}});}catch(...){}
+        if(const char* storage=getenv("WALLPAPER_STUDIO_LOGIN_STATE"))try{writeJson(fs::path(storage)/"last-session.json",{{"username",state.username},{"session",choices.at(selectedSession).id}});}catch(...){}
         wipe();
         state.busy=true;
         sessionStarted=true;
@@ -93,7 +93,7 @@ void pollLogin(){
         // Never block authentication on a sleeping output's frame callback.
         for(const auto& [name,overlay]:overlays)pendingOverlays.insert(name);
         releaseBy=seconds()+.045;
-        std::cout<<"WALLPAPER_LAB_LOGIN_STARTED\n"<<std::flush;
+        std::cout<<"WALLPAPER_STUDIO_LOGIN_STARTED\n"<<std::flush;
     }
 }
 GLuint compile(GLenum kind,const char* text){GLuint id=glCreateShader(kind);glShaderSource(id,1,&text,nullptr);glCompileShader(id);GLint ok;glGetShaderiv(id,GL_COMPILE_STATUS,&ok);if(!ok)throw std::runtime_error("Native login shader compilation failed");return id;}
@@ -104,14 +104,14 @@ void initializeGL(){
 }
 #include "login_blur.inc"
 }
-extern "C" void wallpaper_lab_login_output(const char* output){activeOutput=output;}
-extern "C" const char* wallpaper_lab_login_resolution(){
+extern "C" void wallpaper_studio_login_output(const char* output){activeOutput=output;}
+extern "C" const char* wallpaper_studio_login_resolution(){
     if(!active)return nullptr;
     auto it=outputLimits.find(activeOutput);
     return it==outputLimits.end()?nullptr:it->second.c_str();
 }
-extern "C" int wallpaper_lab_login_animating(){return active&&seconds()<animationUntil;}
-extern "C" int wallpaper_lab_login_scene_due(const void* wallpaper){
+extern "C" int wallpaper_studio_login_animating(){return active&&seconds()<animationUntil;}
+extern "C" int wallpaper_studio_login_scene_due(const void* wallpaper){
     if(!active)return 1;
     auto& deadline=sceneDeadlines[wallpaper];
     const double now=seconds();
@@ -119,14 +119,14 @@ extern "C" int wallpaper_lab_login_scene_due(const void* wallpaper){
     deadline=std::clamp(deadline+sceneInterval,now+.5*sceneInterval,now+sceneInterval);
     return 1;
 }
-extern "C" int wallpaper_lab_login_image(float* values){
+extern "C" int wallpaper_studio_login_image(float* values){
     if(!active)return 0;auto image=outputImages.find(activeOutput);if(image==outputImages.end())image=outputImages.find("default");if(image==outputImages.end())return 0;std::copy(image->second.begin(),image->second.end(),values);return 1;
 }
-extern "C" const char* wallpaper_lab_login_property(const char* key){
+extern "C" const char* wallpaper_studio_login_property(const char* key){
     static std::string value;auto it=outputProfiles.find(activeOutput);if(it==outputProfiles.end())it=outputProfiles.find("default");if(it==outputProfiles.end()||!it->second.contains(key))return nullptr;auto& property=it->second.at(key);value=property.is_string()?property.get<std::string>():property.dump();return value.c_str();
 }
-extern "C" int wallpaper_lab_login_active(){return active;}
-extern "C" int wallpaper_lab_login_quit(){
+extern "C" int wallpaper_studio_login_active(){return active;}
+extern "C" int wallpaper_studio_login_quit(){
     if(!active)return 0;
     if(!sessionStarted)return quit;
     if(!pendingOverlays.empty()&&seconds()<releaseBy)return 0;
@@ -142,9 +142,9 @@ extern "C" int wallpaper_lab_login_quit(){
     }
     return 1;
 }
-extern "C" int wallpaper_lab_login_paused(){return active&&state.paused;}
-extern "C" float wallpaper_lab_login_time(float now){static float previous=0,elapsed=0;if(!previous)previous=now;if(!state.paused)elapsed+=now-previous;previous=now;return elapsed;}
-extern "C" void wallpaper_lab_login_draw(const char* name,int x,int y,int w,int h){
+extern "C" int wallpaper_studio_login_paused(){return active&&state.paused;}
+extern "C" float wallpaper_studio_login_time(float now){static float previous=0,elapsed=0;if(!previous)previous=now;if(!state.paused)elapsed+=now-previous;previous=now;return elapsed;}
+extern "C" void wallpaper_studio_login_draw(const char* name,int x,int y,int w,int h){
     if(!active)return;
     try{
         pollLogin();
@@ -163,10 +163,10 @@ extern "C" void wallpaper_lab_login_draw(const char* name,int x,int y,int w,int 
         }
         glViewport(x,y,w,h);glDisable(GL_DEPTH_TEST);glDisable(GL_SCISSOR_TEST);glDisable(GL_CULL_FACE);blurBackdrop(name,x,y,w,h);glEnable(GL_BLEND);glBlendEquation(GL_FUNC_ADD);glBlendFuncSeparate(GL_ONE,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);glUseProgram(program);glBindVertexArray(vao);glBindTexture(GL_TEXTURE_2D,image.texture);glUniform1i(glGetUniformLocation(program,"overlay"),0);glUniform1f(glGetUniformLocation(program,"opacity"),ease((now-shownAt)/.28));glDrawArrays(GL_TRIANGLES,0,6);
         glBindTexture(GL_TEXTURE_2D,oldTexture);glActiveTexture(oldActive);glBindVertexArray(oldVao);glUseProgram(oldProgram);glViewport(oldViewport[0],oldViewport[1],oldViewport[2],oldViewport[3]);glBlendFuncSeparate(srcRGB,dstRGB,srcA,dstA);glBlendEquationSeparate(eqRGB,eqA);if(!blend)glDisable(GL_BLEND);if(depth)glEnable(GL_DEPTH_TEST);if(scissor)glEnable(GL_SCISSOR_TEST);if(cull)glEnable(GL_CULL_FACE);
-        static bool ready=false;if(!ready){std::cout<<"WALLPAPER_LAB_LOGIN_READY\n"<<std::flush;ready=true;}
+        static bool ready=false;if(!ready){std::cout<<"WALLPAPER_STUDIO_LOGIN_READY\n"<<std::flush;ready=true;}
     }catch(const std::exception& e){if(diagnostic!=e.what()){diagnostic=e.what();std::cerr<<"Login drawing failed: "<<diagnostic<<'\n';}quit=true;}
 }
-extern "C" void wallpaper_lab_login_symbol(unsigned symbol){
+extern "C" void wallpaper_studio_login_symbol(unsigned symbol){
     if(!active||sessionStarted)return;
     if(state.powerConfirm>=0){if(symbol==XKB_KEY_Escape){state.powerConfirm=-1;touch();}else if(symbol==XKB_KEY_Return){int action=state.powerConfirm;state.powerConfirm=-1;powerAction(action);}return;}
     if(state.keyboardOpen&&symbol==XKB_KEY_Escape){state.keyboardOpen=false;touch();return;}
@@ -190,13 +190,13 @@ extern "C" void wallpaper_lab_login_symbol(unsigned symbol){
         else if(symbol==XKB_KEY_Delete){motion.erased(g_utf8_strlen(value.c_str(),state.cursor),state.focus);value.erase(state.cursor,after-state.cursor);}else return;touch(true);
     }
 }
-extern "C" void wallpaper_lab_login_text(unsigned code){
+extern "C" void wallpaper_studio_login_text(unsigned code){
     if(!active||state.busy||state.menuOpen||state.powerConfirm>=0||code<32||code==127||code>0x10ffff||state.focus==2)return;
     auto& value=state.focus==0?state.username:state.input;if(value.size()>512)return;
     if(state.focus==0&&auth&&auth->phase!=Auth::Phase::Idle&&auth->phase!=Auth::Phase::Error)return;
     char bytes[8]{};int n=g_unichar_to_utf8(code,bytes);state.cursor=std::clamp(state.cursor,0,int(value.size()));motion.inserted(g_utf8_strlen(value.c_str(),state.cursor),seconds(),state.focus);value.insert(state.cursor,bytes,n);state.cursor+=n;explicit_bzero(bytes,sizeof(bytes));touch(true);
 }
-extern "C" void wallpaper_lab_login_pointer(const char* output,double x,double y,int pressed){
+extern "C" void wallpaper_studio_login_pointer(const char* output,double x,double y,int pressed){
     if(!active||!showUI(output))return;if(x>=0&&y>=0){pointerX=x;pointerY=y;}if(state.busy)return;
     int action=hit(document,pointerX,pointerY,&state);
     int hover=action>=10&&action<=13?action-10:-1;
@@ -207,24 +207,24 @@ extern "C" void wallpaper_lab_login_pointer(const char* output,double x,double y
     if(action==301){state.powerConfirm=-1;touch();return;}
     if(action==14){state.keyboardOpen=!state.keyboardOpen;if(state.focus==2)focus(1);touch();return;}
     if(action==15){state.reveal=!state.reveal;touch();return;}
-    if(action>=200&&action<250){std::string letters;for(auto& row:keyRows)letters+=row;int index=action-200;if(index<int(letters.size())){char code=letters[index];if(state.keyboardShift){std::string from="1234567890-=[];',./",to="!@#$%^&*()_+{}\":<>?";auto at=from.find(code);code=at==std::string::npos?std::toupper(code):to[at];}wallpaper_lab_login_text(code);}return;}
-    if(action==250){state.keyboardShift=!state.keyboardShift;touch();return;}if(action==251){wallpaper_lab_login_text(' ');return;}if(action==252){wallpaper_lab_login_symbol(XKB_KEY_BackSpace);return;}if(action==253){wallpaper_lab_login_symbol(XKB_KEY_Return);return;}if(action==254){state.keyboardOpen=false;touch();return;}
+    if(action>=200&&action<250){std::string letters;for(auto& row:keyRows)letters+=row;int index=action-200;if(index<int(letters.size())){char code=letters[index];if(state.keyboardShift){std::string from="1234567890-=[];',./",to="!@#$%^&*()_+{}\":<>?";auto at=from.find(code);code=at==std::string::npos?std::toupper(code):to[at];}wallpaper_studio_login_text(code);}return;}
+    if(action==250){state.keyboardShift=!state.keyboardShift;touch();return;}if(action==251){wallpaper_studio_login_text(' ');return;}if(action==252){wallpaper_studio_login_symbol(XKB_KEY_BackSpace);return;}if(action==253){wallpaper_studio_login_symbol(XKB_KEY_Return);return;}if(action==254){state.keyboardOpen=false;touch();return;}
     if(action==0||action==1){focus(action);if(action==1&&auth&&auth->phase==Auth::Phase::Idle)submit();}
     else if(action==2&&!choices.empty()){focus(2);state.keyboardOpen=false;state.menuOpen=true;state.menuIndex=selectedSession;state.menuScroll=std::clamp(selectedSession-2,0,std::max(0,int(choices.size())-5));}
     else if(action>=100&&action-100<int(choices.size())){selectedSession=action-100;state.session=choices[selectedSession].name;state.menuOpen=false;}else if(action==6)state.menuOpen=false;
-    else if(action==3)submit();else if(action==4)wallpaper_lab_login_symbol(XKB_KEY_Escape);revision++;
+    else if(action==3)submit();else if(action==4)wallpaper_studio_login_symbol(XKB_KEY_Escape);revision++;
 }
-extern "C" void wallpaper_lab_login_keymap(int fd,unsigned size){
+extern "C" void wallpaper_studio_login_keymap(int fd,unsigned size){
     if(!active||size<1||size>1024*1024){close(fd);return;}auto memory=mmap(nullptr,size,PROT_READ,MAP_PRIVATE,fd,0);close(fd);if(memory==MAP_FAILED)return;
     auto next=xkb_keymap_new_from_buffer(keyContext,static_cast<const char*>(memory),size,XKB_KEYMAP_FORMAT_TEXT_V1,XKB_KEYMAP_COMPILE_NO_FLAGS);munmap(memory,size);if(!next)return;
     if(keyState)xkb_state_unref(keyState);if(keymap)xkb_keymap_unref(keymap);keymap=next;keyState=xkb_state_new(keymap);
 }
-extern "C" void wallpaper_lab_login_modifiers(unsigned depressed,unsigned latched,unsigned locked,unsigned group){if(keyState)xkb_state_update_mask(keyState,depressed,latched,locked,0,0,group);}
-extern "C" void wallpaper_lab_login_key(unsigned key,unsigned pressed){
-    if(!keyState||!pressed)return;auto symbol=xkb_state_key_get_one_sym(keyState,key+8);wallpaper_lab_login_symbol(symbol);
+extern "C" void wallpaper_studio_login_modifiers(unsigned depressed,unsigned latched,unsigned locked,unsigned group){if(keyState)xkb_state_update_mask(keyState,depressed,latched,locked,0,0,group);}
+extern "C" void wallpaper_studio_login_key(unsigned key,unsigned pressed){
+    if(!keyState||!pressed)return;auto symbol=xkb_state_key_get_one_sym(keyState,key+8);wallpaper_studio_login_symbol(symbol);
     if(symbol==XKB_KEY_Return||symbol==XKB_KEY_Tab||symbol==XKB_KEY_Escape||symbol==XKB_KEY_BackSpace)return;
-    if(compose){xkb_compose_state_feed(compose,symbol);auto status=xkb_compose_state_get_status(compose);if(status==XKB_COMPOSE_COMPOSING)return;if(status==XKB_COMPOSE_COMPOSED){char result[64]{};xkb_compose_state_get_utf8(compose,result,sizeof(result));for(auto p=result;*p;p=g_utf8_next_char(p))wallpaper_lab_login_text(g_utf8_get_char(p));xkb_compose_state_reset(compose);return;}if(status==XKB_COMPOSE_CANCELLED){xkb_compose_state_reset(compose);return;}}
-    wallpaper_lab_login_text(xkb_state_key_get_utf32(keyState,key+8));
+    if(compose){xkb_compose_state_feed(compose,symbol);auto status=xkb_compose_state_get_status(compose);if(status==XKB_COMPOSE_COMPOSING)return;if(status==XKB_COMPOSE_COMPOSED){char result[64]{};xkb_compose_state_get_utf8(compose,result,sizeof(result));for(auto p=result;*p;p=g_utf8_next_char(p))wallpaper_studio_login_text(g_utf8_get_char(p));xkb_compose_state_reset(compose);return;}if(status==XKB_COMPOSE_CANCELLED){xkb_compose_state_reset(compose);return;}}
+    wallpaper_studio_login_text(xkb_state_key_get_utf32(keyState,key+8));
 }
 int loginRun(const std::string& file,bool preview,bool windowed,const std::string& ready){
     document=validate(readJson(file));setLanguage(languageIndex(document.value("language",std::string("en"))));state=CanvasState{};motion=Motion{};shownAt=-1;state.preview=preview;state.title=document.value("title",std::string());began=std::chrono::steady_clock::now();quit=false;registerThemeFonts();
@@ -233,17 +233,17 @@ int loginRun(const std::string& file,bool preview,bool windowed,const std::strin
     choices=sessions();for(size_t n=0;n<choices.size();n++)if(choices[n].id==document.value("session",std::string()))selectedSession=n;if(!choices.empty())state.session=choices[selectedSession].name;
     if(preview){if(auto user=getpwuid(getuid()))state.username=user->pw_name;}
     else{
-        if(const char* raw=getenv("WALLPAPER_LAB_RELEASE_FD")){
+        if(const char* raw=getenv("WALLPAPER_STUDIO_RELEASE_FD")){
             int fd=-1;
             const auto end=raw+std::strlen(raw);
             auto parsed=std::from_chars(raw,end,fd);
             if(parsed.ec!=std::errc{}||parsed.ptr!=end||fd<3||fcntl(fd,F_SETFD,FD_CLOEXEC)<0)
                 throw std::runtime_error("Invalid private greeter socket");
             releaseSocket=fd;
-            unsetenv("WALLPAPER_LAB_RELEASE_FD");
+            unsetenv("WALLPAPER_STUDIO_RELEASE_FD");
         }
         const char* socket=getenv("GREETD_SOCK");if(!socket)throw std::runtime_error("Native greeter must be launched by greetd");auth=std::make_unique<Auth>(socket);state.username=document.value("username",std::string());
-        if(const char* storage=getenv("WALLPAPER_LAB_LOGIN_STATE"))try{auto last=readJson(fs::path(storage)/"last-session.json");state.username=last.value("username",state.username);for(size_t n=0;n<choices.size();n++)if(choices[n].id==last.value("session",std::string()))selectedSession=n;}catch(...){}
+        if(const char* storage=getenv("WALLPAPER_STUDIO_LOGIN_STATE"))try{auto last=readJson(fs::path(storage)/"last-session.json");state.username=last.value("username",state.username);for(size_t n=0;n<choices.size();n++)if(choices[n].id==last.value("session",std::string()))selectedSession=n;}catch(...){}
         if(!choices.empty())state.session=choices[selectedSession].name;
     }
     for(auto& choice:choices)state.sessions.push_back(choice.name);focus(preview?1:0);
@@ -264,7 +264,7 @@ int loginRun(const std::string& file,bool preview,bool windowed,const std::strin
                 outputLimits[output]=record.value("render_limit",std::string());
         // A muted greeter must work without the desktop audio server.
         if(document.value("muted",true))setenv("SDL_AUDIODRIVER","dummy",1);
-        auto args=renderArguments(document,windowed);if(!windowed&&document.contains("render_layout"))args.insert(args.end(),{"--lab-layout",document["render_layout"].dump()});
+        auto args=renderArguments(document,windowed);if(!windowed&&document.contains("render_layout"))args.insert(args.end(),{"--studio-layout",document["render_layout"].dump()});
         std::vector<char*> av;for(auto& arg:args)av.push_back(arg.data());av.push_back(nullptr);active=true;int code=engineMain(args.size(),av.data(),ready);active=false;auth.reset();wipe();return code;
     }catch(...){active=false;auth.reset();wipe();throw;}
 }

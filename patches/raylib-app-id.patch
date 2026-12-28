@@ -6,8 +6,8 @@ index baf2967..7f8872a 100644
      // Initialize graphic device: display/window and graphic context
      //----------------------------------------------------------------------------
      glfwDefaultWindowHints();                       // Set default windows hints
-+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "wallpaper-lab");
-+    glfwWindowHintString(GLFW_X11_CLASS_NAME, "wallpaper-lab");
++    glfwWindowHintString(GLFW_WAYLAND_APP_ID, "wallpaper-studio");
++    glfwWindowHintString(GLFW_X11_CLASS_NAME, "wallpaper-studio");
      //glfwWindowHint(GLFW_RED_BITS, 8);             // Framebuffer red color component bits
      //glfwWindowHint(GLFW_GREEN_BITS, 8);           // Framebuffer green color component bits
      //glfwWindowHint(GLFW_BLUE_BITS, 8);            // Framebuffer blue color component bits

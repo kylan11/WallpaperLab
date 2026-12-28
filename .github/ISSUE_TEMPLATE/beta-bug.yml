@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible Wallpaper Lab issue.
+description: Report a reproducible Wallpaper Studio issue.
 title: "[Bug] "
 body:
   - type: markdown
@@ -8,8 +8,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Wallpaper Lab version
-      placeholder: "0.34.0-beta.5 (include wallpaper-lab --version output)"
+      label: Wallpaper Studio version
+      placeholder: "0.34.0-beta.6 (include wallpaper-studio --version output)"
     validations:
       required: true
   - type: textarea

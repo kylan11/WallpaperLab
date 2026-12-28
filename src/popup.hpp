@@ -1,6 +1,6 @@
 #pragma once
 #include "catalog.hpp"
-namespace lab {
+namespace studio {
 // Absolute counters keep rapid/reordered compositor deliveries idempotent.
 json mergePopupEvent(json current,const std::string& epoch,long long session,int steps,bool commit);
 int popupSelection(int count,int current,int steps);

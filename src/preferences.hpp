@@ -1,6 +1,6 @@
 #pragma once
 #include "catalog.hpp"
-namespace lab {
+namespace studio {
 // All controller/configuration mutations share this inter-process lock.
 class ControllerLock {
     int fd = -1;

@@ -68,12 +68,12 @@ def run_case(root, app, env, name, effect=1, transition_only=False):
     requests.write_text('')
     cmd = [app, '--render', '--ready-file', ready, '--assets-dir', project, '--fps', '60',
            '--no-fullscreen-pause', '--no-audio-processing', '--volume', '0',
-           '--window', '0x0x320x180', '--scaling', 'stretch', '--lab-hidden', '--lab-project', project]
+           '--window', '0x0x320x180', '--scaling', 'stretch', '--studio-hidden', '--studio-project', project]
     if not transition_only and name in ('video', 'scene-opt-in', 'scene-no-bus'):
-        cmd.append('--lab-media-metadata')
+        cmd.append('--studio-media-metadata')
     if name == 'scene-default':
         # A stale inherited variable must not bypass the renderer's explicit flag.
-        env = env | {'WALLPAPER_LAB_MEDIA_METADATA': '1'}
+        env = env | {'WALLPAPER_STUDIO_MEDIA_METADATA': '1'}
     if name == 'scene-no-bus':
         env = env | {'DBUS_SESSION_BUS_ADDRESS': 'unix:path=' + str(root / 'missing-bus')}
     trace = project / 'trace.log'
@@ -83,8 +83,8 @@ def run_case(root, app, env, name, effect=1, transition_only=False):
     if name in ('video', 'scene-opt-in'):
         snapshot = project / 'old.bin'
         snapshot.write_bytes(struct.pack('=5I', 0x574c4631, 0, 1, 1, 0) + bytes((0, 255, 0)))
-        env = env | {'WALLPAPER_LAB_TRANSITION_TRACE': str(trace)}
-        cmd.extend(['--lab-transition', json.dumps({'default': {
+        env = env | {'WALLPAPER_STUDIO_TRANSITION_TRACE': str(trace)}
+        cmd.extend(['--studio-transition', json.dumps({'default': {
             'effect': effect, 'duration': 0.7, 'file': str(snapshot),
         }})])
     log = project / 'renderer.log'
@@ -138,7 +138,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     root = Path(tempfile.mkdtemp(dir=args.output.resolve(), prefix='renderer-'))
     print('Evidence', root, flush=True)
-    env = {k: v for k, v in os.environ.items() if not k.startswith('WALLPAPER_LAB_')}
+    env = {k: v for k, v in os.environ.items() if not k.startswith('WALLPAPER_STUDIO_')}
     env['HOME'] = str(root)
     for key in ('DATA', 'STATE', 'CONFIG', 'CACHE'):
         env[f'XDG_{key}_HOME'] = str(root / key)

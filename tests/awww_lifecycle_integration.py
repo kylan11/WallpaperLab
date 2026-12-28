@@ -14,11 +14,11 @@ p = argparse.ArgumentParser()
 p.add_argument('--app', required=True)
 a = p.parse_args()
 app = str(Path(a.app).resolve())
-with tempfile.TemporaryDirectory(prefix='wallpaper-lab-awww-') as tmp:
+with tempfile.TemporaryDirectory(prefix='wallpaper-studio-awww-') as tmp:
     root = Path(tmp)
     env = os.environ.copy()
     env.update(XDG_CONFIG_HOME=str(root/'config'), XDG_STATE_HOME=str(root/'state'),
-               XDG_DATA_HOME=str(root/'data'), WALLPAPER_LAB_LIBRARY=str(root/'library'),
+               XDG_DATA_HOME=str(root/'data'), WALLPAPER_STUDIO_LIBRARY=str(root/'library'),
                AWWW_TEST_ROOT=tmp, AWWW_TEST_PYTHON=sys.executable, PATH=str(root/'bin')+':'+env['PATH'])
     (root/'bin').mkdir()
     (root/'bin/awww').write_text('''#!/usr/bin/env python3
@@ -52,7 +52,7 @@ if len(sys.argv)>2 and Path(sys.argv[1]).name=='caelestia_cli.py':
 else:os.execv(os.environ['AWWW_TEST_PYTHON'],[os.environ['AWWW_TEST_PYTHON']]+sys.argv[1:])
 ''')
     for file in (root/'bin').iterdir():file.chmod(0o755)
-    config = root/'config/wallpaper-lab'
+    config = root/'config/wallpaper-studio'
     config.mkdir(parents=True)
     prefs = {'mode':'single','screen':0,'wallpaper_backend':1,'awww_position':0,
              'caelestia_enabled':True,'transition_type':7}
@@ -82,14 +82,14 @@ else:os.execv(os.environ['AWWW_TEST_PYTHON'],[os.environ['AWWW_TEST_PYTHON']]+sy
     assert not saved['wallpaper_post_hook_enabled'] and saved['wallpaper_post_hook'].strip().startswith('printf')
     assert imported['awww_fps']==144 and imported['awww_duration']==2000
     assert (root/'config/caelestia/cli.json').read_text()==json.dumps({'wallpaper':{'postHook':hook}})
-    assert list((root/'state/wallpaper-lab/backups').glob('awww-import-*/settings.json'))
+    assert list((root/'state/wallpaper-studio/backups').glob('awww-import-*/settings.json'))
     try:
         run('--apply','image0');first=status();assert first['alive'] and first['backend']=='awww'
         args=json.loads((root/'args.json').read_text())
         assert args[args.index('--transition-pos')+1]=='123,456' and '--invert-y' in args
         assert (root/'palette-source.txt').read_text()==str(root/'library/image0/media.png')
         assert json.loads((root/'state/caelestia/scheme.json').read_text())['variant']=='tonalspot'
-        hook_log = root/'state/wallpaper-lab/post-hook.log'
+        hook_log = root/'state/wallpaper-studio/post-hook.log'
         assert not hook_log.exists(), 'import must not grant execution'
         # Old versions implicitly enabled hooks. Upgrading must require fresh consent.
         saved.pop('wallpaper_post_hook_opt_in_v2')
@@ -112,8 +112,8 @@ else:os.execv(os.environ['AWWW_TEST_PYTHON'],[os.environ['AWWW_TEST_PYTHON']]+sy
         current=json.loads((config/'settings.json').read_text());current['wallpaper_post_hook']='echo hook-failed >&2; exit 7'
         (config/'settings.json').write_text(json.dumps(current))
         run('--apply','image0');third=status();assert third['alive']
-        assert not json.loads((root/'state/wallpaper-lab/post-hook-status.json').read_text())['ok']
-        assert 'hook-failed' in (root/'state/wallpaper-lab/post-hook.log').read_text()
+        assert not json.loads((root/'state/wallpaper-studio/post-hook-status.json').read_text())['ok']
+        assert 'hook-failed' in (root/'state/wallpaper-studio/post-hook.log').read_text()
         run('--restore');restored=status();assert restored['alive'] and restored['backend']=='awww'
         assert not live(third['pid'])
         run('--stop');assert not live(restored['pid']) and not json.loads((root/'daemon.json').read_text())
@@ -122,7 +122,7 @@ else:os.execv(os.environ['AWWW_TEST_PYTHON'],[os.environ['AWWW_TEST_PYTHON']]+sy
         try:
             started=Path(f'/proc/{other.pid}/stat').read_text().rsplit(')',1)[1].split()[19]
             (root/'daemon.json').write_text(json.dumps({'DP-1':'/foreign.png'}))
-            (root/'state/wallpaper-lab/running.json').write_text(json.dumps({'pid':other.pid,'start':started,'backend':'awww','image':'/foreign.png','awww_outputs':'DP-1'}))
+            (root/'state/wallpaper-studio/running.json').write_text(json.dumps({'pid':other.pid,'start':started,'backend':'awww','image':'/foreign.png','awww_outputs':'DP-1'}))
             run('--stop');assert other.poll() is None and json.loads((root/'daemon.json').read_text())['DP-1']=='/foreign.png'
         finally:other.terminate();other.wait()
         run('--apply','image0');fourth=status()
@@ -145,11 +145,11 @@ else:os.execv(os.environ['AWWW_TEST_PYTHON'],[os.environ['AWWW_TEST_PYTHON']]+sy
         from unittest.mock import patch
         installer=runpy.run_path(str(Path(__file__).resolve().parents[1]/'scripts/beta-install.py'))
         binary=Path(app)
-        data=root/'data';base=data/'wallpaper-lab';launcher=root/'.local/bin/wallpaper-lab'
+        data=root/'data';base=data/'wallpaper-studio';launcher=root/'.local/bin/wallpaper-studio'
         env.update(HOME=str(root),XDG_CACHE_HOME=str(root/'cache'))
         def publish(developer):
             stage=base/'stage';stage.mkdir(parents=True)
-            shutil.copy2(binary,stage/'wallpaper-lab')
+            shutil.copy2(binary,stage/'wallpaper-studio')
             with patch.dict(os.environ,env):
                 installer['publish'](base,launcher,data,stage,'0.30.0-beta.1',b'fixture',developer)
         publish(False)
@@ -175,7 +175,7 @@ else:os.execv(os.environ['AWWW_TEST_PYTHON'],[os.environ['AWWW_TEST_PYTHON']]+sy
         assert not live(old['pid'])
         run('--stop')
         # An old window can still launch the previously installed build after the upgrade.
-        previous=Path(json.loads(original_receipt)['runtime'])/'wallpaper-lab'
+        previous=Path(json.loads(original_receipt)['runtime'])/'wallpaper-studio'
         subprocess.run([previous,'--apply','image0'],env=env,check=True,capture_output=True,timeout=45)
         try:
             stale=status()

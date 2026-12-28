@@ -204,7 +204,7 @@ index 5831d4a..d19c9f7 100644
 +void serverInfo (pa_context* context, const pa_server_info* info, void* userdata) {
 +    if (!info || !info->default_sink_name) return;
 +    auto& capture = *static_cast<PulseAudioPlaybackRecorder::PulseAudioData*> (userdata);
-+    const char* overrideMonitor = std::getenv ("WALLPAPER_LAB_AUDIO_MONITOR");
++    const char* overrideMonitor = std::getenv ("WALLPAPER_STUDIO_AUDIO_MONITOR");
 +    const std::string monitor = overrideMonitor && *overrideMonitor ? overrideMonitor :
 +        std::string (info->default_sink_name) + ".monitor";
 +    if (capture.captureStream && capture.monitor == monitor &&
@@ -217,7 +217,7 @@ index 5831d4a..d19c9f7 100644
 +    capture.currentWritePointer = 0;
 +    capture.fullFrameReady = false;
 +    const pa_sample_spec spec { PA_SAMPLE_FLOAT32NE, 44100, 2 };
-+    capture.captureStream = pa_stream_new (context, "Wallpaper Lab output monitor", &spec, nullptr);
++    capture.captureStream = pa_stream_new (context, "Wallpaper Studio output monitor", &spec, nullptr);
 +    if (!capture.captureStream) { sLog.error ("Cannot create output monitor"); return; }
 +    pa_stream_set_state_callback (capture.captureStream, streamState, userdata);
 +    pa_stream_set_read_callback (capture.captureStream, streamRead, userdata);
@@ -349,7 +349,7 @@ index 5831d4a..d19c9f7 100644
 +                   .currentWritePointer = 0, .fullFrameReady = false, .captureStream = nullptr, .monitor = {} } {
 +    m_mainloop = pa_mainloop_new ();
 +    m_mainloopApi = pa_mainloop_get_api (m_mainloop);
-+    m_context = pa_context_new (m_mainloopApi, "wallpaper-lab-audioprocessing");
++    m_context = pa_context_new (m_mainloopApi, "wallpaper-studio-audioprocessing");
 +    pa_context_set_state_callback (m_context, contextState, &m_captureData);
 +    if (pa_context_connect (m_context, nullptr, PA_CONTEXT_NOFLAGS, nullptr) < 0) {
 +        sLog.error ("PulseAudio connection failed. Audio processing is unavailable");
@@ -615,7 +615,7 @@ index d174953..c9abff7 100644
 +    if (this->m_client->loaded && this->getWeb ().project.supportsAudioProcessing
 +        && now - m_lastAudio >= std::chrono::milliseconds (33)) {
 +        m_lastAudio = now;
-+        auto message = CefProcessMessage::Create ("wallpaper-lab-audio");
++        auto message = CefProcessMessage::Create ("wallpaper-studio-audio");
 +        auto values = message->GetArgumentList ();
 +        auto& recorder = this->getAudioContext ().getRecorder ();
 +        for (int i = 0; i < 128; ++i) values->SetDouble (i, std::clamp (double ((i < 64 ? recorder.audio64[i] : recorder.audio64Right[i - 64])), 0.0, 1.0));
@@ -935,7 +935,7 @@ index 7b10769..aa0882e 100644
 +            if (typeof callback !== 'function') throw new TypeError('Expected an audio callback');
 +            listener = callback;
 +        };
-+        Object.defineProperty(window, '__wallpaperLabAudio', {
++        Object.defineProperty(window, '__wallpaperStudioAudio', {
 +            value: data => { if (listener) listener(data); }
 +        });
 +    })())JS", frame->GetURL (), 1, result, error);
@@ -943,11 +943,11 @@ index 7b10769..aa0882e 100644
 +
 +bool SubprocessApp::OnProcessMessageReceived (CefRefPtr<CefBrowser>, CefRefPtr<CefFrame> frame,
 +                                              CefProcessId source, CefRefPtr<CefProcessMessage> message) {
-+    if (source != PID_BROWSER || message->GetName () != "wallpaper-lab-audio") return false;
++    if (source != PID_BROWSER || message->GetName () != "wallpaper-studio-audio") return false;
 +    auto context = frame->GetV8Context ();
 +    if (!context || !context->Enter ()) return true;
 +    auto global = context->GetGlobal ();
-+    auto callback = global->GetValue ("__wallpaperLabAudio");
++    auto callback = global->GetValue ("__wallpaperStudioAudio");
 +    auto values = message->GetArgumentList ();
 +    if (callback && callback->IsFunction () && values->GetSize () == 128) {
 +        auto data = CefV8Value::CreateArray (128);

@@ -4,7 +4,7 @@
 #include <cmath>
 #include <regex>
 #include <sstream>
-namespace lab {
+namespace studio {
 inline std::string propertyLabel(std::string text,const std::string& fallback) {
     static const std::regex html("<[^>]*>");
     text=std::regex_replace(text,html," ");

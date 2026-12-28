@@ -1,6 +1,6 @@
 # Native login screen (experimental)
 
-Beta 0.32.0-beta.1 includes the native editor previously labeled 2.0–2.5.1, which replaced the SDDM preview experiment. Wallpaper Lab supplies
+Beta 0.32.0-beta.1 includes the native editor previously labeled 2.0–2.5.1, which replaced the SDDM preview experiment. Wallpaper Studio supplies
 its own editor, native wallpaper rendering, widgets and login controls. greetd
 provides PAM authentication and session startup; Hyprland provides the dedicated
 pre-login Wayland compositor. The normal desktop launcher is not required at boot.
@@ -18,10 +18,10 @@ external displays before boot for automatic multi-GPU selection.
 
 The greeter runs on a private D-Bus session without service activation. Desktop
 portals and file managers can start normally in the user session. On a direct
-`start-hyprland` or `Hyprland` launch, Wallpaper Lab uses `systemd-cat` when the
+`start-hyprland` or `Hyprland` launch, Wallpaper Studio uses `systemd-cat` when the
 journal socket and tool are available. This keeps the startup banner and logs
 off the login terminal. Inspect them with
-`journalctl -b -t wallpaper-lab-hyprland`. Other desktop entries, including
+`journalctl -b -t wallpaper-studio-hyprland`. Other desktop entries, including
 UWSM, retain their own startup commands.
 
 Once greetd accepts the session, the renderer hides the login controls and
@@ -38,7 +38,7 @@ Apply the login draft again to update a previously published greeter.
 
 ## Display startup
 
-Choose **Apply at next boot** after updating Wallpaper Lab. The separate
+Choose **Apply at next boot** after updating Wallpaper Studio. The separate
 greeter starts by requesting the saved modes and checking the published
 connectors twice. When all are active, it schedules the second check after
 16 ms. For a single primary form, the saved output is listed first and used
@@ -141,7 +141,7 @@ displays you can also show the UI on all but one connector. Existing secondary
 layouts keep their exclusion rule.
 
 Numbers follow desktop position, starting on the left and sorting equal
-horizontal positions from top to bottom. Wallpaper Lab saves the connector.
+horizontal positions from top to bottom. Wallpaper Studio saves the connector.
 If you move a cable to another port, check the model in the list and apply
 again. A disconnected selection stays in the draft. If the chosen connector
 is missing at greeter startup, the first available display shows the form.
@@ -184,8 +184,8 @@ base styling and grid settings.
 - Enter a name and select **Save**. Select an existing preset to load it into the
   draft; **Update** replaces the same name, with a backup of the old file. Use a
   different name to keep another variation. Loading also backs up the current draft.
-- Files live under `$XDG_CONFIG_HOME/wallpaper-lab/login-presets/ui` and
-  `login-presets/complete` (normally `~/.config/wallpaper-lab/login-presets`). The
+- Files live under `$XDG_CONFIG_HOME/wallpaper-studio/login-presets/ui` and
+  `login-presets/complete` (normally `~/.config/wallpaper-studio/login-presets`). The
   folder button opens the corresponding collection. JSON files can be copied for
   backup; open the preset dropdown to discover externally added files.
 - Presets contain settings and wallpaper references, not assets, passwords,
@@ -237,7 +237,7 @@ rapid typing. Focus, caret and dropdown transitions fade smoothly; animation-onl
 frames redraw the affected UI region. Fields show a blinking caret and support UTF-8 cursor movement,
 Home/End and deletion; the interactive preview keeps its test input only in memory.
 
-Draft preferences are stored in `$XDG_CONFIG_HOME/wallpaper-lab/login-screen.json`.
+Draft preferences are stored in `$XDG_CONFIG_HOME/wallpaper-studio/login-screen.json`.
 Saving a draft does not change an already published system login. Migration
 removes the retired calendar/media/message widgets and preserves the remaining
 layout, translating the old global form styling to Login UI settings. The login
@@ -256,7 +256,7 @@ startup. agreety offers text login if both graphical configurations fail.
 This step does not enable the service. When the packages are missing the
 editor links back to Integrations. Preview remains available independently.
 
-Run `wallpaper-lab --login check` to check the commands and greeter account
+Run `wallpaper-studio --login check` to check the commands and greeter account
 without publishing. The same check runs before preparing the publication and
 the installer verifies dependencies again. Keep Arch up to date. The manual
 equivalent including other system prerequisites is
@@ -269,7 +269,7 @@ The greeter user, PAM service and greetd systemd unit are supplied by the packag
 A working graphical polkit authentication agent is needed for the app's Apply
 button. Do not run the desktop application as root. If GNOME Keyring's PAM module is installed, publication adds missing optional
 keyring authentication/session hooks to the distribution's greetd PAM file, after
-backing it up. Passwords remain inside the normal PAM exchange; Wallpaper Lab does
+backing it up. Passwords remain inside the normal PAM exchange; Wallpaper Studio does
 not read keyring contents or change keyring passwords. Rollback restores the
 original PAM file and refuses to overwrite later external changes. The installed Wayland sessions under `/usr/share/wayland-sessions`
 provide the desktop choices; this version does not launch X11 sessions.
@@ -287,7 +287,7 @@ that protected directory. The desktop app does not perform this step.
 
 ```sh
 /usr/bin/python3 -I ./login_deploy.py admin-manifest > runtime.json
-admin=/usr/local/lib/wallpaper-lab-login/admin
+admin=/usr/local/lib/wallpaper-studio-login/admin
 sudo install -d -o root -g root -m 0755 "$admin"
 sudo install -o root -g root -m 0644 login_deploy.py runtime.json "$admin/"
 ```
@@ -321,7 +321,7 @@ No Steam account data, credentials or unrelated library content is copied.
 
 The helper checks the reviewed manifest digest and reads regular files through
 no-follow directory descriptors. The immutable release goes under
-`/usr/local/lib/wallpaper-lab-login/releases`. Its directories are 0750 and data
+`/usr/local/lib/wallpaper-studio-login/releases`. Its directories are 0750 and data
 files 0640, owned by root with the greeter group. Only the renderer gets execute
 permission. Backups and the installation receipt are private to root. The
 greeter has a separate writable 0700 state directory. Older release trees stay
@@ -329,10 +329,10 @@ behind the restricted parent directory after the first new publication.
 The helper snapshots `/etc/greetd/config.toml`, the system display-manager alias
 and its own previous metadata, then enables greetd **for the next boot**. It does
 not restart SDDM/greetd or terminate the current desktop. Subsequent publications
-retain the original pre-Wallpaper-Lab backup for feature deactivation. A failed
+retain the original pre-Wallpaper-Studio backup for feature deactivation. A failed
 publication preserves the last successfully installed version.
 
-At boot greetd starts Wallpaper Lab's dedicated Hyprland session through
+At boot greetd starts Wallpaper Studio's dedicated Hyprland session through
 `start-hyprland`, the compositor's watchdog launcher, as the package's
 unprivileged greeter user. Widgets and wallpapers share the native renderer's
 OpenGL context. Authentication follows greetd's secret/visible/informational PAM
@@ -344,11 +344,18 @@ The first login is seeded with the publishing desktop’s username and session
 choice (including UWSM when in use). Session hints only select an installed trusted
 desktop entry. Successful logins take precedence over these initial hints.
 Only the last username and desktop session ID are remembered under
-`/var/lib/wallpaper-lab-login`; passwords are neither persisted nor logged. The
+`/var/lib/wallpaper-studio-login`; passwords are neither persisted nor logged. The
 last published UI/wallpaper is retained across boots. Changing the desktop
 wallpaper does not automatically change the login wallpaper.
 
 ## Recovery and removal
+
+The Studio installer leaves the system login unchanged. If a previous
+Wallpaper Lab login is still installed, provision the trusted Studio helper
+and use rollback before publishing a Studio login. When no Studio receipt
+exists, rollback checks the previous receipt and backup in
+`/usr/local/lib/wallpaper-lab-login` with the same ownership and integrity
+checks. No previous executable is needed for this operation.
 
 If the selected scene fails to initialize, the supervisor tries the static native
 background with the same login UI. If the private compositor or native greeter
@@ -373,24 +380,24 @@ review the affected files and confirm. If unavailable, provision the trusted
 helper as described above and run this command from a recovery TTY.
 
 ```sh
-sudo /usr/bin/python3 -I /usr/local/lib/wallpaper-lab-login/admin/login_deploy.py rollback
+sudo /usr/bin/python3 -I /usr/local/lib/wallpaper-studio-login/admin/login_deploy.py rollback
 ```
 
 The helper obtains the original backup from its receipt, with no user-selected
 path. External changes to the alias, active release, greetd configuration or
 managed PAM entries block automated rollback and republishing. Compare the
 system files with the root-only backup recorded in
-`/usr/local/lib/wallpaper-lab-login/installed.json` before manual recovery.
+`/usr/local/lib/wallpaper-studio-login/installed.json` before manual recovery.
 
 Rollback changes the next-boot configuration; it does not terminate a running
 session. Existing system SDDM packages and historical application settings are
 not removed. Immutable releases/backups remain available for recovery and may be
 removed manually once no longer in use.
 
-Greeter diagnostics are in `$XDG_RUNTIME_DIR/wallpaper-lab-login` for the greeter
+Greeter diagnostics are in `$XDG_RUNTIME_DIR/wallpaper-studio-login` for the greeter
 user; service diagnostics are available with `journalctl -u greetd -b`. Draft
 preview logs and publication staging remain under the desktop user's
-`$XDG_STATE_HOME/wallpaper-lab/login-screen`. Review logs before sharing them.
+`$XDG_STATE_HOME/wallpaper-studio/login-screen`. Review logs before sharing them.
 
 ## Current limitations and verification
 
@@ -408,7 +415,7 @@ preview alone does not validate PAM login, VT handoff or a cold boot.
 - Independent outputs share the same native engine process and authentication UI;
   their creator properties, placement and image adjustments are selected per output.
 - No desktop autostart entry is needed for the login screen. Installing a bundle
-  does not enable Wallpaper Lab's separate desktop autostart or shortcuts.
+  does not enable Wallpaper Studio's separate desktop autostart or shortcuts.
 - This is a login greeter, not a secure desktop lock screen. Do not use preview as
   a lock screen. Astronaut layouts provide a compact ASCII on-screen keyboard;
   full accessibility integration and X11 sessions are not implemented.

@@ -2,7 +2,7 @@
 """Isolated live carousel: active anchor, saved order, no-op, non-favorite and grid bounds."""
 import argparse,json,pathlib,subprocess,os,time
 from PIL import Image
-p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True);capture=out/'capture';capture.mkdir(exist_ok=True);env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps']),'WALLPAPER_LAB_POPUP_STATE':str(out/'popup.json'),'WALLPAPER_LAB_POPUP_CAPTURE':str(capture)};log=open(out/'log','w');hosts=[];results={}
+p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True);capture=out/'capture';capture.mkdir(exist_ok=True);env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps']),'WALLPAPER_STUDIO_POPUP_STATE':str(out/'popup.json'),'WALLPAPER_STUDIO_POPUP_CAPTURE':str(capture)};log=open(out/'log','w');hosts=[];results={}
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,text=True,stderr=log)
 def status():return json.loads(run(app,'--status'))
 def wait(fn,timeout=30):
@@ -19,7 +19,7 @@ def start(session):
 
 def event(session,steps,action):run(app,'--carousel-event','anchor',session,steps,action)
 
-personal=json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'],text=True));paths=[]
+personal=json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'],text=True));paths=[]
 try:
  for name,color in [('AAA','blue'),('BBB','red'),('CCC','green'),('DDD','purple')]:
   file=out/(name+'.png');Image.new('RGB',(1280,720),color).save(file);paths.append(json.loads(run(app,'--import',file))[0])
@@ -34,4 +34,4 @@ finally:
    try:subprocess.run(['hyprctl','eval',f'hl.dispatch(hl.dsp.window.close({{window="pid:{h.pid}"}}))'],stdout=log,stderr=log);h.wait(40)
    except Exception:pass
  run(app,'--stop');(out/'results.json').write_text(json.dumps(results,indent=2))
-assert personal==json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'],text=True));print(json.dumps(results,indent=2))
+assert personal==json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'],text=True));print(json.dumps(results,indent=2))

@@ -20,14 +20,14 @@ def fingerprint():
     return hashlib.sha256(personal_scheme.read_bytes()).hexdigest() if personal_scheme.exists() else None
 
 before = fingerprint()
-personal = subprocess.check_output([pathlib.Path.home() / '.local/bin/wallpaper-lab', '--status'], text=True)
+personal = subprocess.check_output([pathlib.Path.home() / '.local/bin/wallpaper-studio', '--status'], text=True)
 blue, red = out / 'blue.png', out / 'red.png'
 Image.new('RGB', (1280, 720), '#246dc0').save(blue)
 Image.new('RGB', (1280, 720), '#df3455').save(red)
 original = json.loads(run('caelestia', 'wallpaper', '--print', blue))
 scheme = out / 'state/caelestia/scheme.json'
 scheme.write_text(json.dumps(original))
-config = out / 'config/wallpaper-lab/settings.json'
+config = out / 'config/wallpaper-studio/settings.json'
 config.parent.mkdir(parents=True, exist_ok=True)
 steam = out / 'steam'
 steam.mkdir(exist_ok=True)
@@ -43,7 +43,7 @@ try:
     assert generated['colours']['primary'] != original['colours']['primary']
     assert generated['colours']['primary'] == expected, 'thumbnail used instead of rendered wallpaper'
     assert len(generated['colours']) > 30
-    assert json.loads((out / 'state/wallpaper-lab/integration-status.json').read_text())['ok']
+    assert json.loads((out / 'state/wallpaper-studio/integration-status.json').read_text())['ok']
     assert not (out / 'state/caelestia/wallpaper').exists(), 'Caelestia wallpaper command was used'
     run(app, '--ui-option', 'caelestia_enabled', 0)
     assert json.loads(scheme.read_text()) == original
@@ -54,7 +54,7 @@ try:
 finally:
     run(app, '--stop')
 assert fingerprint() == before, 'personal Caelestia scheme changed'
-assert subprocess.check_output([pathlib.Path.home() / '.local/bin/wallpaper-lab', '--status'], text=True) == personal
+assert subprocess.check_output([pathlib.Path.home() / '.local/bin/wallpaper-studio', '--status'], text=True) == personal
 results = {'real_caelestia_palette_generated': True, 'rendered_frame_preferred_over_wrong_thumbnail': True, 'own_renderer_changes_shell_scheme_only': True,
            'disable_restores_previous_scheme': True, 'personal_scheme_and_renderers_preserved': True}
 (out / 'results.json').write_text(json.dumps(results, indent=2))

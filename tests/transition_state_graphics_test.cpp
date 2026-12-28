@@ -11,8 +11,8 @@
 int main(int argc,char** argv){
  namespace fs=std::filesystem;fs::path root=argc>1?argv[1]:"local/transition-state";fs::create_directories(root);
  const int w=128,h=96;auto snapshot=root/"old.bin";std::ofstream stream(snapshot,std::ios::binary);uint32_t header[]={0x574c4631,0,w,h,0};stream.write((char*)header,20);for(int n=0;n<w*h;n++){unsigned char rgb[]={180,30,60};stream.write((char*)rgb,3);}stream.close();
- auto config=nlohmann::json{{"fixture",{{"file",fs::absolute(snapshot).string()},{"effect",1},{"start_file",fs::absolute(root/"never-start").string()}}}}.dump();setenv("WALLPAPER_LAB_TRANSITION",config.c_str(),1);
- SetTraceLogLevel(LOG_ERROR);InitWindow(320,240,"Wallpaper Lab GL state regression");glewExperimental=GL_TRUE;glewInit();while(glGetError()!=GL_NO_ERROR){};auto target=LoadRenderTexture(w,h);BeginTextureMode(target);ClearBackground((Color){0,0,0,0});rlDrawRenderBatchActive();
+ auto config=nlohmann::json{{"fixture",{{"file",fs::absolute(snapshot).string()},{"effect",1},{"start_file",fs::absolute(root/"never-start").string()}}}}.dump();setenv("WALLPAPER_STUDIO_TRANSITION",config.c_str(),1);
+ SetTraceLogLevel(LOG_ERROR);InitWindow(320,240,"Wallpaper Studio GL state regression");glewExperimental=GL_TRUE;glewInit();while(glGetError()!=GL_NO_ERROR){};auto target=LoadRenderTexture(w,h);BeginTextureMode(target);ClearBackground((Color){0,0,0,0});rlDrawRenderBatchActive();
  glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_FALSE);
  bool stable=true;
  WallpaperEngine::Render::Helpers::transitionFrame("fixture",{0,0,w,h},true,stable);
@@ -21,7 +21,7 @@ int main(int argc,char** argv){
  // Deterministic GPU matrix: all effects, curves, directions, origins and zoom amounts.
  auto compile=[](GLenum kind,const char* code){GLuint id=glCreateShader(kind);glShaderSource(id,1,&code,nullptr);glCompileShader(id);return id;};
  const char* vs="#version 330 core\nout vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0,1);}";
- GLuint vertex=compile(GL_VERTEX_SHADER,vs),fragment=compile(GL_FRAGMENT_SHADER,LAB_TRANSITION_FRAGMENT),program=glCreateProgram();glAttachShader(program,vertex);glAttachShader(program,fragment);glLinkProgram(program);glDeleteShader(vertex);glDeleteShader(fragment);GLuint vao,tex[2];glGenVertexArrays(1,&vao);glGenTextures(2,tex);
+ GLuint vertex=compile(GL_VERTEX_SHADER,vs),fragment=compile(GL_FRAGMENT_SHADER,STUDIO_TRANSITION_FRAGMENT),program=glCreateProgram();glAttachShader(program,vertex);glAttachShader(program,fragment);glLinkProgram(program);glDeleteShader(vertex);glDeleteShader(fragment);GLuint vao,tex[2];glGenVertexArrays(1,&vao);glGenTextures(2,tex);
  const unsigned char colors[2][4]={{180,30,60,255},{20,60,180,255}};
  for(int n=0;n<2;n++){glActiveTexture(GL_TEXTURE0+n);glBindTexture(GL_TEXTURE_2D,tex[n]);glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,colors[n]);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);}
  BeginTextureMode(target);rlDrawRenderBatchActive();glUseProgram(program);glBindVertexArray(vao);glDisable(GL_BLEND);glDisable(GL_DEPTH_TEST);glDisable(GL_CULL_FACE);glDisable(GL_SCISSOR_TEST);glColorMask(1,1,1,1);

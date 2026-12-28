@@ -2,7 +2,7 @@
 #include "render_resolution.hpp"
 #include <cctype>
 
-namespace lab {
+namespace studio {
 inline fs::path startupDirectory(){return stateDir()/"startup-frames";}
 
 // Connector names are looked up verbatim on Wayland. Never interpret a name as

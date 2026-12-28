@@ -11,7 +11,7 @@ def identity(pid):
  root=pathlib.Path('/proc')/str(pid);return str((root/'exe').readlink()),(root/'stat').read_text().rsplit(')',1)[1].split()[19]
 def write(path,value):
  temp=path.with_suffix('.tmp');temp.write_text(json.dumps(value));temp.replace(path)
-personal=pathlib.Path.home()/'.local/bin/wallpaper-lab';before=json.loads(subprocess.check_output([personal,'--status'],text=True));layout=json.loads(run(app,'--display-layout'))['renderer'];name=min(layout,key=lambda n:layout[n][0]);rects={name:layout[name]}
+personal=pathlib.Path.home()/'.local/bin/wallpaper-studio';before=json.loads(subprocess.check_output([personal,'--status'],text=True));layout=json.loads(run(app,'--display-layout'))['renderer'];name=min(layout,key=lambda n:layout[n][0]);rects={name:layout[name]}
 valid=next(i for i in json.loads(run(app,'--list'))if not i['reason']);plan=json.loads(run(app,'--plan',valid['id']));assets=plan[plan.index('--assets-dir')+1]
 fixture=out/'fixture';fixture.mkdir(exist_ok=True);(fixture/'project.json').write_text(json.dumps({'type':'web','title':'Transition/color fixture','file':'index.html'}));(fixture/'index.html').write_text('<style>html,body{margin:0;width:100%;height:100%;background:linear-gradient(to bottom,rgb(80,120,160) 0%,rgb(80,120,160) 50%,rgb(120,60,20) 50%,rgb(120,60,20) 100%)}</style>')
 feed=out/'feed';feed.mkdir(exist_ok=True);request=feed/'request.json';profiles=out/'profiles.json';live=out/'live.json';trace=out/'trace.log';trace.unlink(missing_ok=True)
@@ -20,8 +20,8 @@ results={};allframes=[]
 for effect in range(1,9):
  (feed/'frame.bin').unlink(missing_ok=True);write(request,{'path':str(fixture),'output':name});write(profiles,{str(fixture):{'image':{'brightness':0,'contrast':1,'saturation':1}}});live.unlink(missing_ok=True)
  transition={name:{'file':str(snapshot),'effect':effect,'x':.3,'y':.3}}
- args=[str(app),'--render','--assets-dir',assets,'--fps','60','--volume','0','--no-fullscreen-pause','--scaling','stretch','--screen-root',name,'--bg',str(fixture),'--lab-layout',json.dumps(rects),'--lab-project',str(fixture),'--lab-profile-file',str(profiles),'--lab-live-file',str(live),'--lab-feed-dir',str(feed),'--lab-transition',json.dumps(transition)]
- log=open(out/f'engine-{effect}.log','w');child=subprocess.Popen(args,env=env|{'WALLPAPER_LAB_TRANSITION_TRACE':str(trace)},stdout=log,stderr=log,start_new_session=True);owner=None
+ args=[str(app),'--render','--assets-dir',assets,'--fps','60','--volume','0','--no-fullscreen-pause','--scaling','stretch','--screen-root',name,'--bg',str(fixture),'--studio-layout',json.dumps(rects),'--studio-project',str(fixture),'--studio-profile-file',str(profiles),'--studio-live-file',str(live),'--studio-feed-dir',str(feed),'--studio-transition',json.dumps(transition)]
+ log=open(out/f'engine-{effect}.log','w');child=subprocess.Popen(args,env=env|{'WALLPAPER_STUDIO_TRANSITION_TRACE':str(trace)},stdout=log,stderr=log,start_new_session=True);owner=None
  try:
   owner=(str(app),identity(child.pid)[1]);frames=[];seq=-1;end=time.monotonic()+12
   while time.monotonic()<end:

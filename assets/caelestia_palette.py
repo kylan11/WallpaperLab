@@ -16,7 +16,7 @@ def prepare():
         imports()
     except ImportError:
         raise SystemExit('Install Pillow and materialyoucolor in the selected Python environment before preparing Caelestia.')
-    base = pathlib.Path(os.environ.get('XDG_DATA_HOME', pathlib.Path.home() / '.local/share')) / 'wallpaper-lab/integrations/caelestia'
+    base = pathlib.Path(os.environ.get('XDG_DATA_HOME', pathlib.Path.home() / '.local/share')) / 'wallpaper-studio/integrations/caelestia'
     base.mkdir(parents=True, exist_ok=True)
     presets = {'vibrant': 'Vivace', 'tonalspot': 'Toni morbidi', 'expressive': 'Espressiva', 'fidelity': 'Fedele al wallpaper'}
     (base / 'presets.json').write_text(json.dumps(presets))

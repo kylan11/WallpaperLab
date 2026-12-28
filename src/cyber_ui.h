@@ -12,7 +12,7 @@ static void CyberPanel(Rectangle r,Color color){
  if(r.width>26&&r.height>22){
   for(int n=0;n<6;n++)
    DrawLineEx(points[n],points[(n+1)%6],1,Fade(AppTheme.border,n==2||n==5?.68f:.2f));
-  if(!lab_option("reduce_motion")&&r.width>90&&r.height>60&&fmodf(GetTime()+r.x*.0007f+r.y*.001f,3.5f)<.14f)DrawRectangle(r.x+r.width*.3f,r.y+r.height-2,r.width*.3f,1,Fade(CyberSecondary(),.8f));
+  if(!studio_option("reduce_motion")&&r.width>90&&r.height>60&&fmodf(GetTime()+r.x*.0007f+r.y*.001f,3.5f)<.14f)DrawRectangle(r.x+r.width*.3f,r.y+r.height-2,r.width*.3f,1,Fade(CyberSecondary(),.8f));
 
   if(r.width>180&&r.height>200){for(int n=0;n<5;n++)DrawRectangle(r.x+r.width-8,r.y+24+n*9,3,4,Fade(AppTheme.border,n%2?.6f:.25f));}
  }
@@ -61,15 +61,15 @@ static void CyberCityArtwork(int w,int h){
  AppTheme.bg.a=bgAlpha;surface.a=surfaceAlpha;
 }
 static void CyberBackdrop(int w,int h){
- int light=lab_option("light_theme"),preset=ActiveBackgroundPreset();
+ int light=studio_option("light_theme"),preset=ActiveBackgroundPreset();
  if(!cyberCity.id||cyberCity.texture.width!=w||cyberCity.texture.height!=h||cyberCityPalette!=themeId||cyberCityLight!=light||cyberCityPreset!=preset){
   if(cyberCity.id)UnloadRenderTexture(cyberCity);cyberCity=LoadRenderTexture(w,h);BeginTextureMode(cyberCity);ClearBackground(AppTheme.bg);CyberCityArtwork(w,h);EndTextureMode();if(uiCanvasActive)rlEnableFramebuffer(uiCanvas.id);cyberCityPalette=themeId;cyberCityLight=light;cyberCityPreset=preset;
  }
  DrawTexturePro(cyberCity.texture,(Rectangle){0,0,w,-h},(Rectangle){0,0,w,h},(Vector2){0},0,Fade(WHITE,uiSurfaceAlpha));
  DrawRectangle(0,0,w,h,Fade(AppTheme.bg,.34f*uiSurfaceAlpha));
- float t=lab_option("reduce_motion")?0:GetTime();
+ float t=studio_option("reduce_motion")?0:GetTime();
  for(int n=0;n<45;n++){float x=(n*137+83)%w,y=fmodf(n*83+t*(70+n%30),h);DrawLine(x,y,x-2,y+13,Fade(CyberSecondary(),.11f));}
  for(int y=0;y<h;y+=5)DrawRectangle(0,y,w,1,Fade(AppTheme.bg,.16f));
  // Occasional low-opacity glitch strips stay in the decorative backdrop.
- if(!lab_option("reduce_motion")&&fmodf(t,8)<.13f){int y=((int)(t*8)*71)%h;DrawRectangle(w*.1f,y,w*.46f,3,Fade(AppTheme.border,.24f));DrawRectangle(w*.56f,y+9,w*.3f,2,Fade(CyberSecondary(),.2f));}
+ if(!studio_option("reduce_motion")&&fmodf(t,8)<.13f){int y=((int)(t*8)*71)%h;DrawRectangle(w*.1f,y,w*.46f,3,Fade(AppTheme.border,.24f));DrawRectangle(w*.56f,y+9,w*.3f,2,Fade(CyberSecondary(),.2f));}
 }

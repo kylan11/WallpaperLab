@@ -6,10 +6,10 @@ p=argparse.ArgumentParser();p.add_argument('--helper',type=pathlib.Path,required
 missing = subprocess.run([sys.executable, '-S', str(a.helper.resolve()), '--prepare'],
                          env=env | {'XDG_DATA_HOME':str(out/'missing')}, capture_output=True, text=True, timeout=5)
 assert missing.returncode != 0 and 'materialyoucolor' in missing.stderr and 'Pillow' in missing.stderr
-assert not (out/'missing/wallpaper-lab/integrations/caelestia').exists()
+assert not (out/'missing/wallpaper-studio/integrations/caelestia').exists()
 results['missing_dependencies_leave_no_environment'] = True
 for name,color in [('red','#df3455'),('blue','#246dc0')]:Image.new('RGB',(512,288),color).save(out/(name+'.png'))
-ready=json.loads(subprocess.check_output([sys.executable,str(a.helper.resolve()),'--prepare'],env=env,text=True));assert pathlib.Path(ready['python']).exists();assert(out/'data/wallpaper-lab/integrations/caelestia/presets.json').is_file()
+ready=json.loads(subprocess.check_output([sys.executable,str(a.helper.resolve()),'--prepare'],env=env,text=True));assert pathlib.Path(ready['python']).exists();assert(out/'data/wallpaper-studio/integrations/caelestia/presets.json').is_file()
 for mode in ['dark','light']:
  for variant in ['vibrant','tonalspot','expressive','fidelity']:
   palettes=[]

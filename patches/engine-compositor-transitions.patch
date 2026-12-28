@@ -6,7 +6,7 @@
  inline void transitionFrame(const std::string& output,const glm::ivec4& vp,bool sourceReady){
 - struct State{bool initialized=false,finished=false,snapshot=false;int stable=0,effect=0;GLuint program=0,vao=0,old=0,current=0,fb=0;int w=0,h=0;float x=.5,y=.5,duration=.7f,zoom=.3f;int direction=0,curve=0;std::string startFile;std::chrono::steady_clock::time_point start{},waiting{};};
 + struct State{bool initialized=false,finished=false,snapshot=false;int stable=0,effect=0,sampleFlags=0,frames=0;float maxGapMs=0;glm::ivec3 sampleOld{0};GLuint program=0,vao=0,old=0,current=0,fb=0;int w=0,h=0;float x=.5,y=.5,duration=.7f,zoom=.3f;int direction=0,curve=0;std::string startFile;std::chrono::steady_clock::time_point start{},waiting{},lastFrame{};};
-  static std::map<std::string,State> states;auto& s=states[output];auto adjustment=imageAdjustments();bool neutral=adjustment.neutral();const char* raw=std::getenv("WALLPAPER_LAB_TRANSITION");if((!raw||s.finished)&&neutral)return;if(vp.z<1||vp.w<1)return;
+  static std::map<std::string,State> states;auto& s=states[output];auto adjustment=imageAdjustments();bool neutral=adjustment.neutral();const char* raw=std::getenv("WALLPAPER_STUDIO_TRANSITION");if((!raw||s.finished)&&neutral)return;if(vp.z<1||vp.w<1)return;
   struct Restore {
 -  GLint program,vao,active,tex[2],read,draw,unpack,viewport[4];GLboolean blend,depth,scissor;
 -  Restore(){glGetIntegerv(GL_CURRENT_PROGRAM,&program);glGetIntegerv(GL_VERTEX_ARRAY_BINDING,&vao);glGetIntegerv(GL_ACTIVE_TEXTURE,&active);for(int n=0;n<2;n++){glActiveTexture(GL_TEXTURE0+n);glGetIntegerv(GL_TEXTURE_BINDING_2D,&tex[n]);}glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&read);glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&draw);glGetIntegerv(GL_UNPACK_ALIGNMENT,&unpack);glGetIntegerv(GL_VIEWPORT,viewport);blend=glIsEnabled(GL_BLEND);depth=glIsEnabled(GL_DEPTH_TEST);scissor=glIsEnabled(GL_SCISSOR_TEST);}
@@ -26,14 +26,14 @@
    glActiveTexture(GL_TEXTURE0);glGenTextures(1,&s.old);glBindTexture(GL_TEXTURE_2D,s.old);glPixelStorei(GL_UNPACK_ALIGNMENT,1);glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,width,height,0,GL_RGB,GL_UNSIGNED_BYTE,bytes.data());
    glGenTextures(1,&s.current);glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,s.current);glGenFramebuffers(1,&s.fb);
 @@ -31,8 +33,13 @@
-   if(start){s.start=stamp;if(auto trace=std::getenv("WALLPAPER_LAB_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" started "<<s.effect<<"\n";}
+   if(start){s.start=stamp;if(auto trace=std::getenv("WALLPAPER_STUDIO_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" started "<<s.effect<<"\n";}
   }
   float t=s.finished?1:s.start==std::chrono::steady_clock::time_point{}?0:std::chrono::duration<float>(now-s.start).count()/s.duration;
 + if(!s.finished&&s.start!=std::chrono::steady_clock::time_point{}){s.frames++;if(s.lastFrame!=std::chrono::steady_clock::time_point{})s.maxGapMs=std::max(s.maxGapMs,std::chrono::duration<float,std::milli>(now-s.lastFrame).count());s.lastFrame=now;}
-  if(t>=1&&!s.finished){s.finished=true;if(auto trace=std::getenv("WALLPAPER_LAB_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" completed\n";}
+  if(t>=1&&!s.finished){s.finished=true;if(auto trace=std::getenv("WALLPAPER_STUDIO_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" completed\n";}
   glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,s.current);if(s.w!=vp.z||s.h!=vp.w){s.w=vp.z;s.h=vp.w;glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,s.w,s.h,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);}glBindFramebuffer(GL_DRAW_FRAMEBUFFER,s.fb);glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,s.current,0);glBindFramebuffer(GL_READ_FRAMEBUFFER,restore.draw);glBlitFramebuffer(vp.x,vp.y,vp.x+vp.z,vp.y+vp.w,0,0,vp.z,vp.w,GL_COLOR_BUFFER_BIT,GL_NEAREST);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,restore.draw);glViewport(vp.x,vp.y,vp.z,vp.w);
   glUseProgram(s.program);glUniform1i(glGetUniformLocation(s.program,"previousImage"),0);glUniform1i(glGetUniformLocation(s.program,"currentImage"),1);glUniform1f(glGetUniformLocation(s.program,"progress"),std::clamp(t,0.f,1.f));glUniform1i(glGetUniformLocation(s.program,"effect"),s.finished?0:s.effect);glUniform2f(glGetUniformLocation(s.program,"origin"),s.x,s.y);glUniform2f(glGetUniformLocation(s.program,"aspect"),float(vp.z)/std::min(vp.z,vp.w),float(vp.w)/std::min(vp.z,vp.w));glUniform3f(glGetUniformLocation(s.program,"adjustments"),adjustment.basic.x,adjustment.basic.y,adjustment.basic.z);glUniform4f(glGetUniformLocation(s.program,"adjustMore"),adjustment.more.x,adjustment.more.y,adjustment.more.z,adjustment.more.w);glUniform3f(glGetUniformLocation(s.program,"geometry"),adjustment.geometry.x,adjustment.geometry.y,adjustment.geometry.z);glUniform1f(glGetUniformLocation(s.program,"zoomAmount"),s.zoom);glUniform1i(glGetUniformLocation(s.program,"direction"),s.direction);glUniform1i(glGetUniformLocation(s.program,"curve"),s.curve);glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,s.old);glBindVertexArray(s.vao);glDrawArrays(GL_TRIANGLES,0,3);
-+ if(auto trace=std::getenv("WALLPAPER_LAB_TRANSITION_TRACE")){
++ if(auto trace=std::getenv("WALLPAPER_STUDIO_TRANSITION_TRACE")){
 +  int stage=t<=0?1:t>=1?4:t>=.45f?2:0;
 +  if(stage&&!(s.sampleFlags&stage)){s.sampleFlags|=stage;unsigned char rgba[4]={};glBindFramebuffer(GL_READ_FRAMEBUFFER,restore.draw);glReadPixels(vp.x+vp.z/2,vp.y+vp.w/2,1,1,GL_RGBA,GL_UNSIGNED_BYTE,rgba);std::ofstream(trace,std::ios::app)<<nlohmann::json({{"frames",s.frames},{"max_gap_ms",s.maxGapMs},{"elapsed_ms",s.start==std::chrono::steady_clock::time_point{}?0.f:std::chrono::duration<float,std::milli>(now-s.start).count()},{"output",output},{"progress",std::clamp(t,0.f,1.f)},{"rgba",{rgba[0],rgba[1],rgba[2],rgba[3]}},{"old_rgb",{s.sampleOld.x,s.sampleOld.y,s.sampleOld.z}}}).dump()<<"\n";}
 + }
@@ -67,7 +67,7 @@
  
      layerSurface = zwlr_layer_shell_v1_get_layer_surface (
 -	m_driver->getWaylandContext ()->layerShell, surface, output, wlrLayer, "linux-wallpaperengine"
-+	m_driver->getWaylandContext ()->layerShell, surface, output, wlrLayer, "wallpaper-lab-background"
++	m_driver->getWaylandContext ()->layerShell, surface, output, wlrLayer, "wallpaper-studio-background"
      );
  
      if (!layerSurface) {

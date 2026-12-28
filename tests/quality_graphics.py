@@ -47,12 +47,12 @@ def check(kind, percent, limit=None):
     feed = fixture/'feed'
     feed.mkdir(exist_ok=True)
     cmd = [app,'--render','--assets-dir',fixture,'--fps','30','--volume','0','--no-fullscreen-pause',
-           '--no-audio-processing','--window','0x0x960x540','--scaling','stretch','--lab-hidden',
-           '--lab-feed-dir',feed,'--lab-project',fixture]
+           '--no-audio-processing','--window','0x0x960x540','--scaling','stretch','--studio-hidden',
+           '--studio-feed-dir',feed,'--studio-project',fixture]
     if limit:
-        cmd.extend(['--lab-resolution',limit])
+        cmd.extend(['--studio-resolution',limit])
     if percent != 100:
-        cmd.extend(['--lab-scale',str(percent),'--lab-lightweight','--disable-particles',
+        cmd.extend(['--studio-scale',str(percent),'--studio-lightweight','--disable-particles',
                     '--disable-parallax','--disable-mouse'])
     with (fixture/'log').open('w') as log:
         proc = subprocess.Popen([*cmd,fixture],env=env,stdout=log,stderr=log)

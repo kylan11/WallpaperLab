@@ -3,7 +3,7 @@
 #include <cstddef>
 // Minimal Linux flat-API ABI, checked against Valve's Steamworks headers
 // (Steamworks.NET CodeGen/steam, ISteamUGC020). No SDK objects/vtables cross here.
-namespace lab::steamabi {
+namespace studio::steamabi {
 #pragma pack(push,4)
 struct Details {
  uint64_t id; int32_t result,type; uint32_t creatorApp,consumerApp;

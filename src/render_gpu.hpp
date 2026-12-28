@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace lab {
+namespace studio {
 struct RenderGpu {
     std::string id;    // DRI_PRIME tag, e.g. pci-0000_12_00_0
     std::string label;

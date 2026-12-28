@@ -1,6 +1,6 @@
 # Astronaut UI presets
 
-Wallpaper Lab 2.5 includes ten editable native UI presets based on
+Wallpaper Studio 2.5 includes ten editable native UI presets based on
 [Keyitdev's sddm-astronaut-theme](https://github.com/Keyitdev/sddm-astronaut-theme),
 pinned at `abb3163c724935af888ba5ea9ac0c4f22afd8048`:
 
@@ -39,7 +39,7 @@ spacing, field/button/session/system-action positions, button visibility,
 virtual keyboard, system buttons and background blur. Its other text, color,
 background and button controls remain editable. Clock and date remain independent
 widgets and can be moved in front of the form strip. **Reset UI** returns to
-Wallpaper Lab's base layout.
+Wallpaper Studio's base layout.
 
 The native date formats reproduce the source long date, weekday/day, and Cyberpunk's
 fixed `2077` year. The current locale still determines translated date names.
@@ -71,13 +71,13 @@ The original QML and a native reference render were compared at 1920×1080. Font
 rasterization, hover behavior, native menus and the GPU blur kernel can differ
 from Qt. These presets preserve the designs, but are not pixel-identical QML
 screens. At other sizes the native layout scales to the output; it also retains
-Wallpaper Lab's panoramic/independent/mirrored wallpaper and UI-output behavior.
+Wallpaper Studio's panoramic/independent/mirrored wallpaper and UI-output behavior.
 Original theme backgrounds are not included or selected by a UI preset.
 
 ## Maintenance
 
 The source-only reference submodule is `vendor/astronaut-design`. It is not linked
-or executed by Wallpaper Lab. `scripts/import-astronaut-presets.py` translates
+or executed by Wallpaper Studio. `scripts/import-astronaut-presets.py` translates
 reviewed theme values and rasterizes the GPL icons with `rsvg-convert`. Its pin
 check requires an explicit review before regeneration from newer upstream code.
 The source packaging allowlist excludes upstream Fonts, Backgrounds and Previews;

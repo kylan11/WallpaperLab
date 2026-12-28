@@ -10,11 +10,11 @@ steam=out/'custom-workshop';steam.mkdir(exist_ok=True);run(app,'--library-path',
 # Return to the first local library. Explicitly test native rendering against an empty asset dir.
 run(app,'--library-path','local',pathlib.Path(paths[0]).parent)
 if a.desktop:
- before=json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'],text=True));config=out/'config/wallpaper-lab/settings.json';prefs=json.loads(config.read_text());prefs.update({'mode':'single','screen':0,'fps':30,'muted':True,'transition_type':0});config.write_text(json.dumps(prefs))
+ before=json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'],text=True));config=out/'config/wallpaper-studio/settings.json';prefs=json.loads(config.read_text());prefs.update({'mode':'single','screen':0,'fps':30,'muted':True,'transition_type':0});config.write_text(json.dumps(prefs))
  try:
   for item in [photo,movie]:
    args=json.loads(run(app,'--plan',item['id']));assert not list(pathlib.Path(args[args.index('--assets-dir')+1]).iterdir());run(app,'--apply',item['id']);status=json.loads(run(app,'--status'));assert status['alive'] and status['path']==item['path']
   results['native_image_and_video_without_WE_assets']=True
  finally:run(app,'--stop')
- assert before==json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'],text=True))
+ assert before==json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'],text=True))
 assert all(hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()==h for p,h in hashes.items());results['original_files_preserved']=True;(out/'results.json').write_text(json.dumps(results,indent=2));print(json.dumps(results,indent=2))

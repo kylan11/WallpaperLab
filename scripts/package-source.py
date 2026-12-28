@@ -31,7 +31,7 @@ def pinned(t,repo,prefix,expected):
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--output',type=pathlib.Path,default=ROOT/'local/releases');a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
- manifest=json.loads((ROOT/'build-manifest.json').read_text());v=release_version(manifest);target=a.output/f'Wallpaper-Lab-{v}-source.tar.xz';prefix='Wallpaper-Lab-'+v
+ manifest=json.loads((ROOT/'build-manifest.json').read_text());v=release_version(manifest);target=a.output/f'Wallpaper-Studio-{v}-source.tar.xz';prefix='Wallpaper-Studio-'+v
  commit=verify_inputs(ROOT,manifest,runtime=False)
  with tarfile.open(target,'w:xz',preset=6)as t:
   metadata=json.dumps({'release':v,'source_commit':commit,'patches_already_applied':False}).encode();info=tarfile.TarInfo(prefix+'/.source-release.json');info.size=len(metadata);info.mode=0o644;t.addfile(info,io.BytesIO(metadata))

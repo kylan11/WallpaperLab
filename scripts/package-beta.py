@@ -11,24 +11,24 @@ def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=pathlib.Path,default=ROOT/'local/releases');p.add_argument('--app-build',type=pathlib.Path,default=ROOT/'build');p.add_argument('--engine-build',type=pathlib.Path,default=ROOT/'build-engine');p.add_argument('--dependency-libs',type=pathlib.Path,help='Optional extracted Arch library directory for build-host verification only; never packaged.');a=p.parse_args()
  manifest=json.loads((ROOT/'build-manifest.json').read_text());version=release_version(manifest);tag=version;a.output.mkdir(parents=True,exist_ok=True)
  commit=verify_inputs(ROOT,manifest,runtime=True)
- for build,target in [(a.engine_build,'linux-wallpaperengine-lib'),(a.app_build,'wallpaper-lab')]:
+ for build,target in [(a.engine_build,'linux-wallpaperengine-lib'),(a.app_build,'wallpaper-studio')]:
   run('cmake','--build',build,'--target',target,'--parallel',os.environ.get('BUILD_JOBS','2'))
- with tempfile.TemporaryDirectory(prefix='wallpaper-lab-package-') as tmp:
+ with tempfile.TemporaryDirectory(prefix='wallpaper-studio-package-') as tmp:
   stage=pathlib.Path(tmp);runtime=stage/'runtime'
   stage_runtime(runtime,a.app_build,a.engine_build)
   check_installed_assets(ROOT,runtime)
   env=os.environ|{'LD_LIBRARY_PATH':':'.join([str(runtime),str(runtime/'lib')]+([str(a.dependency_libs.resolve())] if a.dependency_libs else []))}
-  for flag,expected in [('--version','Wallpaper Lab '+version),('--build-commit',commit)]:
-   actual=subprocess.check_output([str(runtime/'wallpaper-lab'),flag],env=env,text=True,timeout=60).strip()
+  for flag,expected in [('--version','Wallpaper Studio '+version),('--build-commit',commit)]:
+   actual=subprocess.check_output([str(runtime/'wallpaper-studio'),flag],env=env,text=True,timeout=60).strip()
    if actual!=expected:raise RuntimeError('Build identity mismatch for '+flag+': '+actual)
-  shutil.copy2(ROOT/'assets/wallpaper-lab.svg',stage/'wallpaper-lab.svg')
+  shutil.copy2(ROOT/'assets/wallpaper-studio.svg',stage/'wallpaper-studio.svg')
   for name in ['arch-dependencies.json','steam-runtime.json']:shutil.copy2(ROOT/'packaging'/name,stage/name)
   shutil.copy2(ROOT/'scripts/beta-install.py',stage/'beta-install.py')
   shutil.copy2(ROOT/'docs/BETA.md',stage/'BETA.md')
   files={str(f.relative_to(stage)):digest(f) for f in sorted(stage.rglob('*')) if f.is_file()}
   release={'version':version,'release':tag,'platform':'archlinux-x86_64','source_commit':commit,'cef_distribution':cache_path(a.engine_build,'CEF_ROOT').name,'files':files,'build':manifest}
   (stage/'manifest.json').write_text(json.dumps(release,indent=2)+'\n')
-  target=a.output/f'Wallpaper-Lab-{tag}-Arch-x86_64.run'
+  target=a.output/f'Wallpaper-Studio-{tag}-Arch-x86_64.run'
   # zipfile supports a shell preamble; no offset calculations or shell extraction.
   preamble=b'''#!/bin/sh
 command -v python3 >/dev/null 2>&1 || { echo "Install Python first: sudo pacman -S python" >&2; exit 1; }

@@ -13,14 +13,14 @@ bus has no service activation directories. The scripts do not apply a desktop
 wallpaper or send input to the user's desktop.
 
 ```sh
-app=build/wallpaper-lab
+app=build/wallpaper-studio
 python3 tests/renderer_readiness_media.py --app "$app" --output local/readiness
 python3 tests/renderer_readiness_media.py --app "$app" --output local/transitions --transition-repeats 3
 python3 tests/selector_idle_benchmark.py --app "$app" --output local/selector-idle
 ```
 
 The optional script callback check additionally needs Wallpaper Engine's base
-assets, including `models/util/solidlayer.json`. Set `WALLPAPER_LAB_TEST_ASSETS`
+assets, including `models/util/solidlayer.json`. Set `WALLPAPER_STUDIO_TEST_ASSETS`
 if the default Steam asset directory differs.
 
 ```sh

@@ -47,8 +47,8 @@ index 83a50f3..6f86105 100644
 -    dbus_error_init (&err);
 -
 -    this->m_connection = dbus_bus_get (DBUS_BUS_SESSION, &err);
-+    const char* consent = std::getenv ("WALLPAPER_LAB_MEDIA_METADATA");
-+    m_enabled = consent && std::string_view (consent) == "1" && !labLoginActive ();
++    const char* consent = std::getenv ("WALLPAPER_STUDIO_MEDIA_METADATA");
++    m_enabled = consent && std::string_view (consent) == "1" && !studioLoginActive ();
 +}
  
 -    if (!this->m_connection) {

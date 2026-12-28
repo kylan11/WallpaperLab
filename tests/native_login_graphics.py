@@ -9,8 +9,8 @@ from PIL import Image
 p=argparse.ArgumentParser();p.add_argument('--app',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--preset',type=Path);a=p.parse_args()
 app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);root=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('session',root/'assets/login_session.py');session=importlib.util.module_from_spec(spec);spec.loader.exec_module(session)
-input_socket=Path(os.environ['XDG_RUNTIME_DIR'])/f'lab-login-input-{os.getpid()}.sock';auth_socket=Path(os.environ['XDG_RUNTIME_DIR'])/f'lab-login-auth-{os.getpid()}.sock'
-env=os.environ|dict(XDG_CONFIG_HOME=str(out/'config'),XDG_STATE_HOME=str(out/'state'),XDG_CACHE_HOME=str(out/'cache'),XDG_DATA_HOME=str(out/'data'),WALLPAPER_LAB_LIBRARY=str(out/'empty-library'),YDOTOOL_SOCKET=str(input_socket),WALLPAPER_LAB_LOGIN_STATE=str(out/'identity'))
+input_socket=Path(os.environ['XDG_RUNTIME_DIR'])/f'studio-login-input-{os.getpid()}.sock';auth_socket=Path(os.environ['XDG_RUNTIME_DIR'])/f'studio-login-auth-{os.getpid()}.sock'
+env=os.environ|dict(XDG_CONFIG_HOME=str(out/'config'),XDG_STATE_HOME=str(out/'state'),XDG_CACHE_HOME=str(out/'cache'),XDG_DATA_HOME=str(out/'data'),WALLPAPER_STUDIO_LIBRARY=str(out/'empty-library'),YDOTOOL_SOCKET=str(input_socket),WALLPAPER_STUDIO_LOGIN_STATE=str(out/'identity'))
 (out/'empty-library').mkdir(exist_ok=True)
 def run(*args):return subprocess.check_output(list(map(str,args)),env=env,text=True)
 def wait(fn,timeout=20):
@@ -87,7 +87,7 @@ try:
     with(out/'greeter.log').open('w')as log:child=subprocess.Popen([str(app),'--login-greeter',str(prepared),'--window',str(ready)],env=env|{'GREETD_SOCK':str(auth_socket)},stdout=log,stderr=log)
     identity=session.process_identity(child.pid);wait(ready.exists);wait(lambda:window(child));text(child,'demo');key(child,'28:1','28:0');wait(lambda:requests==['create_session']);time.sleep(.3);text(child,'testonly');key(child,'102:1','102:0');key(child,*(['106:1','106:0']*4));text(child,'-');key(child,'107:1','107:0');text(child,'X');key(child,'14:1','14:0');shot(child,out/'secret-masked.png');key(child,'28:1','28:0');child.wait(timeout=10);thread.join(timeout=5);assert not thread.is_alive()and not errors,errors
     assert child.returncode==0 and requests[-1]=='start_session';saved=json.loads((out/'identity/last-session.json').read_text());assert set(saved)=={'username','session'}and saved['username']=='demo'
-    log=(out/'greeter.log').read_text();assert 'test-only'not in log and 'WALLPAPER_LAB_LOGIN_STARTED'in log
+    log=(out/'greeter.log').read_text();assert 'test-only'not in log and 'WALLPAPER_STUDIO_LOGIN_STARTED'in log
     results['native_greeter_keyboard_and_greetd_flow']=True;results['only_identity_persisted']=True;results['password_cursor_home_end_insert_backspace']=True
     (out/'results.json').write_text(json.dumps(results,indent=2)+'\n');print(json.dumps(results))
 finally:

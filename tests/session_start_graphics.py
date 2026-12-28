@@ -17,14 +17,14 @@ args = parser.parse_args()
 app = args.app.resolve()
 root = args.output.resolve()
 root.mkdir(parents=True,exist_ok=False)
-launcher = root/'.local/bin/wallpaper-lab'
+launcher = root/'.local/bin/wallpaper-studio'
 launcher.parent.mkdir(parents=True)
 launcher.symlink_to(app)
 env = os.environ | {f'XDG_{key}_HOME': str(root / key) for key in ('DATA','STATE','CONFIG','CACHE')}
 env.update(HOME=str(root), XDG_CONFIG_DIRS=str(root/'empty'), LD_LIBRARY_PATH=f'{app.parent}:{app.parent}/lib')
-personal = Path.home()/'.local/bin/wallpaper-lab'
+personal = Path.home()/'.local/bin/wallpaper-studio'
 before = subprocess.check_output([personal,'--status'])
-settings = root/'CONFIG/wallpaper-lab/settings.json'
+settings = root/'CONFIG/wallpaper-studio/settings.json'
 
 
 def run(*arguments):
@@ -70,21 +70,21 @@ try:
     assert first['alive'] and first['outputs'][output]['path']==selected
     process = Path('/proc',str(first['pid']))
     cmd = (process/'cmdline').read_bytes().decode().split('\0')
-    assert '--render' in cmd and '--lab-lightweight' in cmd
-    assert cmd[cmd.index('--lab-scale')+1]=='50' and cmd[cmd.index('--fps')+1]=='30'
+    assert '--render' in cmd and '--studio-lightweight' in cmd
+    assert cmd[cmd.index('--studio-scale')+1]=='50' and cmd[cmd.index('--fps')+1]=='30'
     run('--session-start')
     assert status()['pid']==first['pid']
-    assert settings.read_bytes()==original and not (root/'STATE/wallpaper-lab/selector.lock').exists()
+    assert settings.read_bytes()==original and not (root/'STATE/wallpaper-studio/selector.lock').exists()
     if args.gpu:
-        assert cmd[cmd.index('--lab-gpu')+1]==args.gpu
-        log = root/'STATE/wallpaper-lab'/('renderer-'+output+'.log' if len(layout['outputs'])>1 else 'renderer.log')
+        assert cmd[cmd.index('--studio-gpu')+1]==args.gpu
+        log = root/'STATE/wallpaper-studio'/('renderer-'+output+'.log' if len(layout['outputs'])>1 else 'renderer.log')
         print(next(line for line in log.read_text().splitlines() if 'OpenGL renderer:' in line))
         # Force EGL onto the Mesa software path for this replacement only.
         mesa = Path('/usr/share/glvnd/egl_vendor.d/50_mesa.json')
         assert mesa.exists()
         software = env | {'__EGL_VENDOR_LIBRARY_FILENAMES': str(mesa),
                           'LIBGL_ALWAYS_SOFTWARE': '1', 'LP_NUM_THREADS': '1'}
-        log = root/'STATE/wallpaper-lab/renderer.log'
+        log = root/'STATE/wallpaper-studio/renderer.log'
         failed = subprocess.run([launcher,'--apply',selected],env=software,timeout=45,capture_output=True)
         assert failed.returncode and 'refusing fallback renderer' in log.read_text()
         after = status()
@@ -99,7 +99,7 @@ try:
         assert 'refusing fallback renderer' in log.read_text()
     run('--session-start')
     assert not status()['alive']
-    state = root/'STATE/wallpaper-lab'
+    state = root/'STATE/wallpaper-studio'
     folder = state/'startup-frames'
     screens = layout['outputs']
     names = [screen['name'] for screen in screens]
@@ -132,7 +132,7 @@ try:
                 for name, row in layers.items():
                     for level in row['levels'].values():
                         if any(surface.get('pid')==controller.pid and
-                               surface['namespace']=='wallpaper-lab-background' for surface in level):
+                               surface['namespace']=='wallpaper-studio-background' for surface in level):
                             observed.add(name)
             time.sleep(.025)
         trace = controller.communicate(timeout=10)[1]

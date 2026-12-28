@@ -2,7 +2,7 @@
 #include "catalog.hpp"
 #include <future>
 #include <map>
-namespace lab {
+namespace studio {
 using VideoSizes = std::map<std::string,std::pair<int,int>>;
 using VideoScan = std::future<VideoSizes>;
 // Return the sorted catalog immediately, then merge by project path on the

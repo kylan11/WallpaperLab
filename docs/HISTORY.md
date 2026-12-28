@@ -1,3 +1,9 @@
+# Wallpaper Studio — 0.34.0-beta.6 (2026-12-28)
+
+The project, launcher, installer, desktop entry and public repository now use
+Wallpaper Studio. A folded W and sun replace the flask. Older release tags and
+artifacts retain their published names. See the [upgrade notes](BETA.md#updates-and-rollback).
+
 # Version 0.25.0-beta.1 — consolidated open beta (2026-11-21)
 
 - Reclassify the project as pre-1.0 beta and continue the earlier 0.24 beta series.
@@ -115,7 +121,7 @@ new test runs. See [status and release policy](STATUS.md).
 # Version 1.4.0 — source update
 
 - Render compatible native scenes inside SDDM previews through one hidden,
-  bounded Wallpaper Lab renderer and an atomic RGB feed shared by greeter views.
+  bounded Wallpaper Studio renderer and an atomic RGB feed shared by greeter views.
 - Add Mirror/Panoramic controls and combined multi-monitor captures. Apply image
   controls to the whole virtual canvas before each monitor samples its region.
 - Verify renderer readiness and delivered frames before publishing a selection;
@@ -188,7 +194,7 @@ is in the [user guide](USER_GUIDE.md), and verification limits are in
 ## 0.1–0.3.5 — Native application and animated selector
 
 Combined a Hellpaper-derived selector with the linux-wallpaperengine library in
-one `wallpaper-lab` executable. Rendering uses a separate `--render` instance.
+one `wallpaper-studio` executable. Rendering uses a separate `--render` instance.
 Added catalog discovery, native scene/video/web previews, persistent settings,
 safe renderer replacement and favorite navigation. The selector gained Grid,
 River, Vertical and Wave layouts, transparent compact surfaces, rounded masks,
@@ -240,7 +246,7 @@ Added Steam ISteamUGC020 queries, manual callbacks, a dedicated worker and HTTPS
 thumbnail fetching. Search, type/resolution/audio filters, author lookup, direct
 IDs, details, dependency downloads and subscriptions use the running Steam
 client. Downloads require an account owning Wallpaper Engine. Active deletion
-selects a replacement safely and supports rollback on failure. Wallpaper Lab
+selects a replacement safely and supports rollback on failure. Wallpaper Studio
 does not launch WallpaperX or upstream application executables.
 
 ## 0.13 — Independent outputs, media and desktop transitions
@@ -291,7 +297,7 @@ switches and atomic image reset. Expanded translation/rendering checks across
 
 Desktop pixel tests identified compositor slide/fade being added after native
 framebuffer composition. A targeted Hyprland runtime rule now isolates
-`wallpaper-lab-background`. Added defensive RGBA state handling, antialiased iris
+`wallpaper-studio-background`. Added defensive RGBA state handling, antialiased iris
 edges and corrected pointer radius. Temporary nonfavorite anchors now load their
 thumbnails and are skipped on subsequent wraps in all layouts. Historical theme
 collections grouped 29 presets.

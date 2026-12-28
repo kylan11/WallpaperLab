@@ -12,7 +12,7 @@ def run(*args,env=None):return subprocess.check_output([str(x) for x in args],en
 def identity(pid):
     root=pathlib.Path('/proc')/str(pid)
     return str((root/'exe').readlink()),(root/'stat').read_text().rsplit(')',1)[1].split()[19]
-installed=pathlib.Path.home()/'.local/bin/wallpaper-lab';before=json.loads(run(installed,'--status'))
+installed=pathlib.Path.home()/'.local/bin/wallpaper-studio';before=json.loads(run(installed,'--status'))
 layout=json.loads(run(app,'--display-layout'));displays=layout['outputs'];assert len(displays)==2 and all(d['measured'] for d in displays),'This seam test requires two measured displays'
 assert abs(displays[0]['rect'][1]-displays[1]['rect'][1])<.01,'This test assumes top-aligned displays'
 rows=json.loads(run(app,'--list'));valid=next(row for row in rows if not row['reason']);plan=json.loads(run(app,'--plan',valid['id']));assets=plan[plan.index('--assets-dir')+1]
@@ -27,8 +27,8 @@ results={}
 for mode in ['pixels','physical']:
     configured=json.loads(run(app,'--display-layout-save',mode,'top',env=base_env));directory=out/mode;directory.mkdir(exist_ok=True)
     for d in displays:(directory/(d['name']+'.ppm')).unlink(missing_ok=True)
-    env=base_env|{'WALLPAPER_LAB_SPAN_CAPTURE':str(directory)}
-    args=[str(app),'--render','--assets-dir',assets,'--fps','30','--volume','0','--no-fullscreen-pause','--scaling','fill','--screen-span',','.join(d['name'] for d in displays),'--bg',str(fixture),'--lab-layout',json.dumps(configured['renderer'])]
+    env=base_env|{'WALLPAPER_STUDIO_SPAN_CAPTURE':str(directory)}
+    args=[str(app),'--render','--assets-dir',assets,'--fps','30','--volume','0','--no-fullscreen-pause','--scaling','fill','--screen-span',','.join(d['name'] for d in displays),'--bg',str(fixture),'--studio-layout',json.dumps(configured['renderer'])]
     with (directory/'renderer.log').open('w') as log:
         child=subprocess.Popen(args,env=env,stdout=log,stderr=log,start_new_session=True);owned=None
         try:

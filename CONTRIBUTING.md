@@ -1,4 +1,4 @@
-# Contributing to Wallpaper Lab
+# Contributing to Wallpaper Studio
 
 Start with the [build instructions](README.md#build-from-source) and the
 [architecture overview](docs/ARCHITECTURE.md). The supported development target

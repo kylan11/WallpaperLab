@@ -2,7 +2,7 @@
 """Native carousel: grid hover, click confirmation, selection zoom and active no-op."""
 import argparse,json,pathlib,subprocess,os,time
 from PIL import Image
-p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True);capture=out/'capture';capture.mkdir(exist_ok=True);env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps']),'WALLPAPER_LAB_POPUP_STATE':str(out/'popup.json'),'WALLPAPER_LAB_POPUP_CAPTURE':str(capture)};log=open(out/'log','w');hosts=[];results={}
+p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True);capture=out/'capture';capture.mkdir(exist_ok=True);env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps']),'WALLPAPER_STUDIO_POPUP_STATE':str(out/'popup.json'),'WALLPAPER_STUDIO_POPUP_CAPTURE':str(capture)};log=open(out/'log','w');hosts=[];results={}
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,text=True,stderr=log)
 def status():return json.loads(run(app,'--status'))
 def wait(fn,timeout=30):
@@ -19,8 +19,8 @@ def start(session):
 
 def event(session,steps,action):run(app,'--carousel-event','anchor',session,steps,action)
 
-personal=json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'],text=True));paths=[]
-sock=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'lab-mouse-{os.getpid()}.sock';env['YDOTOOL_SOCKET']=str(sock);daemon=subprocess.Popen(['ydotoold','--socket-path='+str(sock)],stdout=log,stderr=log)
+personal=json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'],text=True));paths=[]
+sock=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'studio-mouse-{os.getpid()}.sock';env['YDOTOOL_SOCKET']=str(sock);daemon=subprocess.Popen(['ydotoold','--socket-path='+str(sock)],stdout=log,stderr=log)
 def window(pid):return next((w for w in json.loads(run('hyprctl','clients','-j'))if w['pid']==pid),None)
 def move_to(pid,point):
  w=window(pid);run('hyprctl','eval',f'hl.dispatch(hl.dsp.focus({{window="pid:{pid}"}}))');run('hyprctl','eval',f'hl.dispatch(hl.dsp.cursor.move({{x={round(w["at"][0]+point[0])},y={round(w["at"][1]+point[1])}}}))');time.sleep(.2)
@@ -47,4 +47,4 @@ finally:
    try:run('hyprctl','eval',f'hl.dispatch(hl.dsp.window.close({{window="pid:{h.pid}"}}))');h.wait(40)
    except Exception:pass
  run(app,'--stop');daemon.terminate();daemon.wait(5);sock.unlink(missing_ok=True);(out/'results.json').write_text(json.dumps(results,indent=2))
-assert personal==json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'],text=True));print(json.dumps(results,indent=2))
+assert personal==json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'],text=True));print(json.dumps(results,indent=2))

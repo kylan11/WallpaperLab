@@ -13,10 +13,10 @@
 #include <unistd.h>
 #include <pwd.h>
 #include <sys/stat.h>
-namespace lab::login {
+namespace studio::login {
 // Do this before authentication, not just in the privileged interpreter.
 fs::path adminHelper(){
-    const fs::path helper="/usr/local/lib/wallpaper-lab-login/admin/login_deploy.py";
+    const fs::path helper="/usr/local/lib/wallpaper-studio-login/admin/login_deploy.py";
     for(auto entry=helper;;entry=entry.parent_path()){
         struct stat info{};
         if(lstat(entry.c_str(),&info)!=0||info.st_uid!=0||(info.st_mode&0022)||
@@ -27,7 +27,7 @@ fs::path adminHelper(){
     return helper;
 }
 json defaults(){
-    json d={{"schema",3},{"enabled",false},{"source",""},{"mode","span"},{"output",""},{"ui_outputs","primary"},{"ui_primary",""},{"fps",60},{"muted",true},{"project_profiles",json::object()},{"profiles",json::object()},{"wallpapers",json::object()},{"output_profiles",json::object()},{"message","Wallpaper Lab"},{"font","Oxanium"},{"accent","#87cfdf"},{"panel_opacity",.65},{"radius",20},{"field_opacity",.10},{"border_width",1.0},{"field_radius",10},{"show_welcome",true},{"show_labels",true}};
+    json d={{"schema",3},{"enabled",false},{"source",""},{"mode","span"},{"output",""},{"ui_outputs","primary"},{"ui_primary",""},{"fps",60},{"muted",true},{"project_profiles",json::object()},{"profiles",json::object()},{"wallpapers",json::object()},{"output_profiles",json::object()},{"message","Wallpaper Studio"},{"font","Oxanium"},{"accent","#87cfdf"},{"panel_opacity",.65},{"radius",20},{"field_opacity",.10},{"border_width",1.0},{"field_radius",10},{"show_welcome",true},{"show_labels",true}};
     auto widget=[&](const char* id,bool enabled,double x,double y,double w,double h,int size){d["widgets"][id]={{"enabled",enabled},{"x",x},{"y",y},{"width",w},{"height",h},{"size",size}};};
     widget("clock",true,.36,.12,.28,.12,86);widget("date",true,.32,.25,.36,.05,22);widget("login",true,.36,.39,.28,.43,20);
     d["variants"]=json::object();
@@ -230,11 +230,11 @@ void configureLoginDisplays(json& d,const json& rows){
 }
 
 std::vector<std::string> renderArguments(const json& d,bool windowed){
-    std::vector<std::string> a={d.at("renderer"),"--assets-dir",d.at("assets"),"--fps",std::to_string(d.value("fps",60)),"--volume",d.value("muted",true)?"0":"100","--no-audio-processing","--noautomute","--disable-parallax","--no-fullscreen-pause","--lab-profile-file",d.at("profile_file"),"--lab-project",d.at("source")};
+    std::vector<std::string> a={d.at("renderer"),"--assets-dir",d.at("assets"),"--fps",std::to_string(d.value("fps",60)),"--volume",d.value("muted",true)?"0":"100","--no-audio-processing","--noautomute","--disable-parallax","--no-fullscreen-pause","--studio-profile-file",d.at("profile_file"),"--studio-project",d.at("source")};
     auto limit=d.value("render_limit",std::string());
-    if(!limit.empty())a.insert(a.end(),{"--lab-resolution",limit});
-    if(d.contains("owner"))a.insert(a.end(),{"--lab-owner",d.at("owner").dump()});
-    auto image=d.value("image_profile",imageProfile(d));a.insert(a.end(),{"--lab-position",image.dump()});
+    if(!limit.empty())a.insert(a.end(),{"--studio-resolution",limit});
+    if(d.contains("owner"))a.insert(a.end(),{"--studio-owner",d.at("owner").dump()});
+    auto image=d.value("image_profile",imageProfile(d));a.insert(a.end(),{"--studio-position",image.dump()});
     auto project=d.at("project").get<std::string>();auto profile=readJson(d.at("profile_file").get<std::string>()).value(d.value("source",std::string()),json::object());
     auto properties=profile.value("properties",json::object());
     for(auto& [key,value]:properties.items())a.insert(a.end(),{"--set-property",key+"="+(value.is_string()?value.get<std::string>():value.dump())});

@@ -2,8 +2,8 @@
 """Private-XDG pointer demo: selection no-op, opaque media, themes, import and dismissals."""
 import argparse,json,pathlib,subprocess,os,time,shlex,shutil
 from PIL import Image,ImageChops,ImageStat
-p=argparse.ArgumentParser();p.add_argument('--app',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True);source=out/'originals';source.mkdir(exist_ok=True);bin_=out/'bin';bin_.mkdir(exist_ok=True);sock=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'lab-ui15-{os.getpid()}.sock'
-env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'WALLPAPER_LAB_UI_STATE':str(out/'ui.json'),'YDOTOOL_SOCKET':str(sock),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps']),'PATH':str(bin_)+':'+os.environ['PATH']}
+p=argparse.ArgumentParser();p.add_argument('--app',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True);source=out/'originals';source.mkdir(exist_ok=True);bin_=out/'bin';bin_.mkdir(exist_ok=True);sock=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'studio-ui15-{os.getpid()}.sock'
+env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'WALLPAPER_STUDIO_UI_STATE':str(out/'ui.json'),'YDOTOOL_SOCKET':str(sock),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps']),'PATH':str(bin_)+':'+os.environ['PATH']}
 log=open(out/'log','w');daemon=subprocess.Popen(['ydotoold','--socket-path='+str(sock)],stdout=log,stderr=log);ui=None;results={}
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,text=True)
 def wait(fn,timeout=25):
@@ -40,7 +40,7 @@ def choose(id,index):
 def sample(im,rect):
  x,y,width,height=rect;return im.crop((round(x+width*.45),round(y+height*.65),round(x+width*.45)+10,round(y+height*.65)+10))
 def status():return json.loads(run(app,'--status'))
-personal=json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'],text=True));files=[]
+personal=json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'],text=True));files=[]
 try:
  for name,color in [('AAA',(45,115,185)),('BBB',(185,70,50)),('CCC',(60,175,105))]:
   file=source/(name+'.png');fixture=Image.new('RGB',(1280,720),color)
@@ -70,7 +70,7 @@ try:
  click(708,214);wait(lambda:s()['transition_preview']);esc();wait(lambda:not s()['transition_preview']);assert state()['page']==1
  click(708,214);wait(lambda:s()['transition_preview']);click(35,300);wait(lambda:not s()['transition_preview']);assert status()['pid']==stable['pid'];results['transition_escape_and_outside_click']=True
  for cancel in ['escape','outside']:
-  click(708,170);child=wait(lambda:next((r for r in json.loads(run('hyprctl','clients','-j'))if r['title']=='Wallpaper Lab Carousel'and r['pid']!=ui.pid),None));time.sleep(.3)
+  click(708,170);child=wait(lambda:next((r for r in json.loads(run('hyprctl','clients','-j'))if r['title']=='Wallpaper Studio Carousel'and r['pid']!=ui.pid),None));time.sleep(.3)
   if cancel=='escape':run('hyprctl','eval',f'hl.dispatch(hl.dsp.focus({{window="pid:{child["pid"]}"}}))');esc()
   else:click(35,300)
   wait(lambda:not any(r['pid']==child['pid']for r in json.loads(run('hyprctl','clients','-j'))));assert status()['pid']==stable['pid']
@@ -81,4 +81,4 @@ finally:
  except Exception:pass
  if ui and ui.poll()is None:ui.terminate();ui.wait(15)
  run(app,'--stop');daemon.terminate();daemon.wait(5);sock.unlink(missing_ok=True);(out/'results.json').write_text(json.dumps(results,indent=2))
-assert personal==json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'],text=True));print(json.dumps(results,indent=2))
+assert personal==json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'],text=True));print(json.dumps(results,indent=2))

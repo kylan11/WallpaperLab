@@ -6,7 +6,7 @@ diff --git a/src/WallpaperEngine/Render/RenderContext.cpp b/src/WallpaperEngine/
              const auto calibrated = Helpers::SpanGeometry::rect (viewport->name, position, size);
 +            // The login session can start before all saved outputs exist. Only
 +            // include mapped siblings of this wallpaper in the visible panorama.
-+            if (labLoginActive ()) {
++            if (studioLoginActive ()) {
 +                glm::ivec2 lo { calibrated.x, calibrated.y };
 +                glm::ivec2 hi = lo + glm::ivec2 { calibrated.z, calibrated.w };
 +                for (const auto& [name, other] : getOutput ().getViewports ()) {

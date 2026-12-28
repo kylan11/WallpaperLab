@@ -6,7 +6,7 @@ diff --git a/src/WallpaperEngine/Render/Drivers/GLFWOpenGLDriver.cpp b/src/Wallp
  
      // set some window hints (opengl version to be used)
 -    glfwWindowHint (GLFW_SAMPLES, 4);
-+    glfwWindowHint (GLFW_SAMPLES, std::getenv ("WALLPAPER_LAB_HIDDEN_RENDER") ? 0 : 4);
++    glfwWindowHint (GLFW_SAMPLES, std::getenv ("WALLPAPER_STUDIO_HIDDEN_RENDER") ? 0 : 4);
      glfwWindowHint (GLFW_CONTEXT_VERSION_MAJOR, 3);
      glfwWindowHint (GLFW_CONTEXT_VERSION_MINOR, 3);
      glfwWindowHint (GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -33,7 +33,7 @@ diff --git a/src/WallpaperEngine/Render/Drivers/Output/GLFWWindowOutput.cpp b/sr
  
  void GLFWWindowOutput::repositionWindow () const {
 -    // reposition the window
-+    if (std::getenv ("WALLPAPER_LAB_HIDDEN_RENDER")) return;
++    if (std::getenv ("WALLPAPER_STUDIO_HIDDEN_RENDER")) return;
      this->m_driver.resizeWindow (this->m_context.settings.render.window.geometry);
  }
  
@@ -90,8 +90,8 @@ diff --git a/src/WallpaperEngine/Render/Helpers/WallpaperPlacement.h b/src/Wallp
  #include <cmath>
 @@ -39,7 +40,9 @@
      last = now;
-     const char *file = std::getenv ("WALLPAPER_LAB_PROFILE_FILE"), *project = std::getenv ("WALLPAPER_LAB_PROJECT"),
- 	       *live = std::getenv ("WALLPAPER_LAB_LIVE_FILE");
+     const char *file = std::getenv ("WALLPAPER_STUDIO_PROFILE_FILE"), *project = std::getenv ("WALLPAPER_STUDIO_PROJECT"),
+ 	       *live = std::getenv ("WALLPAPER_STUDIO_LIVE_FILE");
 -    if (file && project) {
 +    static ProfileStamp stamp;
 +    if (!stamp.changed(file, live)) return value;
@@ -119,9 +119,9 @@ diff --git a/src/WallpaperEngine/Render/Helpers/ImageAdjustments.h b/src/Wallpap
  #include <cmath>
  #include <glm/vec3.hpp>
 @@ -15,9 +16,11 @@
-  float p[13];if(labLoginActive()&&wallpaper_lab_login_image(p)){ImageTuning value;value.basic={p[3],p[4],p[5]};value.more={p[6]*.01745329252f,p[7],p[8],p[9]};value.geometry={p[10]*.01745329252f,p[11]>.5f?-1:1,p[12]>.5f?-1:1};return value;}
+  float p[13];if(studioLoginActive()&&wallpaper_studio_login_image(p)){ImageTuning value;value.basic={p[3],p[4],p[5]};value.more={p[6]*.01745329252f,p[7],p[8],p[9]};value.geometry={p[10]*.01745329252f,p[11]>.5f?-1:1,p[12]>.5f?-1:1};return value;}
   static ImageTuning result;static auto last=std::chrono::steady_clock::time_point{};auto now=std::chrono::steady_clock::now();if(now-last<std::chrono::milliseconds(40))return result;last=now;
-  auto file=std::getenv("WALLPAPER_LAB_PROFILE_FILE"),project=std::getenv("WALLPAPER_LAB_PROJECT"),live=std::getenv("WALLPAPER_LAB_LIVE_FILE");if(!project)return result;
+  auto file=std::getenv("WALLPAPER_STUDIO_PROFILE_FILE"),project=std::getenv("WALLPAPER_STUDIO_PROJECT"),live=std::getenv("WALLPAPER_STUDIO_LIVE_FILE");if(!project)return result;
 + static ProfileStamp stamp;
 + if (!stamp.changed(file, live)) return result;
   auto read=[&](const nlohmann::json& j){auto bounded=[&](const char* key,float def,float lo,float hi){float value=j.value(key,def);return std::isfinite(value)?std::clamp(value,lo,hi):def;};result.basic={bounded("brightness",0,-1,1),bounded("contrast",1,0,2),bounded("saturation",1,0,2)};result.more={bounded("hue",0,-180,180)*.01745329252f,bounded("temperature",0,-1,1),bounded("gamma",1,.25,3),bounded("vignette",0,0,1)};result.geometry={bounded("rotation",0,-180,180)*.01745329252f,bounded("flip_x",0,0,1)>.5f?-1:1,bounded("flip_y",0,0,1)>.5f?-1:1};};

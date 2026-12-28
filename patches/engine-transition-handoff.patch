@@ -93,7 +93,7 @@
  inline void transitionFrame(const std::string& output,const glm::ivec4& vp,bool sourceReady){
 - struct State{bool initialized=false,finished=false,snapshot=false;int stable=0,effect=0;GLuint program=0,vao=0,old=0,current=0,fb=0;int w=0,h=0;float x=.5,y=.5,duration=.7f,zoom=.3f;int direction=0,curve=0;std::chrono::steady_clock::time_point start{};};
 + struct State{bool initialized=false,finished=false,snapshot=false;int stable=0,effect=0;GLuint program=0,vao=0,old=0,current=0,fb=0;int w=0,h=0;float x=.5,y=.5,duration=.7f,zoom=.3f;int direction=0,curve=0;std::string startFile;std::chrono::steady_clock::time_point start{},waiting{};};
-  static std::map<std::string,State> states;auto& s=states[output];auto adjustment=imageAdjustments();bool neutral=adjustment.neutral();const char* raw=std::getenv("WALLPAPER_LAB_TRANSITION");if((!raw||s.finished)&&neutral)return;if(vp.z<1||vp.w<1)return;
+  static std::map<std::string,State> states;auto& s=states[output];auto adjustment=imageAdjustments();bool neutral=adjustment.neutral();const char* raw=std::getenv("WALLPAPER_STUDIO_TRANSITION");if((!raw||s.finished)&&neutral)return;if(vp.z<1||vp.w<1)return;
   struct Restore {
    GLint program,vao,active,tex[2],read,draw,unpack,viewport[4];GLboolean blend,depth,scissor;
 @@ -14,7 +14,7 @@
@@ -106,18 +106,18 @@
    glActiveTexture(GL_TEXTURE0);glGenTextures(1,&s.old);glBindTexture(GL_TEXTURE_2D,s.old);glPixelStorei(GL_UNPACK_ALIGNMENT,1);glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,width,height,0,GL_RGB,GL_UNSIGNED_BYTE,bytes.data());
    glGenTextures(1,&s.current);glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,s.current);glGenFramebuffers(1,&s.fb);
 @@ -22,7 +22,14 @@
-   auto compile=[](GLenum type,const char* code){GLuint id=glCreateShader(type);glShaderSource(id,1,&code,nullptr);glCompileShader(id);return id;};const char* vertex="#version 330 core\nout vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0,1);}";GLuint v=compile(GL_VERTEX_SHADER,vertex),f=compile(GL_FRAGMENT_SHADER,LAB_TRANSITION_FRAGMENT);s.program=glCreateProgram();glAttachShader(s.program,v);glAttachShader(s.program,f);glLinkProgram(s.program);glDeleteShader(v);glDeleteShader(f);GLint ok;glGetProgramiv(s.program,GL_LINK_STATUS,&ok);if(!ok){glDeleteProgram(s.program);s.program=0;s.finished=true;return;}glGenVertexArrays(1,&s.vao);
+   auto compile=[](GLenum type,const char* code){GLuint id=glCreateShader(type);glShaderSource(id,1,&code,nullptr);glCompileShader(id);return id;};const char* vertex="#version 330 core\nout vec2 uv;void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0,1);}";GLuint v=compile(GL_VERTEX_SHADER,vertex),f=compile(GL_FRAGMENT_SHADER,STUDIO_TRANSITION_FRAGMENT);s.program=glCreateProgram();glAttachShader(s.program,v);glAttachShader(s.program,f);glLinkProgram(s.program);glDeleteShader(v);glDeleteShader(f);GLint ok;glGetProgramiv(s.program,GL_LINK_STATUS,&ok);if(!ok){glDeleteProgram(s.program);s.program=0;s.finished=true;return;}glGenVertexArrays(1,&s.vao);
   }
   if(!s.program)return;
-- auto now=std::chrono::steady_clock::now();if(!s.finished&&sourceReady&&++s.stable>=3&&s.start==std::chrono::steady_clock::time_point{}){s.start=now;if(auto trace=std::getenv("WALLPAPER_LAB_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" started "<<s.effect<<"\n";}
+- auto now=std::chrono::steady_clock::now();if(!s.finished&&sourceReady&&++s.stable>=3&&s.start==std::chrono::steady_clock::time_point{}){s.start=now;if(auto trace=std::getenv("WALLPAPER_STUDIO_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" started "<<s.effect<<"\n";}
 + auto now=std::chrono::steady_clock::now();
 + if(!s.finished&&sourceReady&&++s.stable>=3&&s.start==std::chrono::steady_clock::time_point{}){
 +  if(s.waiting==std::chrono::steady_clock::time_point{})s.waiting=now;
 +  bool start=s.startFile.empty();auto stamp=now;
 +  if(!start)try{std::ifstream input(s.startFile);auto data=nlohmann::json::parse(input);auto ns=data.at("time_ns").get<int64_t>();stamp=std::chrono::steady_clock::time_point(std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::nanoseconds(ns)));start=stamp<=now&&now-stamp<std::chrono::seconds(10);}catch(...){}
 +  if(!start&&now-s.waiting>std::chrono::seconds(5)){start=true;stamp=now;}
-+  if(start){s.start=stamp;if(auto trace=std::getenv("WALLPAPER_LAB_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" started "<<s.effect<<"\n";}
++  if(start){s.start=stamp;if(auto trace=std::getenv("WALLPAPER_STUDIO_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" started "<<s.effect<<"\n";}
 + }
   float t=s.finished?1:s.start==std::chrono::steady_clock::time_point{}?0:std::chrono::duration<float>(now-s.start).count()/s.duration;
-  if(t>=1&&!s.finished){s.finished=true;if(auto trace=std::getenv("WALLPAPER_LAB_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" completed\n";}
+  if(t>=1&&!s.finished){s.finished=true;if(auto trace=std::getenv("WALLPAPER_STUDIO_TRANSITION_TRACE"))std::ofstream(trace,std::ios::app)<<output<<" completed\n";}
   glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,s.current);if(s.w!=vp.z||s.h!=vp.w){s.w=vp.z;s.h=vp.w;glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,s.w,s.h,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);}glBindFramebuffer(GL_DRAW_FRAMEBUFFER,s.fb);glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,s.current,0);glBindFramebuffer(GL_READ_FRAMEBUFFER,restore.draw);glBlitFramebuffer(vp.x,vp.y,vp.x+vp.z,vp.y+vp.w,0,0,vp.z,vp.w,GL_COLOR_BUFFER_BIT,GL_NEAREST);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,restore.draw);glViewport(vp.x,vp.y,vp.z,vp.w);

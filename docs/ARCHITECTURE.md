@@ -21,7 +21,7 @@ theme config and theme hooks remain unchanged. This keeps smart mode/variant,
 flavour, quantization, caching and full theme application identical to the CLI.
 The previous custom palette generator remains for native scene/video artwork.
 
-Wallpaper Lab builds one application executable with a raylib UI and a C++
+Wallpaper Studio builds one application executable with a raylib UI and a C++
 controller exposed through a C API. Its `--render` mode links the native engine
 library directly. Rendering runs in a separate instance of the same executable,
 so the UI can close while the wallpaper continues.
@@ -103,7 +103,7 @@ are independent of this final image transform.
 
 Atomic live files contain the project path and image or position payload. The
 renderer accepts recent live values for two seconds, then returns to persisted
-values, with reads limited to once per 40 ms. `lab_adjust_reset` updates the
+values, with reads limited to once per 40 ms. `studio_adjust_reset` updates the
 image subobject under `ControllerLock` in one write and publishes a live message.
 A full reset uses an empty image object, interpreted as neutral values; selective
 reset removes only advanced keys. Position, zoom, playback and creator properties
@@ -119,7 +119,7 @@ Opt-in traces include RGBA samples, snapshot comparisons, timing and frame count
 
 On Hyprland, `desktop_surface.hpp` registers a named Lua runtime layer rule using
 `hyprctl eval` before `app.setup()`. It matches only
-`wallpaper-lab-background` and sets `no_anim=true`, preventing compositor slide/fade
+`wallpaper-studio-background` and sets `no_anim=true`, preventing compositor slide/fade
 from adding to application effects. A global handle prevents duplicates. After a
 configuration reload, the next renderer startup recreates it. Sessions without
 `HYPRLAND_INSTANCE_SIGNATURE` skip this step. Popup animation remains separate.
@@ -176,8 +176,8 @@ Transitions and capture requests still trigger composition. An app-managed
 empty asset directory permits local media without Steam assets. Manually placed
 scene projects may still need upstream assets.
 
-Catalog metadata includes `lab_origin`, `lab_media_kind`, `lab_width` and
-`lab_height`; without markers, projects under the local root are classified as
+Catalog metadata includes `studio_origin`, `studio_media_kind`, `studio_width` and
+`studio_height`; without markers, projects under the local root are classified as
 local. Custom roots replace defaults without migrating files. Pickers, copies
 and scans run asynchronously. Catalog replacement happens on the UI thread after
 thumbnail workers finish.
@@ -340,7 +340,7 @@ fallback. Startup has a deadline. See [Login screen](LOGIN_SCREEN.md) and the
 
 `build-manifest.json` stores the complete pre-1.0 beta version. CMake derives its
 numeric project version from that string but embeds the full beta identity in
-`wallpaper-lab --version`. Both packagers use `release_version.py`; the download
+`wallpaper-studio --version`. Both packagers use `release_version.py`; the download
 helper pins the matching GitHub prerelease. A release identity check prevents the
 binary/helper/docs from drifting apart.
 

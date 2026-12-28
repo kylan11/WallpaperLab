@@ -2,7 +2,7 @@
 #include "login_canvas.hpp"
 #include <algorithm>
 #include <cmath>
-namespace lab::login {
+namespace studio::login {
 inline double ease(double t){t=std::clamp(t,0.,1.);return t*t*(3-2*t);}
 // Start visible, overshoot early and settle without moving adjacent characters.
 inline double dotGrowth(double t){

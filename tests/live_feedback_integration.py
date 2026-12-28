@@ -12,13 +12,13 @@ def identity(pid):
  r=pathlib.Path('/proc')/str(pid);return str((r/'exe').readlink()),(r/'stat').read_text().rsplit(')',1)[1].split()[19]
 def write(path,value):
  tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(value));tmp.replace(path)
-installed=pathlib.Path.home()/'.local/bin/wallpaper-lab';before=json.loads(run(installed,'--status'));layout=json.loads(run(app,'--display-layout'));rects=layout['renderer'];name=min(rects,key=lambda n:rects[n][0])
+installed=pathlib.Path.home()/'.local/bin/wallpaper-studio';before=json.loads(run(installed,'--status'));layout=json.loads(run(app,'--display-layout'));rects=layout['renderer'];name=min(rects,key=lambda n:rects[n][0])
 valid=next(i for i in json.loads(run(app,'--list')) if not i['reason']);plan=json.loads(run(app,'--plan',valid['id']));assets=plan[plan.index('--assets-dir')+1]
 fixture=out/'fixture';fixture.mkdir(exist_ok=True);(fixture/'project.json').write_text(json.dumps({'type':'web','title':'Live feedback test','file':'index.html'}));(fixture/'index.html').write_text('''<!doctype html><html><style>html,body{margin:0;width:100%;height:100%;background:linear-gradient(to right,rgb(20,50,100),rgb(250,50,100))}</style></html>''')
 feed=out/'feed';feed.mkdir(exist_ok=True);profiles=out/'wallpaper_profiles.json';live=out/'placement-live.json';request=feed/'request.json'
 write(profiles,{str(fixture):{'position':{'x':0,'y':0}}});write(request,{'path':str(fixture),'output':name});(feed/'frame.bin').unlink(missing_ok=True)
 env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state')}
-args=[str(app),'--render','--assets-dir',assets,'--fps','30','--volume','0','--no-fullscreen-pause','--scaling','stretch','--screen-span',','.join(rects),'--bg',str(fixture),'--lab-layout',json.dumps(rects),'--lab-project',str(fixture),'--lab-profile-file',str(profiles),'--lab-live-file',str(live),'--lab-feed-dir',str(feed)]
+args=[str(app),'--render','--assets-dir',assets,'--fps','30','--volume','0','--no-fullscreen-pause','--scaling','stretch','--screen-span',','.join(rects),'--bg',str(fixture),'--studio-layout',json.dumps(rects),'--studio-project',str(fixture),'--studio-profile-file',str(profiles),'--studio-live-file',str(live),'--studio-feed-dir',str(feed)]
 with (out/'renderer.log').open('w') as log:
  child=subprocess.Popen(args,env=env,stdout=log,stderr=log,start_new_session=True);owner=None
  try:

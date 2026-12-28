@@ -14,12 +14,12 @@ a = p.parse_args()
 app, out = a.app.resolve(), a.output.resolve()
 out.mkdir(parents=True, exist_ok=True)
 root = pathlib.Path(__file__).resolve().parents[1]
-config = out / 'config/wallpaper-lab'
+config = out / 'config/wallpaper-studio'
 config.mkdir(parents=True, exist_ok=True)
 library = out / 'library'
 library.mkdir(exist_ok=True)
 env = os.environ | {f'XDG_{kind}_HOME': str(out / kind.lower()) for kind in ['CONFIG', 'STATE', 'DATA', 'CACHE']}
-env |= {'WALLPAPER_LAB_LIBRARY': str(library), 'WALLPAPER_LAB_UI_READ_ONLY': '1', 'WALLPAPER_LAB_UI_STATE': str(out / 'ui.json'),
+env |= {'WALLPAPER_STUDIO_LIBRARY': str(library), 'WALLPAPER_STUDIO_UI_READ_ONLY': '1', 'WALLPAPER_STUDIO_UI_STATE': str(out / 'ui.json'),
         'LD_LIBRARY_PATH': ':'.join([str(root / 'local/sysroot/usr/lib'), str(root / 'build-engine/output'), os.environ.get('LD_LIBRARY_PATH', '')])}
 for index, colour in enumerate(['#273c82', '#ab3469', '#146b62']):
     fixture = library / str(index)
@@ -54,7 +54,7 @@ def resize(width):
     run('hyprctl', 'eval', f'hl.dispatch(hl.dsp.window.resize({{window="pid:{ui.pid}",x={width},y=900,relative=false}}));hl.dispatch(hl.dsp.window.center({{window="pid:{ui.pid}"}}))')
     wait(lambda: abs(window()['size'][0]-width)<2 and abs(geometry()['power_rect'][0] - (window()['size'][0]-68)) < 2)
     time.sleep(1.1)
-installed = pathlib.Path.home() / '.local/bin/wallpaper-lab'
+installed = pathlib.Path.home() / '.local/bin/wallpaper-studio'
 before = subprocess.check_output([installed, '--status'])
 monitor = max(json.loads(run('hyprctl', 'monitors', '-j')), key=lambda m: m['width'])
 try:
@@ -91,7 +91,7 @@ try:
             run('hyprctl', 'eval', f'hl.dispatch(hl.dsp.focus({{window="pid:{ui.pid}"}}));hl.dispatch(hl.dsp.cursor.move({{x={round(win["at"][0]+power[0]+power[2]/2)},y={round(win["at"][1]+power[1]+power[3]/2)},relative=false}}))')
             time.sleep(.3); capture('arcade-power-hover')
         ui.terminate(); ui.wait(12); ui = None
-    assert not (out / 'state/wallpaper-lab/running.json').exists()
+    assert not (out / 'state/wallpaper-studio/running.json').exists()
 finally:
     if ui and ui.poll() is None: ui.terminate(); ui.wait(12)
     log.close()

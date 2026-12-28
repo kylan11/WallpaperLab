@@ -1,7 +1,7 @@
 #include "project_source.hpp"
 #include <fstream>
 #include <iostream>
-using namespace lab;
+using namespace studio;
 static void check(bool ok){if(!ok)throw std::runtime_error("Preset dependency regression");}
 int main(){
  auto root=fs::temp_directory_path()/("wallpaper-presets-"+std::to_string(getpid()));fs::create_directories(root);setenv("XDG_STATE_HOME",root.c_str(),1);

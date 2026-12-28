@@ -2,7 +2,7 @@
 """Check EGL submissions in a disposable, single-output headless Sway session.
 
 This opt-in test changes HEADLESS-1 and adds a second virtual output.
-Pass the path to the wallpaper-lab executable as the only argument.
+Pass the path to the wallpaper-studio executable as the only argument.
 """
 
 from collections import Counter
@@ -53,7 +53,7 @@ def run(app, project, fps, outputs):
     trace = project / 'transition.log'
     cmd = [app, '--render', '--ready-file', ready, '--assets-dir', project, '--fps', '60',
            '--no-fullscreen-pause', '--no-audio-processing', '--volume', '0',
-           '--lab-project', project, '--lab-feed-dir', project]
+           '--studio-project', project, '--studio-feed-dir', project]
     env = dict(os.environ, SDL_AUDIODRIVER='dummy', WAYLAND_DEBUG='client')
     if name == 'default':
         cmd += ['--window', '0x0x320x180', project]
@@ -63,8 +63,8 @@ def run(app, project, fps, outputs):
         old = project / 'old.bin'
         old.write_bytes(struct.pack('=5I', 0x574C4631, 0, 1, 1, 0) + bytes((0, 255, 0)))
         transition = {output: {'effect': 1, 'duration': .7, 'file': str(old)} for output in outputs}
-        cmd += ['--lab-transition', json.dumps(transition), '--screen-span', name, '--bg', project]
-        env['WALLPAPER_LAB_TRANSITION_TRACE'] = str(trace)
+        cmd += ['--studio-transition', json.dumps(transition), '--screen-span', name, '--bg', project]
+        env['WALLPAPER_STUDIO_TRANSITION_TRACE'] = str(trace)
     with child(cmd, env, log) as proc:
         wait_for(ready, proc, 10)
         assert ready.read_text().strip() == str(proc.pid)

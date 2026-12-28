@@ -1,6 +1,10 @@
 # Current beta status
 
-The [**0.34.0-beta.5 release**](https://github.com/scolapvsta/WallpaperLab/releases/tag/v0.34.0-beta.5)
+The [**0.34.0-beta.6 release**](https://github.com/scolapvsta/WallpaperStudio/releases/tag/v0.34.0-beta.6)
+introduces the Wallpaper Studio name, folded W icon and
+[installer migration](BETA.md#updates-and-rollback).
+
+The [0.34.0-beta.5 release](https://github.com/scolapvsta/WallpaperStudio/releases/tag/v0.34.0-beta.5)
 reduces CPU use when the library sits idle and speeds up repeated carousel
 commands. The built-in renderer handles most imported PNG and JPEG images
 directly, skips unchanged video frames and fixes a particle shader error.
@@ -39,7 +43,8 @@ Native login remains experimental. See the [combined roadmap](ROADMAP.md),
 | 0.34.0-beta.2 | Controlled shutdown when the display or graphics context is unavailable |
 | 0.34.0-beta.3 | Shortcut capture, output-aware switcher timing and greeter recovery |
 | 0.34.0-beta.4 | Compact Wave stack and shadow-free switcher cards |
-| **0.34.0-beta.5** | Lower idle CPU use, native local stills, faster carousel input and video frame reuse |
+| 0.34.0-beta.5 | Lower idle CPU use, native local stills, faster carousel input and video frame reuse |
+| **0.34.0-beta.6** | Wallpaper Studio branding and upgrade support |
 
 The executable, build manifest, installer, full source archive and release tag
 use the same complete version. Subsequent releases use `0.x.y-beta.N` and GitHub's
@@ -84,7 +89,7 @@ login implementation uses native rendering and greetd, not an SDDM/QML runtime.
   A Hyprland/Aquamarine DRM teardown crash after authentication remains unresolved.
   The desktop started in that observation; it is not evidence that every handoff
   is reliable. Separately reported machine resets have no established causal link
-  to Wallpaper Lab and are not claimed fixed by this beta.
+  to Wallpaper Studio and are not claimed fixed by this beta.
 - A successful preview or mock greetd test does not validate PAM/VT handoff,
   system power operations or recovery on every installation. Read the login
   [setup and recovery guide](LOGIN_SCREEN.md) before activation.

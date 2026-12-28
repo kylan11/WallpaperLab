@@ -8,9 +8,28 @@ outside Git under `local/` or isolated XDG directories.
 
 ## Current beta baseline
 
-The current source version is **0.34.0-beta.5**. Earlier 1.x–2.x labels below identify
+The current source version is **0.34.0-beta.6**. Earlier 1.x–2.x labels below identify
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
+
+## Wallpaper Studio migration — 0.34.0-beta.6
+
+- Rebuilt the patched engine and selector. All 35 CTest cases passed in
+  Release and in the application ASan/UBSan build with leak detection off.
+  This includes catalog, GIF timing, lifecycle, preset and release checks.
+  The engine and its external libraries were outside sanitizer coverage.
+- Verified all 41 patch hashes against their pinned sources and checked
+  translation coverage in 22 locales. The shortcut fixture tested previous
+  managed bindings, inactive and edited entries, backups and reload failure.
+- Reproduced a selector configuration directory escaping the requested XDG
+  root. The same check passed after the fix in all 12 isolated Xvfb gallery
+  cases. The native input suite and four Wave motion cases passed. Inspected
+  the new mark and longer wordmark in the 2077 header.
+- Tested the beta.5 installer to Studio developer build in a temporary
+  profile with simulated monitor, package and awww commands. Failed restore
+  preserved the running process, then a successful replacement retained the
+  imported image. Login deployment and recovery used fixtures only. No
+  real authentication, reboot or new performance measurement was performed.
 
 ## Performance checks
 
@@ -78,8 +97,8 @@ long-session memory behavior remain unverified in this pass.
 
 ### Beta.5 release checks
 
-The [tested commit](https://github.com/scolapvsta/WallpaperLab/commit/1f2a95953738ec5af11003a181327989c9b37946)
-passed [CI](https://github.com/scolapvsta/WallpaperLab/actions/runs/52183296176).
+The [tested commit](https://github.com/scolapvsta/WallpaperStudio/commit/1f2a95953738ec5af11003a181327989c9b37946)
+passed [CI](https://github.com/scolapvsta/WallpaperStudio/actions/runs/52183296176).
 The packaged build ran on a two-monitor Hyprland desktop. The existing
 wallpaper appeared on both outputs after the upgrade. The launcher, menu
 entry, startup setting, Super+Tab binding and saved preferences were verified.
@@ -110,7 +129,7 @@ space around the stack transparent.
   Software captures test geometry and pixels. Physical presentation timing
   on a mixed-refresh desktop still needs visual confirmation.
 
-The installed [Wave build](https://github.com/scolapvsta/WallpaperLab/commit/08ee7eb5709249e9c519c18709345c83fea77d0b)
+The installed [Wave build](https://github.com/scolapvsta/WallpaperStudio/commit/08ee7eb5709249e9c519c18709345c83fea77d0b)
 passed seven isolated installer checks, 32 popup captures and seven preview
 clicks. The upgrade preserved both display assignments, preferences and
 Super+Tab. The maintainer confirmed the new layout on Hyprland.
@@ -119,8 +138,8 @@ Super+Tab. The maintainer confirmed the new layout on Hyprland.
 
 ### Public release verification
 
-- The former `v0.34.0-beta.3` prerelease used [e752d26](https://github.com/scolapvsta/WallpaperLab/commit/e752d26e66cd3588900eb48d7680ba48385aeed9).
-  Both [CI jobs](https://github.com/scolapvsta/WallpaperLab/actions/runs/52151073569) passed on this revision.
+- The former `v0.34.0-beta.3` prerelease used [e752d26](https://github.com/scolapvsta/WallpaperStudio/commit/e752d26e66cd3588900eb48d7680ba48385aeed9).
+  Both [CI jobs](https://github.com/scolapvsta/WallpaperStudio/actions/runs/52151073569) passed on this revision.
 - The packaged runtime passed seven isolated offline checks and nine checks in
   the active upgrade suite, including forced rollback. Tests used extracted
   Arch libraries and simulated package queries. The source archive audit
@@ -244,7 +263,7 @@ Run the Wave check with Xvfb, xauth, Pillow and the direct executable. Use
 a dedicated output directory. The test runs its own private X server.
 
 ```sh
-python3 -B tests/wave_motion.py --app build/wallpaper-lab --output local/wave
+python3 -B tests/wave_motion.py --app build/wallpaper-studio --output local/wave
 ```
 
 ## UI feedback and reversible edits — 0.33.0-beta.1, 2026-12-26
@@ -269,8 +288,8 @@ Pillow with XCB. Omit `--pixels` for the base input run. The optional
 `--screenshots` flag needs ImageMagick.
 
 ```sh
-python3 tests/library_input.py --app build/wallpaper-lab --output local/input --pixels
-python3 tests/gallery_graphics.py --app build/wallpaper-lab --output local/gallery --matrix
+python3 tests/library_input.py --app build/wallpaper-studio --output local/input --pixels
+python3 tests/gallery_graphics.py --app build/wallpaper-studio --output local/gallery --matrix
 ```
 
 The packaged candidate at `4730294` passed the seven offline installer checks,
@@ -367,11 +386,11 @@ matching engine and runtime libraries. The last command requires Xvfb,
 xauth and xdotool and launches a private server.
 
 ```sh
-python3 tests/gallery_graphics.py --app build/wallpaper-lab --output local/gallery --matrix
+python3 tests/gallery_graphics.py --app build/wallpaper-studio --output local/gallery --matrix
 python3 tests/i18n_rendering.py --output local/languages
-python3 tests/quality_graphics.py --app build/wallpaper-lab --output local/quality
-python3 tests/web_resources_graphics.py --app build/wallpaper-lab --output local/web
-python3 tests/library_input.py --app build/wallpaper-lab --output local/input
+python3 tests/quality_graphics.py --app build/wallpaper-studio --output local/quality
+python3 tests/web_resources_graphics.py --app build/wallpaper-studio --output local/web
+python3 tests/library_input.py --app build/wallpaper-studio --output local/input
 ```
 
 ## Wayland desktop layer integration — 2026-12-26 (PR #7)
@@ -1487,7 +1506,7 @@ readiness/completion but did not yet detect compositor-added transformations.
 Application/engine builds and 11/11 CTest passed. On Hyprland 0.56.2 with layer
 slide/fade enabled, a striped fixture sampled the desktop before the app's gate.
 Without the targeted runtime rule: two unexpected changes in 90 samples. With
-`wallpaper-lab-background` isolation: zero in 90. An initial test stopped the old
+`wallpaper-studio-background` isolation: zero in 90. An initial test stopped the old
 renderer too early and was discarded after correcting child identity checks.
 
 The GL test reproduced RGBA 180,30,60,0 with alpha writes masked, then
@@ -1661,7 +1680,7 @@ published beta archives retain their original content.
 
 ## Repository rename and independent runtime check — 2026-10-30
 
-- Renamed the GitHub repository to `WallpaperLab`, verified the repository ID was
+- Renamed the GitHub repository to `WallpaperStudio`, verified the repository ID was
   preserved and visibility remained public, and updated `origin`, public guide
   links, the repository homepage and beta release-note links.
 - Removed an inspected user-local WallpaperX installation, its application-menu
@@ -1670,7 +1689,7 @@ published beta archives retain their original content.
   outside the removed application directories.
 - Before signaling WallpaperX processes, verified PID, start time and executable;
   used pidfds to prevent PID reuse. Final scan found no remaining WallpaperX
-  processes. Wallpaper Lab retained the same live PID/start/executable, status,
+  processes. Wallpaper Studio retained the same live PID/start/executable, status,
   configuration hashes and independent Steamworks library hash. Its process maps
   and runtime links had no dependency on the removed installation.
 - After removal, the installed application read its catalog successfully
@@ -1755,7 +1774,7 @@ published beta archives retain their original content.
 - On Hyprland 0.57 a renderer was started with `--screen-root` on a headless
   output created by `hyprctl output create headless`. Removing the output closed
   the layer surface and removed the viewport; the process stayed alive. Creating
-  an output with the same name restored the `wallpaper-lab-background` layer and
+  an output with the same name restored the `wallpaper-studio-background` layer and
   two captures one second apart differed, confirming the frame loop resumed.
 - Reported trigger: a monitor that signals a DisplayPort disconnect during DPMS
   standby previously left its renderer alive without a surface while `--status`
@@ -1775,6 +1794,6 @@ published beta archives retain their original content.
 - Release build and **14/14 CTest passed**, including the new `render-gpu` test
   for render-node listing, pci.ids names and fallback for missing devices.
 - Arch with Radeon RX 7900 XTX (0000:03:00.0) and Radeon 610M (0000:12:00.0):
-  a video renderer started with `--lab-gpu pci-0000_12_00_0` used about
+  a video renderer started with `--studio-gpu pci-0000_12_00_0` used about
   **138 MiB** of `drm-memory-vram` on the 610M and about **10 MiB** on the
   7900 XTX, read from `/proc/PID/fdinfo`.

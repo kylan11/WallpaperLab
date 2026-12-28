@@ -48,14 +48,14 @@ def run(app, env, root, ext, scale):
         colors[0] = (110, 10, 10)  # 50% alpha over the import page's black background
 
     project = Path(json.loads(subprocess.check_output([app, '--import', path], env=env))[0]).resolve()
-    assert project.parent == root / 'data/wallpaper-lab/wallpapers'
+    assert project.parent == root / 'data/wallpaper-studio/wallpapers'
     original = {file: file.read_bytes() for file in project.iterdir()}
     ready, profile, log = project / 'ready', project / 'profile.json', root / (ext + '.log')
     cmd = [app, '--render', '--ready-file', ready, '--assets-dir', project, '--fps', '60', '--volume', '0',
-           '--no-fullscreen-pause', '--no-audio-processing', '--lab-feed-dir', project, '--lab-project', project,
-           '--lab-profile-file', profile, '--screen-root', 'HEADLESS-1', '--scaling', 'fill', '--bg', project]
+           '--no-fullscreen-pause', '--no-audio-processing', '--studio-feed-dir', project, '--studio-project', project,
+           '--studio-profile-file', profile, '--screen-root', 'HEADLESS-1', '--scaling', 'fill', '--bg', project]
     if scale != 100:
-        cmd.extend(['--lab-scale', str(scale)])
+        cmd.extend(['--studio-scale', str(scale)])
     with child(cmd, env | {'WAYLAND_DEBUG': 'client'}, log) as proc:
         wait_for(ready, proc, 10)
         assert ready.read_text().strip() == str(proc.pid)
@@ -81,7 +81,7 @@ def main():
         raise SystemExit('Expected one headless output')
     with tempfile.TemporaryDirectory(dir=os.environ['XDG_RUNTIME_DIR']) as tmp:
         root = Path(tmp).resolve()
-        env = dict(os.environ, HOME=str(root), SDL_AUDIODRIVER='dummy', WALLPAPER_LAB_LIBRARY=str(root / 'empty'))
+        env = dict(os.environ, HOME=str(root), SDL_AUDIODRIVER='dummy', WALLPAPER_STUDIO_LIBRARY=str(root / 'empty'))
         for key in ('config', 'state', 'data', 'cache'):
             env[f'XDG_{key.upper()}_HOME'] = str(root / key)
         for ext, scale in [('png', 100), ('jpg', 75), ('jpeg', 50)]:

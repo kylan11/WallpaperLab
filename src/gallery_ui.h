@@ -25,7 +25,7 @@ static void GalleryArtwork(Texture2D texture, Rectangle frame, bool selected, bo
         return;
     }
     if(opacity<1)ThemePanel(frame,.1f,10,control);
-    float zoom=hover>0&&!lab_option("reduce_motion")?1+.035f*hover:1;
+    float zoom=hover>0&&!studio_option("reduce_motion")?1+.035f*hover:1;
     InitPopupImages();
     PopupTextureZoom(texture, (Rectangle){0,0,texture.width,texture.height}, frame,
                      12, selected ? 2.5f : 0, true, Fade(WHITE,opacity),zoom);
@@ -36,17 +36,17 @@ static void Artwork(Texture2D texture, Rectangle frame, bool selected) {
 }
 
 static void LibraryArtwork(int i, Rectangle frame, bool selected, float hover) {
-    bool preview=*lab_preview(i),ready=preview&&ThumbnailReady(i);
+    bool preview=*studio_preview(i),ready=preview&&ThumbnailReady(i);
     GalleryArtwork(ready?wallpapers[i].texture:(Texture2D){0},frame,selected,preview&&!ready,hover);
 }
 
 static float GalleryWidth(void) {
-    int density=lab_option("layout_density");
+    int density=studio_option("layout_density");
     return Clamp((density==1?220:density==2?340:292)*masterScale,210,360);
 }
 
 static bool GalleryBacking(void) {
-    return !DefaultTheme() || ActiveBackgroundPreset() || *lab_app_background();
+    return !DefaultTheme() || ActiveBackgroundPreset() || *studio_app_background();
 }
 
 static void GalleryMat(Rectangle frame, bool selected, float hover) {
@@ -81,8 +81,8 @@ static bool GalleryTool(Rectangle box, UiIcon icon, bool favorite, float pulse, 
         Color ink=Fade(favorite?ThemeHex(0xffda73):WHITE,opacity*(applying?.55f:1));
         if(icon==UI_STAR)StarIcon(center,8.5f+2.5f*sinf(pulse*PI),ink,favorite);
         else Icon(icon,center,ink,false);
-        if(hot||focused)UiHint(box,hot,icon==UI_TRASH?lab_tr("Elimina sfondo"):
-                               favorite?lab_tr("Rimuovi dal carousel"):lab_tr("Aggiungi al carousel"));
+        if(hot||focused)UiHint(box,hot,icon==UI_TRASH?studio_tr("Elimina sfondo"):
+                               favorite?studio_tr("Rimuovi dal carousel"):studio_tr("Aggiungi al carousel"));
     }
     if(hot)SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
     return ControlActivated(box,hot,!applying);
@@ -90,10 +90,10 @@ static bool GalleryTool(Rectangle box, UiIcon icon, bool favorite, float pulse, 
 
 static void GalleryCaption(int i, Rectangle r, bool selected, bool backing) {
     int x=roundf(r.x)+2, y=roundf(r.y+r.height)+10, width=(int)r.width-4;
-    int height=TextLines(lab_title(i),x,y,width,17,2,AppTheme.text);
+    int height=TextLines(studio_title(i),x,y,width,17,2,AppTheme.text);
     y+=backing?48:height+2;
-    const char* origin=!strcmp(lab_origin(i),"local")?lab_tr("Locale"):"Steam";
-    const char* resolution=lab_width(i)>0?ResolutionLabel(i):"";
+    const char* origin=!strcmp(studio_origin(i),"local")?studio_tr("Locale"):"Steam";
+    const char* resolution=studio_width(i)>0?ResolutionLabel(i):"";
     int rw=UiMeasure(resolution,13);
     const char* info=TextFormat("%s  ·  %s",TypeLabel(i),origin);
     ClippedText(info,(Rectangle){x,y,width-rw-6,18},13,muted);
@@ -116,11 +116,11 @@ static void EmptyGallery(Rectangle area,const char* label,UiIcon glyph) {
 
 static void EmptyLibrary(Rectangle area) {
     if(page==1){
-        bool empty=!lab_carousel_count();
-        EmptyGallery(area,empty?lab_tr("Aggiungi preferiti dalla Libreria"):
-                     lab_tr("Nessuno sfondo nel carousel con questi filtri."),empty?UI_STAR:UI_SEARCH);
-    }else if(!wallpaper_count)EmptyGallery(area,lab_tr("Importa immagini o video"),UI_IMPORT);
-    else EmptyGallery(area,lab_tr("Nessun risultato. Prova un altro filtro."),UI_SEARCH);
+        bool empty=!studio_carousel_count();
+        EmptyGallery(area,empty?studio_tr("Aggiungi preferiti dalla Libreria"):
+                     studio_tr("Nessuno sfondo nel carousel con questi filtri."),empty?UI_STAR:UI_SEARCH);
+    }else if(!wallpaper_count)EmptyGallery(area,studio_tr("Importa immagini o video"),UI_IMPORT);
+    else EmptyGallery(area,studio_tr("Nessun risultato. Prova un altro filtro."),UI_SEARCH);
 }
 
 static void PreviewLabel(Rectangle frame,const char* label,bool bottom) {

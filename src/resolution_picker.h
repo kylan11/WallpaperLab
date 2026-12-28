@@ -3,7 +3,7 @@ static void ResolutionPicker(int x,int* py,int w,const char** labels,const int* 
  const char* names[]={"Monitor singolo","Dual monitor","Ultrawide / panoramico","Triplo monitor","Verticale","Altre informazioni"};
  for(int g=0;g<6;g++){int number=0,checked=0;for(int n=0;n<count;n++)if(groups[n]==g){number++;checked+=selected[n];}if(!number)continue;
   int y=*py;Rectangle header={x,y,w,32};groupChecks[g]=header;ThemePanel(header,.15f,8,control);
-  Icon(g==0?UI_DISPLAY:UI_CAROUSEL,(Vector2){x+14,y+16},muted,false);ClippedText(lab_tr(names[g]),(Rectangle){x+32,y+8,w-58,18},13,AppTheme.text);
+  Icon(g==0?UI_DISPLAY:UI_CAROUSEL,(Vector2){x+14,y+16},muted,false);ClippedText(studio_tr(names[g]),(Rectangle){x+32,y+8,w-58,18},13,AppTheme.text);
   Rectangle check={x+w-24,y+9,14,14};DrawRectangleRoundedLinesEx(check,.2f,4,1.2f,checked==number?AppTheme.border:muted);if(checked==number)DrawRectangle(check.x+3,check.y+3,8,8,AppTheme.border);else if(checked)DrawRectangle(check.x+3,check.y+6,8,2,muted);
   if(Hot(header,true)&&IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){bool on=checked!=number;for(int n=0;n<count;n++)if(groups[n]==g)selected[n]=on;whole[g]=on;}
   *py+=38;

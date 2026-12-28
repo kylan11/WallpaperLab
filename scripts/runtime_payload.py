@@ -75,7 +75,7 @@ def stage_runtime(runtime, app, engine):
             subprocess.run(['cmake', '-P', script], env=os.environ | {'STAGED_LIBRARY': str(target)}, check=True)
     if not (lib / 'libkissfft-float.so').is_file():
         raise RuntimeError('Missing kissfft runtime.')
-    for name in ('wallpaper-lab', 'liblinux-wallpaperengine-lib.so', 'libcef.so'):
+    for name in ('wallpaper-studio', 'liblinux-wallpaperengine-lib.so', 'libcef.so'):
         subprocess.run(['strip', '--strip-unneeded', runtime / name], check=True)
 
     licenses = runtime / 'licenses'

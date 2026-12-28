@@ -2,8 +2,8 @@
 """Opt-in lifecycle test: disposable projects, isolated config/state/system Trash."""
 import argparse,json,pathlib,subprocess,os,shutil
 p=argparse.ArgumentParser();p.add_argument('--app',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
-config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True);root=out/'library';root.mkdir(exist_ok=True);data=out/'data';data.mkdir(exist_ok=True)
-env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(data),'WALLPAPER_LAB_LIBRARY':str(root),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','deps','lib'])}
+config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True);root=out/'library';root.mkdir(exist_ok=True);data=out/'data';data.mkdir(exist_ok=True)
+env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(data),'WALLPAPER_STUDIO_LIBRARY':str(root),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','deps','lib'])}
 log=(out/'commands.log').open('w');result={}
 def run(*args,ok=True):
  r=subprocess.run([str(app),*map(str,args)],env=env,capture_output=True,text=True,timeout=45);log.write(json.dumps({'args':args,'returncode':r.returncode,'stdout':r.stdout,'stderr':r.stderr})+'\n');log.flush()

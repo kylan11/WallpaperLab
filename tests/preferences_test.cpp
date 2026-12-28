@@ -7,34 +7,34 @@
 #include <iostream>
 #include <unistd.h>
 #include <limits>
-using namespace lab;
+using namespace studio;
 void require(bool b,const char* message){if(!b)throw std::runtime_error(message);}
 template<class F> void rejects(F f,const char* msg){bool rejected=false;try{f();}catch(const std::exception&){rejected=true;}require(rejected,msg);}
 int main(){
-    auto root=fs::current_path()/("wallpaper-lab-preferences-"+std::to_string(getpid()));
+    auto root=fs::current_path()/("wallpaper-studio-preferences-"+std::to_string(getpid()));
     setenv("XDG_CONFIG_HOME",(root/"config").c_str(),1);setenv("XDG_STATE_HOME",(root/"state").c_str(),1);
     try {
         double number=0;
-        require(LabParseSettingNumber("2.25",.1,10,&number)&&number==2.25,"decimal seconds rejected");
-        require(LabParseSettingNumber(" 2,5 ",.1,10,&number)&&number==2.5,"decimal comma rejected");
-        require(LabParseSettingNumber("99",.1,10,&number)&&number==10,"duration max ignored");
-        require(LabParseSettingNumber("-1",.1,10,&number)&&number==.1,"duration minimum ignored");
-        for(auto text:{""," ","2 seconds","2.3.4","nan","inf","1e999"})require(!LabParseSettingNumber(text,.1,10,&number),"invalid numeric input accepted");
+        require(StudioParseSettingNumber("2.25",.1,10,&number)&&number==2.25,"decimal seconds rejected");
+        require(StudioParseSettingNumber(" 2,5 ",.1,10,&number)&&number==2.5,"decimal comma rejected");
+        require(StudioParseSettingNumber("99",.1,10,&number)&&number==10,"duration max ignored");
+        require(StudioParseSettingNumber("-1",.1,10,&number)&&number==.1,"duration minimum ignored");
+        for(auto text:{""," ","2 seconds","2.3.4","nan","inf","1e999"})require(!StudioParseSettingNumber(text,.1,10,&number),"invalid numeric input accepted");
         writeJson(configDir()/"settings.json",{{"awww_step",255},{"awww_duration",90000}});
         require(loadSettings()["awww_step"]==100&&loadSettings()["awww_duration"]==10000,"old timing values exceeded caps");
         require(wallpaperPosition(json{{"fixture",{{"position",{{"x",0},{"y",0},{"zoom",0.5}}}}}},"fixture")["zoom"]==0.5,"saved zoom out lost");
-        for(int design=0;design<LAB_DESIGN_COUNT;design++)for(int palette=0;palette<LAB_THEME_COUNT;palette++){
+        for(int design=0;design<STUDIO_DESIGN_COUNT;design++)for(int palette=0;palette<STUDIO_THEME_COUNT;palette++){
             writeJson(configDir()/"settings.json",{{"theme_scoped_v3",true},{"ui_design",design},{"ui_theme",palette},{"light_theme",false}});
-            auto loaded=loadSettings();require(labThemes[loaded["ui_theme"].get<int>()].collection==design,"cross-theme palette accepted");
-            require(loaded["light_theme"]==bool(labThemes[loaded["ui_theme"].get<int>()].light),"mode must follow palette");
+            auto loaded=loadSettings();require(studioThemes[loaded["ui_theme"].get<int>()].collection==design,"cross-theme palette accepted");
+            require(loaded["light_theme"]==bool(studioThemes[loaded["ui_theme"].get<int>()].light),"mode must follow palette");
         }
         int lightCount=0,darkCount=0;
-        for(int i=0;i<LAB_THEME_COUNT;i++)if(labThemes[i].collection==0){
-            if(labThemes[i].light)lightCount++;else darkCount++;
-            for(auto& ui:labThemes){
-                auto rim=LabSwitcherRim(ui.accent,labThemes[i]);
+        for(int i=0;i<STUDIO_THEME_COUNT;i++)if(studioThemes[i].collection==0){
+            if(studioThemes[i].light)lightCount++;else darkCount++;
+            for(auto& ui:studioThemes){
+                auto rim=StudioSwitcherRim(ui.accent,studioThemes[i]);
                 auto contrast=[&](unsigned rgb){
-                    double a=LabLuminance(rgb),b=LabLuminance(labThemes[i].surface);
+                    double a=StudioLuminance(rgb),b=StudioLuminance(studioThemes[i].surface);
                     return (std::max(a,b)+.05)/(std::min(a,b)+.05);
                 };
                 require(contrast(rim)>=3,"switcher selection disappeared against tray");
@@ -47,9 +47,9 @@ int main(){
             require(loadSettings()["switcher_palette"]==i,"UI changed switcher color");
         }
         require(lightCount>=8&&darkCount>=8,"Default needs many light and dark palettes");
-        for(int i=0;i<LAB_THEME_COUNT;i++){
+        for(int i=0;i<STUDIO_THEME_COUNT;i++){
             writeJson(configDir()/"settings.json",{{"theme_scoped_v3",true},{"ui_design",3},{"ui_theme",19},{"switcher_theme",3},{"switcher_palette",i}});
-            auto loaded=loadSettings();require(labThemes[loaded["switcher_palette"].get<int>()].collection==0,"themed switcher palette survived migration");
+            auto loaded=loadSettings();require(studioThemes[loaded["switcher_palette"].get<int>()].collection==0,"themed switcher palette survived migration");
         }
         fs::remove(configDir()/"settings.json");require(loadSettings()["ui_design"]==0&&loadSettings()["ui_theme"]==14,"new install must use Default");
         require(loadSettings()["carousel_persistent"]==false,"persistent carousel must be opt-in");
@@ -59,21 +59,21 @@ int main(){
             require(loaded["font_family"]=="Noto Sans","theme migration changed font");
         }
         for(auto family:{"D050000L","Standard Symbols PS","Noto Color Emoji","Wingdings","Font Awesome","Pictographic","MATERIAL ICONS"})
-            require(!LabTextFamily(family),"pictographic family offered as text");
+            require(!StudioTextFamily(family),"pictographic family offered as text");
         for(auto family:{"Noto Sans","JetBrainsMono Nerd Font","Oxanium","Silkscreen","DejaVu Sans"})
-            require(LabTextFamily(family),"text family incorrectly filtered");
+            require(StudioTextFamily(family),"text family incorrectly filtered");
         auto contrast=[](unsigned a,unsigned b){
-            double x=LabLuminance(a),y=LabLuminance(b);
+            double x=StudioLuminance(a),y=StudioLuminance(b);
             return (std::max(x,y)+.05)/(std::min(x,y)+.05);
         };
         require(contrast(0x000000,0xffffff)==21.,"incorrect luminance scale");
-        for(int i=0;i<LAB_THEME_COUNT;i++)for(int light=0;light<2;light++){
-            auto colors=LabResolvedPalette(i,light);require(colors.light==light,"palette mode ignored");
-            for(auto bg:{colors.bg,colors.surface,LabControlFace(colors),LabControlHover(colors)})
+        for(int i=0;i<STUDIO_THEME_COUNT;i++)for(int light=0;light<2;light++){
+            auto colors=StudioResolvedPalette(i,light);require(colors.light==light,"palette mode ignored");
+            for(auto bg:{colors.bg,colors.surface,StudioControlFace(colors),StudioControlHover(colors)})
                 for(auto ink:{colors.text,colors.muted,colors.accent})
                     require(contrast(bg,ink)>=4.5,"label contrast below 4.5:1");
-            for(auto bg:{colors.accent,LabMixHex(colors.accent,light?0x000000:0xffffff,.14f)})
-                require(contrast(bg,LabAccentInk(colors))>=4.5,"action contrast below 4.5:1");
+            for(auto bg:{colors.accent,StudioMixHex(colors.accent,light?0x000000:0xffffff,.14f)})
+                require(contrast(bg,StudioAccentInk(colors))>=4.5,"action contrast below 4.5:1");
         }
         auto audioSettings=configDir()/"audio.json",audioProfiles=configDir()/"audio-profiles.json";
         writeJson(audioSettings,{{"muted",true}});writeJson(audioProfiles,{{"/web",{{"playback",{{"audio",true}}}}}});
@@ -136,7 +136,7 @@ int main(){
         rejects([]{parseShortcut("SUPER+Tab;touch /tmp/no");},"unsafe key accepted");
         rejects([]{parseShortcut("Tab");},"unmodified global key accepted");
         rejects([]{parseShortcut("SUPER+SUPER+Tab");},"duplicate modifier accepted");
-        auto lua=shortcutConfig(parseShortcut("SUPER+Tab"),"/tmp/a b'c/wallpaper-lab",true);
+        auto lua=shortcutConfig(parseShortcut("SUPER+Tab"),"/tmp/a b'c/wallpaper-studio",true);
         require(lua.find("--carousel-event")!=std::string::npos&&lua.find("description")!=std::string::npos,"shortcut missing action or ownership label");
         require(lua.find(" size =")==std::string::npos&&lua.find("no_anim = true")!=std::string::npos&&lua.find("no_blur = true")!=std::string::npos,"popup must retain content sizing and immediate transparent presentation");
         fs::remove_all(root);std::cout<<"Carousel persistence, ordering, wrap, exclusions, locking and shortcut validation passed\n";

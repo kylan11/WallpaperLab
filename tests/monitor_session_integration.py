@@ -27,8 +27,8 @@ root = Path(__file__).resolve().parents[1]
 helper = root / 'assets/caelestia_palette.py'
 env = os.environ | {f'XDG_{k}_HOME': str(out / k.lower()) for k in ['CONFIG', 'STATE', 'DATA', 'CACHE']}
 socket = Path(os.environ['XDG_RUNTIME_DIR']) / f'wallpaper-monitor-test-{os.getpid()}.sock'
-env |= {'WALLPAPER_LAB_CAELESTIA_HELPER': str(helper), 'WALLPAPER_LAB_UI_STATE': str(out / 'ui.json'), 'YDOTOOL_SOCKET': str(socket)}
-config = out / 'config/wallpaper-lab/settings.json'
+env |= {'WALLPAPER_STUDIO_CAELESTIA_HELPER': str(helper), 'WALLPAPER_STUDIO_UI_STATE': str(out / 'ui.json'), 'YDOTOOL_SOCKET': str(socket)}
+config = out / 'config/wallpaper-studio/settings.json'
 config.parent.mkdir(parents=True, exist_ok=True)
 steam = out / 'empty-steam'
 steam.mkdir(exist_ok=True)
@@ -84,7 +84,7 @@ def choose(id, index):
 def palette():
     return read(out / 'state/caelestia/scheme.json')
 
-personal = Path.home() / '.local/bin/wallpaper-lab'
+personal = Path.home() / '.local/bin/wallpaper-studio'
 before = subprocess.check_output([str(personal), '--status'])
 personal_scheme = Path(os.environ.get('XDG_STATE_HOME', str(Path.home() / '.local/state'))) / 'caelestia/scheme.json'
 def fingerprint():
@@ -122,18 +122,18 @@ try:
     broken.mkdir(exist_ok=True)
     (broken / 'project.json').write_text(json.dumps({'title': 'Broken', 'type': 'scene', 'file': 'scene.json'}))
     (broken / 'scene.json').write_text('{invalid')
-    bad = subprocess.run([str(app), '--apply', str(broken)], env=env | {'WALLPAPER_LAB_LIBRARY': str(out)}, capture_output=True, timeout=45)
+    bad = subprocess.run([str(app), '--apply', str(broken)], env=env | {'WALLPAPER_STUDIO_LIBRARY': str(out)}, capture_output=True, timeout=45)
     assert bad.returncode != 0
     assert json.loads(run(app, '--status'))['outputs'] == running['outputs']
     results['failed_replacement_preserves_both_renderers'] = True
     # Check real framebuffer padding, not only the stored slider value.
-    profiles = out / 'config/wallpaper-lab/wallpaper_profiles.json'
+    profiles = out / 'config/wallpaper-studio/wallpaper_profiles.json'
     data = read(profiles) if profiles.exists() else {}
     data[paths[1]] = {'position': {'x': 0, 'y': 0, 'zoom': .5}}
     profiles.write_text(json.dumps(data))
     plan = json.loads(run(app, '--plan', paths[1]))
-    assert json.loads(plan[plan.index('--lab-position') + 1])['zoom'] == .5
-    feed = Path(plan[plan.index('--lab-feed-dir') + 1])
+    assert json.loads(plan[plan.index('--studio-position') + 1])['zoom'] == .5
+    feed = Path(plan[plan.index('--studio-feed-dir') + 1])
     frame = feed / ('frame-' + displays[1]['name'] + '.bin')
     def shrink_frame():
         (feed / 'request.json').write_text(json.dumps({'path': paths[1], 'output': displays[1]['name']}))

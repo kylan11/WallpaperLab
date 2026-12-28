@@ -3,7 +3,7 @@
 #include <string>
 struct wl_display;
 
-namespace lab {
+namespace studio {
 // One wallpaper-only sample per output. Never capture the desktop or greeter.
 void cacheSessionFrame(const std::filesystem::path& file,const std::string& key,
                        unsigned width,unsigned height,const char* rgb);

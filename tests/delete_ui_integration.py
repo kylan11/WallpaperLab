@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """A real click on the victim during asynchronous active deletion must not stick the UI."""
 import argparse,pathlib,json,subprocess,time,os,shutil
-p=argparse.ArgumentParser();p.add_argument('--app',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);root=out/'library';config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('--app',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);root=out/'library';config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True)
 for n,title in [(1,'Alpha'),(2,'Beta')]:
  d=root/str(n);d.mkdir(parents=True,exist_ok=True);(d/'project.json').write_text(json.dumps({'title':title,'type':'web','file':'index.html'}));(d/'index.html').write_text('<style>html{background:#456}</style>')
 (config/'settings.json').write_text(json.dumps({'mode':'single','screen':0,'muted':True,'fps':15,'fullscreen_policy':0}));(config/'carousel.json').write_text(json.dumps([str(root/'1'),str(root/'2')]))
 bin_=out/'bin';bin_.mkdir(exist_ok=True);(bin_/'gio').write_text('#!/usr/bin/env python3\nimport subprocess,sys,time\ntime.sleep(1.8)\nsys.exit(subprocess.call(["'+shutil.which('gio')+'",*sys.argv[1:]]))\n');(bin_/'gio').chmod(0o755)
-socket=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'lab-delete-{os.getpid()}.sock';statepath=out/'ui.json';env=os.environ|{'PATH':str(bin_)+os.pathsep+os.environ['PATH'],'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'WALLPAPER_LAB_LIBRARY':str(root),'WALLPAPER_LAB_UI_STATE':str(statepath),'YDOTOOL_SOCKET':str(socket),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps'])};(out/'data').mkdir(exist_ok=True)
+socket=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'studio-delete-{os.getpid()}.sock';statepath=out/'ui.json';env=os.environ|{'PATH':str(bin_)+os.pathsep+os.environ['PATH'],'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'WALLPAPER_STUDIO_LIBRARY':str(root),'WALLPAPER_STUDIO_UI_STATE':str(statepath),'YDOTOOL_SOCKET':str(socket),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps'])};(out/'data').mkdir(exist_ok=True)
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,text=True)
 def wait(fn,timeout=20):
  end=time.monotonic()+timeout

@@ -2,8 +2,8 @@
 """Theme-scoped palettes, dropdown themes, native backgrounds and visual smoke tests."""
 import argparse,json,pathlib,subprocess,os,time,shlex,shutil
 from PIL import Image,ImageChops,ImageStat
-p=argparse.ArgumentParser();p.add_argument('--app',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True);source=out/'originals';source.mkdir(exist_ok=True);bin_=out/'bin';bin_.mkdir(exist_ok=True);sock=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'lab-ui23-{os.getpid()}.sock'
-env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'WALLPAPER_LAB_UI_STATE':str(out/'ui.json'),'YDOTOOL_SOCKET':str(sock),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps'])+(':'+os.environ['LD_LIBRARY_PATH'] if os.environ.get('LD_LIBRARY_PATH') else ''),'PATH':str(bin_)+':'+os.environ['PATH']}
+p=argparse.ArgumentParser();p.add_argument('--app',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True);source=out/'originals';source.mkdir(exist_ok=True);bin_=out/'bin';bin_.mkdir(exist_ok=True);sock=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'studio-ui23-{os.getpid()}.sock'
+env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'XDG_DATA_HOME':str(out/'data'),'XDG_CACHE_HOME':str(out/'cache'),'WALLPAPER_STUDIO_UI_STATE':str(out/'ui.json'),'YDOTOOL_SOCKET':str(sock),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps'])+(':'+os.environ['LD_LIBRARY_PATH'] if os.environ.get('LD_LIBRARY_PATH') else ''),'PATH':str(bin_)+':'+os.environ['PATH']}
 log=open(out/'log','w');daemon=subprocess.Popen(['ydotoold','--socket-path='+str(sock)],stdout=log,stderr=log);ui=None;results={}
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,text=True)
 def wait(fn,timeout=25):
@@ -58,10 +58,10 @@ def status():return json.loads(run(app,'--status'))
 
 
 
-personal=json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'],text=True))
-env['WALLPAPER_LAB_UI_READ_ONLY']='1';root=pathlib.Path(__file__).resolve().parents[1]
+personal=json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'],text=True))
+env['WALLPAPER_STUDIO_UI_READ_ONLY']='1';root=pathlib.Path(__file__).resolve().parents[1]
 env['LD_LIBRARY_PATH']+=':'+str(root/'local/sysroot/usr/lib')+':'+str(root/'build-engine/output')
-library=out/'library';library.mkdir(exist_ok=True);env['WALLPAPER_LAB_LIBRARY']=str(library);fixtures=[]
+library=out/'library';library.mkdir(exist_ok=True);env['WALLPAPER_STUDIO_LIBRARY']=str(library);fixtures=[]
 for i,color in enumerate([(55,95,145),(175,92,120),(60,135,100)]):
  fixture=library/str(1000+i);fixture.mkdir(exist_ok=True);fixtures.append(str(fixture))
  (fixture/'project.json').write_text(json.dumps({'type':'web','title':'Theme fixture '+str(i),'file':'index.html','preview':'preview.png'}));(fixture/'index.html').write_text('<body>UI fixture</body>');Image.new('RGB',(640,360),color).save(fixture/'preview.png')
@@ -135,7 +135,7 @@ try:
   for layout in range(4):
    if design==2 and layout==3:run(app,'--ui-option','font',0);run(app,'--ui-option','general_font_enabled',1)
    run(app,'--ui-option','carousel_layout',layout);capture=out/('popup-'+str(design)+'-'+str(layout));capture.mkdir(exist_ok=True);trace=capture/'trace.json';session=design*10+layout+1
-   pe=env|{'WALLPAPER_LAB_POPUP_CAPTURE':str(capture),'WALLPAPER_LAB_POPUP_STATE':str(trace)}
+   pe=env|{'WALLPAPER_STUDIO_POPUP_CAPTURE':str(capture),'WALLPAPER_STUDIO_POPUP_STATE':str(trace)}
    child=subprocess.Popen([str(app),'--carousel-event','theme-test',str(session),'1','step'],env=pe,stdout=log,stderr=log)
    try:
     deadline=time.monotonic()+15
@@ -151,11 +151,11 @@ try:
     if child.poll()is None:
      proc=pathlib.Path('/proc',str(child.pid));assert pathlib.Path(os.readlink(proc/'exe')).resolve()==app;child.terminate();child.wait(8)
  results['sixteen_plain_popups_match_independent_color']=True
- assert not(out/'state/wallpaper-lab/running.json').exists()
+ assert not(out/'state/wallpaper-studio/running.json').exists()
 finally:
  if __import__('sys').exc_info()[0]and ui and ui.poll()is None:
   try:shot('failure')
   except Exception:pass
  if ui and ui.poll()is None:close()
  daemon.terminate();daemon.wait(5);sock.unlink(missing_ok=True);(out/'results.json').write_text(json.dumps(results,indent=2))
-assert personal==json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-lab','--status'],text=True));print(json.dumps(results,indent=2))
+assert personal==json.loads(subprocess.check_output([pathlib.Path.home()/'.local/bin/wallpaper-studio','--status'],text=True));print(json.dumps(results,indent=2))

@@ -17,7 +17,7 @@ p.add_argument('--gpu',default='')
 a=p.parse_args()
 if not a.desktop:p.error('--desktop required: creates and removes a headless output')
 app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
-name=f'WALLPAPER-LAB-TEST-{os.getpid()}'
+name=f'WALLPAPER-STUDIO-TEST-{os.getpid()}'
 env=os.environ|{f'XDG_{k}_HOME':str(out/k.lower()) for k in ('CONFIG','STATE','DATA','CACHE')}
 renderer=None;started=None;created=False;log=(out/'renderer.log').open('w')
 def run(*args):return subprocess.check_output(list(map(str,args)),env=env,text=True,timeout=30)
@@ -29,7 +29,7 @@ def wait(fn):
   time.sleep(.1)
  raise AssertionError('Headless output condition timed out')
 def listed():return any(m['name']==name for m in json.loads(run('hyprctl','-j','monitors')))
-def layer():return 'wallpaper-lab-background' in json.dumps(json.loads(run('hyprctl','-j','layers')).get(name,{}))
+def layer():return 'wallpaper-studio-background' in json.dumps(json.loads(run('hyprctl','-j','layers')).get(name,{}))
 def frame(label):
  path=out/(label+'.png');run('grim','-o',name,path)
  return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -41,7 +41,7 @@ try:
  (project/'project.json').write_text(json.dumps({'type':'video','title':'Output reconnect fixture','file':'media.mp4'}))
  run('hyprctl','output','create','headless',name);created=True;wait(listed)
  ready=out/'ready'
- renderer=subprocess.Popen([str(app),'--render',*(['--lab-gpu',a.gpu] if a.gpu else []),'--ready-file',str(ready),'--assets-dir',str(out/'assets'),'--fps','15','--volume','0','--screen-root',name,'--bg',str(project)],env=env,stdout=log,stderr=log,start_new_session=True)
+ renderer=subprocess.Popen([str(app),'--render',*(['--studio-gpu',a.gpu] if a.gpu else []),'--ready-file',str(ready),'--assets-dir',str(out/'assets'),'--fps','15','--volume','0','--screen-root',name,'--bg',str(project)],env=env,stdout=log,stderr=log,start_new_session=True)
  started=Path(f'/proc/{renderer.pid}/stat').read_text().rsplit(')',1)[1].split()[19]
  wait(lambda:ready.exists() or renderer.poll() is not None);assert renderer.poll() is None,'Renderer exited before readiness'
  wait(layer);assert moving('before'),'Initial video is frozen'

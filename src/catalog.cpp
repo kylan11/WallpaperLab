@@ -20,10 +20,10 @@
 #include <sys/wait.h>
 #include <unistd.h>
 extern char **environ;
-namespace lab {
+namespace studio {
 static fs::path home() { const char* p = getenv("HOME"); if (!p) throw std::runtime_error("HOME is not set"); return p; }
-fs::path configDir() { auto p = getenv("XDG_CONFIG_HOME"); return (p ? fs::path(p) : home()/".config")/"wallpaper-lab"; }
-fs::path stateDir() { auto p = getenv("XDG_STATE_HOME"); return (p ? fs::path(p) : home()/".local/state")/"wallpaper-lab"; }
+fs::path configDir() { auto p = getenv("XDG_CONFIG_HOME"); return (p ? fs::path(p) : home()/".config")/"wallpaper-studio"; }
+fs::path stateDir() { auto p = getenv("XDG_STATE_HOME"); return (p ? fs::path(p) : home()/".local/state")/"wallpaper-studio"; }
 json readJson(const fs::path& path) {
     if (fs::file_size(path) > 4*1024*1024) throw std::runtime_error("JSON exceeds 4 MiB: " + path.string());
     std::ifstream f(path); return json::parse(f);
@@ -36,7 +36,7 @@ void writePrivateFile(const fs::path& path, const std::string& data) {
     if(!parent.empty())fs::create_directories(parent);
     // Create a unique owner-only file on the same filesystem. A renderer
     // launched concurrently must not inherit an open settings descriptor.
-    auto tmp=(parent/".wallpaper-lab-XXXXXX").string();
+    auto tmp=(parent/".wallpaper-studio-XXXXXX").string();
     int fd=mkostemp(tmp.data(),O_CLOEXEC);
     if(fd<0)throw std::runtime_error("Cannot write "+path.string());
     try {
@@ -398,11 +398,11 @@ static std::vector<Item> readProjects(const std::vector<fs::path>& projects,bool
                 if(!item.reason.empty()) { item.type="preset"; }
                 else if(item.type.empty() && fs::exists(path/"scene.pkg")) item.type="scene";
                 if(item.type!="scene" && item.type!="video" && item.type!="web" && item.reason.empty()) item.reason="Tipo di progetto non supportato";
-                auto assetPath=item.source.is_null()?path:fs::path(j.value("_lab_base",path.string()));
+                auto assetPath=item.source.is_null()?path:fs::path(j.value("_studio_base",path.string()));
                 if(item.type=="scene" && !fs::exists(assetPath/"scene.pkg") && !fs::exists(assetPath/stringValue(j,"file","scene.json"))) item.reason="File della scena mancante";
                 if(item.type=="video" || item.type=="web") {
                     auto f=stringValue(j,"file");
-                    if(f.empty() || !fs::is_regular_file((item.source.is_null()?path:fs::path(j.value("_lab_base",path.string())))/f)) item.reason="File del progetto mancante";
+                    if(f.empty() || !fs::is_regular_file((item.source.is_null()?path:fs::path(j.value("_studio_base",path.string())))/f)) item.reason="File del progetto mancante";
                 }
                 if(item.type=="scene"||item.type=="video"||item.type=="web")metadata(item,j,assetPath);
                 if(item.origin=="local"){item.width=j.value("lab_width",item.width);item.height=j.value("lab_height",item.height);if(j.value("lab_media_kind",std::string())=="image")item.type="image";}

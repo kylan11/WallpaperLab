@@ -8,7 +8,7 @@
 #include <thread>
 #include <unistd.h>
 
-namespace lab {
+namespace studio {
 struct FrameSource {
     json process;
     std::string key;

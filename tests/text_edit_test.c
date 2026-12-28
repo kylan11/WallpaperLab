@@ -5,9 +5,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-static const char* lab_font_family(void){return "Sans";}
-static int lab_font_revision(void){return 1;}
-static int lab_option(const char* key){(void)key;return 1;}
+static const char* studio_font_family(void){return "Sans";}
+static int studio_font_revision(void){return 1;}
+static int studio_option(const char* key){(void)key;return 1;}
 #include "shaped_text.h"
 static bool modalDrawing;
 static Rectangle inputClip;

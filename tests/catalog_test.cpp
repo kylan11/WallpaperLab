@@ -5,10 +5,10 @@
 #include <iostream>
 #include <unistd.h>
 #include <sys/stat.h>
-using namespace lab;
+using namespace studio;
 static void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 int main(){
-    auto root=fs::temp_directory_path()/("wallpaper-lab-test-"+std::to_string(getpid()));
+    auto root=fs::temp_directory_path()/("wallpaper-studio-test-"+std::to_string(getpid()));
     try{
         auto storage=root/"state",target=storage/"private.json",other=storage/"other";
         fs::create_directories(storage);

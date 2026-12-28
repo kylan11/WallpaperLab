@@ -4,7 +4,7 @@
  	    ? clampIt->second
  	    : this->m_context.settings.render.window.clamp;
  
-+	if (labLoginActive ()) wallpaper_lab_login_output (background.c_str ());
++	if (studioLoginActive ()) wallpaper_studio_login_output (background.c_str ());
  	m_renderContext->setWallpaper (
  	    background,
  	    WallpaperEngine::Render::CWallpaper::fromWallpaper (
@@ -15,7 +15,7 @@
  #include <utility>
  #include <string_view>
 +
-+extern "C" const char* wallpaper_lab_login_resolution () __attribute__((weak));
++extern "C" const char* wallpaper_studio_login_resolution () __attribute__((weak));
  
  namespace WallpaperEngine::Render::Quality {
  // One immutable policy per renderer. Never change compositor geometry, source
@@ -25,13 +25,13 @@
      return limit;
  }
  inline double targetScale (int width, int height, int outputWidth = 0, int outputHeight = 0) {
-+    if (wallpaper_lab_login_resolution) {
-+        if (const auto* value = wallpaper_lab_login_resolution ()) {
++    if (wallpaper_studio_login_resolution) {
++        if (const auto* value = wallpaper_studio_login_resolution ()) {
 +            const auto local = parseLimit (value);
 +            return sceneScale (width, height, local.width, local.height);
 +        }
 +    }
-     static const char* raw = std::getenv ("WALLPAPER_LAB_RESOLUTION");
+     static const char* raw = std::getenv ("WALLPAPER_STUDIO_RESOLUTION");
      static const auto limit = parseLimit (raw ? raw : "");
      if (limit.valid ()) return sceneScale (width, height, limit.width, limit.height);
 --- a/src/WallpaperEngine/Render/CWallpaper.cpp
@@ -41,7 +41,7 @@
  #include "WallpaperEngine/Data/Model/Project.h"
  #include "WallpaperEngine/Data/Model/Wallpaper.h"
 +
-+extern "C" int wallpaper_lab_login_scene_due (const void*) __attribute__((weak));
++extern "C" int wallpaper_studio_login_scene_due (const void*) __attribute__((weak));
  
  using namespace WallpaperEngine::Render;
  
@@ -53,7 +53,7 @@
  #endif /* !NDEBUG */
 -    if (needsSceneRender) {
 +    // While typing, present the cached wallpaper between normal scene frames.
-+    if (needsSceneRender && (!wallpaper_lab_login_scene_due || wallpaper_lab_login_scene_due (this))) {
++    if (needsSceneRender && (!wallpaper_studio_login_scene_due || wallpaper_studio_login_scene_due (this))) {
  	this->renderFrame (sceneViewport);
  	this->m_lastRenderedFrame = currentFrame;
      }
@@ -62,7 +62,7 @@
 @@ -1,5 +1,6 @@
  #include "WallpaperEngine/Render/Helpers/RenderQuality.h"
  #include "WallpaperEngine/Render/Helpers/LoginOverlay.h"
-+extern "C" int wallpaper_lab_login_animating () __attribute__((weak));
++extern "C" int wallpaper_studio_login_animating () __attribute__((weak));
  #include "WaylandOpenGLDriver.h"
  #include "VideoFactories.h"
  #include "WallpaperEngine/Application/WallpaperApplication.h"
@@ -72,8 +72,8 @@
  
      endTime = this->getRenderTime ();
  
-+    if (labLoginActive ()) {
-+        if (wallpaper_lab_login_animating && wallpaper_lab_login_animating ())
++    if (studioLoginActive ()) {
++        if (wallpaper_studio_login_animating && wallpaper_studio_login_animating ())
 +            minimumTime = std::min (minimumTime, 1.0f / 90.0f);
 +        else minimumTime = 1.0f / this->m_context.settings.render.maximumFPS;
 +    }
@@ -85,7 +85,7 @@
 @@ -1,5 +1,6 @@
  #include "WallpaperEngine/Render/Helpers/RenderQuality.h"
  #include "WallpaperEngine/Render/Helpers/LoginOverlay.h"
-+extern "C" int wallpaper_lab_login_animating () __attribute__((weak));
++extern "C" int wallpaper_studio_login_animating () __attribute__((weak));
  #include "GLFWOpenGLDriver.h"
  #include "VideoFactories.h"
  #include "WallpaperEngine/Logging/Log.h"
@@ -95,8 +95,8 @@
      // get the end time of the frame
      endTime = this->getRenderTime ();
  
-+    if (labLoginActive ()) {
-+        if (wallpaper_lab_login_animating && wallpaper_lab_login_animating ())
++    if (studioLoginActive ()) {
++        if (wallpaper_studio_login_animating && wallpaper_studio_login_animating ())
 +            minimumTime = std::min (minimumTime, 1.0f / 90.0f);
 +        else minimumTime = 1.0f / this->m_context.settings.render.maximumFPS;
 +        if (endTime - startTime < minimumTime) glfwWaitEventsTimeout (minimumTime - (endTime - startTime));

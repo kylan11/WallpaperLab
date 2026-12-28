@@ -1,10 +1,10 @@
-# Wallpaper Lab contributor instructions
+# Wallpaper Studio contributor instructions
 
 - Write repository documentation, code comments, release notes and test reports in
   English. Keep instructions applicable to any contributor and installation.
-- Wallpaper Lab combines the animated selector derived from Hellpaper with the
+- Wallpaper Studio combines the animated selector derived from Hellpaper with the
   native linux-wallpaperengine renderer in a separate, customizable application.
-- Ship one application executable, `wallpaper-lab`. Its `--render` mode links the
+- Ship one application executable, `wallpaper-studio`. Its `--render` mode links the
   engine library directly; it must not launch upstream application executables.
 - Treat low CPU, GPU, RAM, graphics memory and disk usage as ongoing project
   priorities on high-end and low-end systems alike. Prefer on-demand work,
@@ -33,7 +33,7 @@
 - Preserve upstream copyright and license notices. Use generic paths and examples
   in public documentation; retain canonical project links where needed.
 
-- Wallpaper Lab is pre-1.0 beta. Use the complete `0.x.y-beta.N` version from
+- Wallpaper Studio is pre-1.0 beta. Use the complete `0.x.y-beta.N` version from
   `build-manifest.json` for the executable, packages and GitHub prerelease tag.
   Do not promote a build to stable/1.0 without an explicit maintainer decision.
   Preserve legacy version labels as history; they are not stability guarantees.

@@ -7,10 +7,10 @@
 #include <iomanip>
 #include <sstream>
 #include <unistd.h>
-namespace lab {
+namespace studio {
 inline fs::path localLibrary(const json& prefs){
  if(auto p=prefs.value("local_path",std::string());!p.empty())return fs::path(p);
- const char* data=getenv("XDG_DATA_HOME"),*home=getenv("HOME");return (data?fs::path(data):fs::path(home?home:".")/".local/share")/"wallpaper-lab/wallpapers";
+ const char* data=getenv("XDG_DATA_HOME"),*home=getenv("HOME");return (data?fs::path(data):fs::path(home?home:".")/".local/share")/"wallpaper-studio/wallpapers";
 }
 inline bool localMediaImage(std::string ext){std::transform(ext.begin(),ext.end(),ext.begin(),::tolower);return ext==".png"||ext==".jpg"||ext==".jpeg"||ext==".webp"||ext==".gif"||ext==".bmp"||ext==".tif"||ext==".tiff"||ext==".avif";}
 inline std::string mediaExtension(const fs::path& file){auto ext=file.extension().string();std::transform(ext.begin(),ext.end(),ext.begin(),::tolower);return ext;}

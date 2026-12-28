@@ -4,7 +4,7 @@
 #include <regex>
 #include <sys/file.h>
 #include <unistd.h>
-namespace lab {
+namespace studio {
 namespace {
 fs::path directory(){auto p=stateDir()/"popup";fs::create_directories(p);return p;}
 struct EventLock {

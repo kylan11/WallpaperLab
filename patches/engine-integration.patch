@@ -27,12 +27,12 @@ index 01063d9..c24274d 100644
      glfwWindowHint (GLFW_CONTEXT_VERSION_MINOR, 3);
      glfwWindowHint (GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
      glfwWindowHint (GLFW_VISIBLE, GLFW_FALSE);
-+    glfwWindowHintString (GLFW_WAYLAND_APP_ID, "wallpaper-lab");
++    glfwWindowHintString (GLFW_WAYLAND_APP_ID, "wallpaper-studio");
      // set X11-specific hints
 -    glfwWindowHintString (GLFW_X11_CLASS_NAME, "linux-wallpaperengine");
 -    glfwWindowHintString (GLFW_X11_INSTANCE_NAME, "linux-wallpaperengine");
-+    glfwWindowHintString (GLFW_X11_CLASS_NAME, "wallpaper-lab");
-+    glfwWindowHintString (GLFW_X11_INSTANCE_NAME, "wallpaper-lab");
++    glfwWindowHintString (GLFW_X11_CLASS_NAME, "wallpaper-studio");
++    glfwWindowHintString (GLFW_X11_INSTANCE_NAME, "wallpaper-studio");
  
      // for forced window mode, we can set some hints that'll help position the window
      if (context.settings.render.mode == Application::ApplicationContext::EXPLICIT_WINDOW) {
@@ -40,7 +40,7 @@ index 01063d9..c24274d 100644
  	sLog.exception ("Cannot create window");
      }
  
-+    // Wallpaper Lab previews can be dismissed without compositor shortcuts.
++    // Wallpaper Studio previews can be dismissed without compositor shortcuts.
 +    if (context.settings.render.mode != ApplicationContext::DESKTOP_BACKGROUND) {
 +        glfwSetKeyCallback(this->m_window, [](GLFWwindow* window, int key, int, int action, int) {
 +            if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) glfwSetWindowShouldClose(window, GLFW_TRUE);
@@ -55,21 +55,21 @@ index 01063d9..c24274d 100644
  	ApplicationContext::DESKTOP_BACKGROUND, "x11",
  	[] (ApplicationContext& context, WallpaperApplication& application) -> std::unique_ptr<VideoDriver> {
 -	    return std::make_unique<GLFWOpenGLDriver> ("wallpaperengine", context, application);
-+	    return std::make_unique<GLFWOpenGLDriver> ("Wallpaper Lab - Scena live (ESC per chiudere)", context, application);
++	    return std::make_unique<GLFWOpenGLDriver> ("Wallpaper Studio - Scena live (ESC per chiudere)", context, application);
  	}
      );
      sVideoFactories.registerDriver (
  	ApplicationContext::EXPLICIT_WINDOW, DEFAULT_WINDOW_NAME,
  	[] (ApplicationContext& context, WallpaperApplication& application) -> std::unique_ptr<VideoDriver> {
 -	    return std::make_unique<GLFWOpenGLDriver> ("wallpaperengine", context, application);
-+	    return std::make_unique<GLFWOpenGLDriver> ("Wallpaper Lab - Scena live (ESC per chiudere)", context, application);
++	    return std::make_unique<GLFWOpenGLDriver> ("Wallpaper Studio - Scena live (ESC per chiudere)", context, application);
  	}
      );
      sVideoFactories.registerDriver (
  	ApplicationContext::NORMAL_WINDOW, DEFAULT_WINDOW_NAME,
  	[] (ApplicationContext& context, WallpaperApplication& application) -> std::unique_ptr<VideoDriver> {
 -	    return std::make_unique<GLFWOpenGLDriver> ("wallpaperengine", context, application);
-+	    return std::make_unique<GLFWOpenGLDriver> ("Wallpaper Lab - Scena live (ESC per chiudere)", context, application);
++	    return std::make_unique<GLFWOpenGLDriver> ("Wallpaper Studio - Scena live (ESC per chiudere)", context, application);
  	}
      );
  }

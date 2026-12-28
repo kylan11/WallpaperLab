@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <optional>
 #include <nlohmann/json.hpp>
-namespace lab {
+namespace studio {
 // Audio follows the saved global gate AND the per-project gate. Failed reads
 // preserve the last valid renderer state rather than accidentally unmuting it.
 inline std::optional<bool> savedAudioEnabled(const std::filesystem::path& settings,const std::filesystem::path& profiles,const std::string& project){

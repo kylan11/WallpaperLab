@@ -193,8 +193,8 @@ index 7a4d2d8..40adeec 100644
 -        ref->second->render (viewport->viewport, this->getOutput ().renderVFlip (), position, size);
 +        ref->second->updateFrame (viewport->viewport);
 +        const auto revision = ref->second->frameRevision ();
-+        if (revision && sourceReady && !labLoginActive () && !m_app.getDestinationFramebuffer ()
-+            && !getOutput ().haveImageBuffer () && !std::getenv ("WALLPAPER_LAB_SPAN_CAPTURE")) {
++        if (revision && sourceReady && !studioLoginActive () && !m_app.getDestinationFramebuffer ()
++            && !getOutput ().haveImageBuffer () && !std::getenv ("WALLPAPER_STUDIO_SPAN_CAPTURE")) {
 +            const auto* span = ref->second->getSpanInfo ();
 +            const auto& placement = Helpers::WallpaperPlacement::configured ();
 +            const auto tuning = Helpers::imageAdjustments ();
@@ -224,7 +224,7 @@ index 7a4d2d8..40adeec 100644
 +    // Keep drawing during transition startup, the gate wait and every blend step.
 +    if (!stable) viewport->presented.reset ();
      Helpers::publishLiveFrame(viewport->name,viewport->viewport,stable);
-     if (labLoginActive()) wallpaper_lab_login_draw(viewport->name.c_str(),viewport->viewport.x,viewport->viewport.y,viewport->viewport.z,viewport->viewport.w);
+     if (studioLoginActive()) wallpaper_studio_login_draw(viewport->name.c_str(),viewport->viewport.x,viewport->viewport.y,viewport->viewport.z,viewport->viewport.w);
      viewport->swapOutput ();
 @@ -107,6 +133,8 @@ void RenderContext::render (Drivers::Output::OutputViewport* viewport) {
  void RenderContext::setWallpaper (const std::string& display, std::shared_ptr<CWallpaper> wallpaper) {

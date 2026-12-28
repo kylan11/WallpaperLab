@@ -78,10 +78,10 @@ def check(app, root, network, runtime):
     feed.mkdir()
     cmd = [app, '--render', '--assets-dir', project, '--fps', '30', '--volume', '0',
            '--no-fullscreen-pause', '--no-audio-processing', '--window', '0x0x640x360',
-           '--scaling', 'stretch', '--lab-hidden', '--lab-feed-dir', feed, '--lab-project', project,
-           '--lab-parent', str(os.getpid())]
+           '--scaling', 'stretch', '--studio-hidden', '--studio-feed-dir', feed, '--studio-project', project,
+           '--studio-parent', str(os.getpid())]
     if network:
-        cmd.append('--lab-web-network')
+        cmd.append('--studio-web-network')
     expected = {'css': (230, 40, 35), 'js': (45, 205, 50), 'fetch': (41, 52, 220),
                 'csp': (183, 66, 220) if network else (235, 200, 30)}
     with (case / 'renderer.log').open('w') as log:

@@ -34,14 +34,14 @@ for proc in Path('/proc').iterdir():
                 for key,flag in [('disable_mouse','--disable-mouse'),('disable_parallax','--disable-parallax'),('disable_particles','--disable-particles')]:settings[key]=flag in args
                 if '--volume' in args:settings['muted']=args[args.index('--volume')+1]=='0'
         elif args[0].endswith('/linux-wallpaper-engine') and not any(x.startswith('--type=') for x in args):gui.append((int(proc.name),identity(proc)))
-config=home/'.config/wallpaper-lab/settings.json'
+config=home/'.config/wallpaper-studio/settings.json'
 config.parent.mkdir(parents=True,exist_ok=True)
 if config.exists():shutil.copy2(config,backup/'settings.json')
 shutil.copy2(old,backup/'wallpaperx-active.json')
 autostart=home/'.config/autostart/Linux Wallpaper Engine.desktop'
 if autostart.exists():shutil.copy2(autostart,backup/'Linux Wallpaper Engine.desktop')
 config.write_text(json.dumps(settings,indent=2)+'\n')
-launcher=home/'.local/bin/wallpaper-lab'
+launcher=home/'.local/bin/wallpaper-studio'
 result=subprocess.run([str(launcher),'--restore'])
 if result.returncode:
     if (backup/'settings.json').exists():shutil.copy2(backup/'settings.json',config)
@@ -52,13 +52,13 @@ for pid,expected in gui+engines:
         if identity(Path('/proc')/str(pid))==expected:os.kill(pid,signal.SIGTERM)
     except (ProcessLookupError,FileNotFoundError):pass
 if autostart.exists():autostart.rename(backup/'original-autostart.desktop')
-new_autostart=home/'.config/autostart/wallpaper-lab.desktop'
+new_autostart=home/'.config/autostart/wallpaper-studio.desktop'
 new_autostart.write_text(f'''[Desktop Entry]
 Type=Application
-Name=Wallpaper Lab background
+Name=Wallpaper Studio background
 Exec="{launcher}" --restore
 Terminal=false
 X-GNOME-Autostart-enabled=true
 ''')
-(backup/'rollback.txt').write_text('Stop Wallpaper Lab with ~/.local/bin/wallpaper-lab --stop. Remove ~/.config/autostart/wallpaper-lab.desktop. Copy original-autostart.desktop back to ~/.config/autostart/Linux Wallpaper Engine.desktop. Launch ~/.local/bin/wallpaperx.\n')
+(backup/'rollback.txt').write_text('Stop Wallpaper Studio with ~/.local/bin/wallpaper-studio --stop. Remove ~/.config/autostart/wallpaper-studio.desktop. Copy original-autostart.desktop back to ~/.config/autostart/Linux Wallpaper Engine.desktop. Launch ~/.local/bin/wallpaperx.\n')
 print(f'Migrated {path}. Local rollback backup: {backup}')

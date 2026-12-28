@@ -4,7 +4,7 @@
 #include "popup_animation.h"
 #include <iostream>
 #include <unistd.h>
-using namespace lab;
+using namespace studio;
 void check(bool b,const char* text){if(!b)throw std::runtime_error(text);}
 int main(){
     auto root=fs::temp_directory_path()/("wallpaper-popup-test-"+std::to_string(getpid()));setenv("XDG_STATE_HOME",root.c_str(),1);

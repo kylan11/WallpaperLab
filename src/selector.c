@@ -1,6 +1,6 @@
-// Wallpaper Lab selector, derived from danihek/hellpaper and Belial02/hellpaper (MIT).
+// Wallpaper Studio selector, derived from danihek/hellpaper and Belial02/hellpaper (MIT).
 // Modified 2026-10-26: integrated Steam catalog, renderer control, UI and safe preview lifecycle.
-#include "lab.h"
+#include "studio.h"
 #include "gif.h"
 #include "popup_layout.h"
 #include "popup_animation.h"
@@ -337,9 +337,9 @@ EffectType ParseEffect(const char* arg)
 static void LoadWallpapers(const char *dir)
 {
     (void)dir;
-    wallpaper_count = lab_count();
+    wallpaper_count = studio_count();
     for (int i=0; i<wallpaper_count; ++i) {
-        wallpapers[i] = (Wallpaper){.path=strdup(lab_preview(i)), .filename=strdup(lab_title(i)),
+        wallpapers[i] = (Wallpaper){.path=strdup(studio_preview(i)), .filename=strdup(studio_title(i)),
             .loaded=false, .hoverAnim=0, .animPos={-200,800}, .animSize={g_base_thumb_size,g_base_thumb_size}};
         atomic_store(&imagePending[i],false);
     }
@@ -387,9 +387,11 @@ char* trim_whitespace(char* str) {
 void ParseConfigFile()
 {
     char config_path[1024];
-    snprintf(config_path, sizeof(config_path), "%s/.config/wallpaper-lab", get_home_dir());
-    mkdir(config_path, 0755);
-    snprintf(config_path, sizeof(config_path), "%s/.config/wallpaper-lab/selector.conf", get_home_dir());
+    const char *xdg = getenv("XDG_CONFIG_HOME");
+    int length = xdg && *xdg
+        ? snprintf(config_path, sizeof(config_path), "%s/wallpaper-studio/selector.conf", xdg)
+        : snprintf(config_path, sizeof(config_path), "%s/.config/wallpaper-studio/selector.conf", get_home_dir());
+    if (length < 0 || (size_t)length >= sizeof(config_path)) return;
 
     FILE *file = fopen(config_path, "r");
     if (!file) {
@@ -539,7 +541,7 @@ void UpdateAndDrawScene(int filteredCount, int* filteredIndices, float delta, bo
         DrawRectangleRounded(rect, 0.1f, 8, ColorLerp(AppTheme.idle, AppTheme.hover, wallpapers[i].hoverAnim));
         if(g_targetMode==MODE_GRID) {
             DrawText(TextFormat("%.22s",wallpapers[i].filename),rect.x,rect.y+rect.height+4,15,AppTheme.text);
-            DrawText(lab_type(i),rect.x,rect.y+rect.height+23,12,Fade(AppTheme.border,0.7f));
+            DrawText(studio_type(i),rect.x,rect.y+rect.height+23,12,Fade(AppTheme.border,0.7f));
         }
         if (atomic_load(&wallpapers[i].loaded))
         {
@@ -559,7 +561,7 @@ void UpdateAndDrawScene(int filteredCount, int* filteredIndices, float delta, bo
             DrawRectangleRounded(rect, 0.1f, 8, ColorLerp(AppTheme.idle, AppTheme.hover, wallpapers[i].hoverAnim));
         if(g_targetMode==MODE_GRID) {
             DrawText(TextFormat("%.22s",wallpapers[i].filename),rect.x,rect.y+rect.height+4,15,AppTheme.text);
-            DrawText(lab_type(i),rect.x,rect.y+rect.height+23,12,Fade(AppTheme.border,0.7f));
+            DrawText(studio_type(i),rect.x,rect.y+rect.height+23,12,Fade(AppTheme.border,0.7f));
         }
         if (atomic_load(&wallpapers[i].loaded))
         {
@@ -569,7 +571,7 @@ void UpdateAndDrawScene(int filteredCount, int* filteredIndices, float delta, bo
         {
             DrawCircleSectorLines(Vector2Add((Vector2){rect.x, rect.y}, (Vector2){rect.width / 2, rect.height / 2}), rect.width / 3, fmodf(GetTime() * 360, 360), fmodf(GetTime() * 360, 360) + 90, 30, Fade(AppTheme.border, 0.6f));
         }
-        const char *text = TextFormat("%.65s  /  %s",wallpapers[i].filename,lab_type(i));
+        const char *text = TextFormat("%.65s  /  %s",wallpapers[i].filename,studio_type(i));
         float fontSize = 14.f * Clamp(masterScale, 0.8f, 1.5f);
         int textWidth = MeasureText(text, fontSize);
         if(g_targetMode!=MODE_GRID)DrawText(text, fmaxf(24,rect.x + (rect.width - textWidth) / 2), rect.y + rect.height + 5, fontSize, AppTheme.text);
@@ -586,7 +588,7 @@ static void PopupTexture(Texture2D, Rectangle, Rectangle, float, float, bool, Co
 static bool OpenSelectorWindow(int width,int height,const char* title){
     InitWindow(width,height,title);
     if(IsWindowReady())return true;
-    fprintf(stderr,"Wallpaper Lab: Cannot open a graphical window. Check the display and graphics driver.\n");
+    fprintf(stderr,"Wallpaper Studio: Cannot open a graphical window. Check the display and graphics driver.\n");
     return false;
 }
 
@@ -662,7 +664,7 @@ static void PopupCard(int index, Rectangle rect, float focus, Vector2 origin) {
         DrawRectangleRounded(rect,Corners(rect,radius),12,AppTheme.idle);
         DrawRectangleRoundedLinesEx(rect,Corners(rect,radius),12,1+.65f*focus,Fade(switcherRim,.2f+.8f*focus));
     }
-    if(index==lab_current())PlayingMark(rect);
+    if(index==studio_current())PlayingMark(rect);
 }
 static void PopupImages(PopupLayout layout, int count, int* indices, int position, float phase, bool enlarged, Vector2 origin) {
     if(g_targetMode==MODE_GRID) {
@@ -675,12 +677,12 @@ static void PopupImages(PopupLayout layout, int count, int* indices, int positio
                     cell.x+=origin.x+4;cell.y+=origin.y+4;cell.width-=8;cell.height-=8;DrawRectangleRounded(cell,PixelTheme()?0:.13f,12,AppTheme.idle);
                     DrawRectangleRoundedLinesEx(cell,0.13f,12,1.2f,Fade(AppTheme.border,0.25f));
                     StarIcon((Vector2){cell.x+cell.width/2,cell.y+cell.height/2-12},14,Fade(AppTheme.border,0.4f),false);
-                    const char* label=lab_tr("Spazio libero");UiText(label,cell.x+(cell.width-UiMeasure(label,14))/2,cell.y+cell.height/2+14,14,Fade(AppTheme.text,0.55f));
+                    const char* label=studio_tr("Spazio libero");UiText(label,cell.x+(cell.width-UiMeasure(label,14))/2,cell.y+cell.height/2+14,14,Fade(AppTheme.text,0.55f));
                 }
             }
             return;
         }
-        for(int pass=0;pass<2;pass++)for(int n=0;n<capacity&&start+n<count;n++){int i=indices[start+n];float focus=wallpapers[i].hoverAnim;if(focus>.002f&&(pass==1)==(n+start==position)){float size=layout.tile*(1+(lab_option("switcher_zoom")/100.f-1)*focus);Rectangle cell={origin.x+(n%layout.columns)*layout.tile+(layout.tile-size)/2,origin.y+(n/layout.columns)*layout.tile+(layout.tile-size)/2,size,size};PopupCard(i,cell,focus,(Vector2){0});}}
+        for(int pass=0;pass<2;pass++)for(int n=0;n<capacity&&start+n<count;n++){int i=indices[start+n];float focus=wallpapers[i].hoverAnim;if(focus>.002f&&(pass==1)==(n+start==position)){float size=layout.tile*(1+(studio_option("switcher_zoom")/100.f-1)*focus);Rectangle cell={origin.x+(n%layout.columns)*layout.tile+(layout.tile-size)/2,origin.y+(n/layout.columns)*layout.tile+(layout.tile-size)/2,size,size};PopupCard(i,cell,focus,(Vector2){0});}}
 
         return;
     }
@@ -688,10 +690,10 @@ static void PopupImages(PopupLayout layout, int count, int* indices, int positio
         // Paint from both ends inwards. Reverse hit testing then picks
         // the front cover wherever neighbors overlap.
         const float tile=layout.tile;
-        const float extra=tile*(Clamp(lab_option("switcher_zoom"),105,150)/100.f-1);
-        const float direction=lab_option("switcher_reverse")?-1:1;
-        const float clock=lab_option("reduce_motion")?0:(float)GetTime()*2*lab_option("wave_speed")/100.f;
-        const float amplitude=Clamp((layout.height-tile-extra)*.5f,0,lab_option("wave_height"));
+        const float extra=tile*(Clamp(studio_option("switcher_zoom"),105,150)/100.f-1);
+        const float direction=studio_option("switcher_reverse")?-1:1;
+        const float clock=studio_option("reduce_motion")?0:(float)GetTime()*2*studio_option("wave_speed")/100.f;
+        const float amplitude=Clamp((layout.height-tile-extra)*.5f,0,studio_option("wave_height"));
         const int center=(int)floorf(phase+.5f);
         const int radius=count==1?0:(int)ceilf(layout.width/(2*popup_wave_stride(tile)))+1;
         for(int n=radius*2;n>=0;n--){
@@ -724,8 +726,8 @@ static void PopupImages(PopupLayout layout, int count, int* indices, int positio
     float extent=vertical?layout.height:layout.width;
     const int radius=popup_river_radius(extent,layout.tile);
     const int closest=(((int)floorf(phase+.5f)%count)+count)%count;
-    const float direction=lab_option("switcher_reverse")?-1:1;
-    const float zoom=lab_option("switcher_zoom")/100.f-1;
+    const float direction=studio_option("switcher_reverse")?-1:1;
+    const float zoom=studio_option("switcher_zoom")/100.f-1;
     for(int pass=enlarged?1:0;pass<(enlarged?3:1);pass++)for(int n=0;n<count&&n<=2*radius;n++) {
         const int j=popup_river_slot(n,phase,count,radius);
         float d=popup_distance(j,phase,count);
@@ -745,19 +747,19 @@ static void PopupImages(PopupLayout layout, int count, int* indices, int positio
 
 // The in-app demo uses the same card geometry and rounded shader as the real switcher.
 static void DrawSwitcherDemo(Rectangle area,float elapsed){
- static RenderTexture2D panel={0},canvas={0};int order[MAX_POSSIBLE_WALLPAPERS],count=0;for(int j=0;j<lab_carousel_count();j++)order[count++]=lab_carousel_item(j);
- if(!count){UiText(lab_tr("Aggiungi preferiti dalla Libreria"),area.x+24,area.y+90,18,muted);return;}
+ static RenderTexture2D panel={0},canvas={0};int order[MAX_POSSIBLE_WALLPAPERS],count=0;for(int j=0;j<studio_carousel_count();j++)order[count++]=studio_carousel_item(j);
+ if(!count){UiText(studio_tr("Aggiungi preferiti dalla Libreria"),area.x+24,area.y+90,18,muted);return;}
  themeDesignOverride=0;ApplyTheme();
- LayoutMode old=g_targetMode;g_targetMode=lab_option("carousel_layout");InitPopupImages();PopupFrame frame=popup_frame_scaled(g_targetMode,count,1100,660,lab_option("switcher_size"),lab_option("switcher_zoom"));PopupLayout layout=frame.content;
+ LayoutMode old=g_targetMode;g_targetMode=studio_option("carousel_layout");InitPopupImages();PopupFrame frame=popup_frame_scaled(g_targetMode,count,1100,660,studio_option("switcher_size"),studio_option("switcher_zoom"));PopupLayout layout=frame.content;
  if(panel.texture.width!=layout.width||panel.texture.height!=layout.height){if(panel.id)UnloadRenderTexture(panel);panel=LoadRenderTexture(layout.width,layout.height);}
  if(canvas.texture.width!=frame.width||canvas.texture.height!=frame.height){if(canvas.id)UnloadRenderTexture(canvas);canvas=LoadRenderTexture(frame.width,frame.height);SetTextureFilter(canvas.texture,TEXTURE_FILTER_BILINEAR);}
- int baseline=0;for(int j=0;j<count;j++)if(order[j]==lab_current())baseline=j;
- float duration=lab_option("switcher_motion")/1000.f,cycle=duration+.7f,step=floorf(elapsed/cycle),t=Clamp(fmodf(elapsed,cycle)/duration,0,1),phase=baseline+step+popup_ease(t);int position=(baseline+(int)step+1)%count;
- if(lab_option("reduce_motion"))phase=position;
+ int baseline=0;for(int j=0;j<count;j++)if(order[j]==studio_current())baseline=j;
+ float duration=studio_option("switcher_motion")/1000.f,cycle=duration+.7f,step=floorf(elapsed/cycle),t=Clamp(fmodf(elapsed,cycle)/duration,0,1),phase=baseline+step+popup_ease(t);int position=(baseline+(int)step+1)%count;
+ if(studio_option("reduce_motion"))phase=position;
  if(g_targetMode==MODE_GRID)for(int j=0;j<count;j++)wallpapers[order[j]].hoverAnim=popup_focus(popup_distance(j,phase,count));
  BeginTextureMode(panel);ClearBackground(BLANK);SwitcherBackdrop(layout.width,layout.height,g_targetMode==MODE_WAVE);PopupImages(layout,count,order,position,fmodf(phase,count),false,(Vector2){0});EndTextureMode();
  BeginTextureMode(canvas);ClearBackground(BLANK);PopupTexture(panel.texture,(Rectangle){0,0,layout.width,-layout.height},(Rectangle){frame.padding,frame.padding,layout.width,layout.height},16,0,false,WHITE);if(g_targetMode!=MODE_WAVE)PopupImages(layout,count,order,position,fmodf(phase,count),true,(Vector2){frame.padding,frame.padding});EndTextureMode();
- if(uiCanvasActive)rlEnableFramebuffer(uiCanvas.id);PopupFrame reference=popup_frame_scaled(g_targetMode,count,1100,660,140,150);float scale=fminf(area.width/reference.width,area.height/reference.height);Rectangle dest={area.x+(area.width-frame.width*scale)/2,area.y+(area.height-frame.height*scale)/2,frame.width*scale,frame.height*scale};float fadeIn=lab_option("switcher_fade_in")/1000.f,fadeOut=lab_option("switcher_fade_out")/1000.f,loop=fmodf(elapsed,cycle*count+fadeIn+fadeOut+.5f),visibility=loop<fadeIn?loop/fadeIn:loop>cycle*count+fadeIn?1-(loop-cycle*count-fadeIn)/fadeOut:1;
+ if(uiCanvasActive)rlEnableFramebuffer(uiCanvas.id);PopupFrame reference=popup_frame_scaled(g_targetMode,count,1100,660,140,150);float scale=fminf(area.width/reference.width,area.height/reference.height);Rectangle dest={area.x+(area.width-frame.width*scale)/2,area.y+(area.height-frame.height*scale)/2,frame.width*scale,frame.height*scale};float fadeIn=studio_option("switcher_fade_in")/1000.f,fadeOut=studio_option("switcher_fade_out")/1000.f,loop=fmodf(elapsed,cycle*count+fadeIn+fadeOut+.5f),visibility=loop<fadeIn?loop/fadeIn:loop>cycle*count+fadeIn?1-(loop-cycle*count-fadeIn)/fadeOut:1;
  DrawTexturePro(canvas.texture,(Rectangle){0,0,frame.width,-frame.height},dest,(Vector2){0},0,Fade(WHITE,Clamp(visibility,0,1)));g_targetMode=old;themeDesignOverride=-1;ApplyTheme();
 }
 
@@ -776,22 +778,22 @@ int carousel_popup_main(void) {
     themeDesignOverride=0;
     LoadDefaultConfig();ApplyTheme();
     g_max_threads=3;
-    g_targetMode=g_currentMode=(LayoutMode)Clamp(lab_option("carousel_layout"),0,3);
+    g_targetMode=g_currentMode=(LayoutMode)Clamp(studio_option("carousel_layout"),0,3);
     LoadWallpapers(NULL);
     int indices[MAX_POSSIBLE_WALLPAPERS],count=0;
-    for(int j=0;j<lab_carousel_count();j++){
-        int i=lab_carousel_item(j);
-        if(i>=0&&i<wallpaper_count&&!*lab_reason(i))indices[count++]=i;
+    for(int j=0;j<studio_carousel_count();j++){
+        int i=studio_carousel_item(j);
+        if(i>=0&&i<wallpaper_count&&!*studio_reason(i))indices[count++]=i;
     }
-    int baseline=-1;int current=lab_current();popupAnchor=current;
+    int baseline=-1;int current=studio_current();popupAnchor=current;
     for(int j=0;j<count;j++)if(indices[j]==current)baseline=j;
-    if(count>0&&baseline<0&&current>=0&&current<wallpaper_count&&!*lab_reason(current)&&count<MAX_POSSIBLE_WALLPAPERS){memmove(indices+1,indices,count*sizeof(int));indices[0]=current;count++;baseline=0;}
-    bool transient=baseline==0&&count>0&&!lab_favorite(indices[0]);int rotationBase=baseline,stepBase=1;
+    if(count>0&&baseline<0&&current>=0&&current<wallpaper_count&&!*studio_reason(current)&&count<MAX_POSSIBLE_WALLPAPERS){memmove(indices+1,indices,count*sizeof(int));indices[0]=current;count++;baseline=0;}
+    bool transient=baseline==0&&count>0&&!studio_favorite(indices[0]);int rotationBase=baseline,stepBase=1;
     int steps=0,released=0;
-    if(lab_popup_poll(&steps,&released)<0)return -1;
+    if(studio_popup_poll(&steps,&released)<0)return -1;
     int position=popup_rotation_selection(count,rotationBase,steps,stepBase,transient);
     if(released)return position>=0?indices[position]:-1;
-    PopupFrame frame=popup_frame_scaled(g_targetMode,count,lab_popup_max_width(),lab_popup_max_height(),lab_option("switcher_size"),lab_option("switcher_zoom"));
+    PopupFrame frame=popup_frame_scaled(g_targetMode,count,studio_popup_max_width(),studio_popup_max_height(),studio_option("switcher_size"),studio_option("switcher_zoom"));
     PopupLayout layout=frame.content;
     g_base_thumb_size=256; // Keep enlarged previews sharp; layout still uses 160px cells.
     SetTraceLogLevel(LOG_WARNING);
@@ -801,23 +803,23 @@ int carousel_popup_main(void) {
     }
     // Decode in parallel with window creation, not after the first frame.
     pthread_t loaders[3];for(int t=0;t<3;t++)pthread_create(&loaders[t],NULL,LoaderThread,NULL);
-    const char* captureDir=getenv("WALLPAPER_LAB_POPUP_CAPTURE");
+    const char* captureDir=getenv("WALLPAPER_STUDIO_POPUP_CAPTURE");
     // Capture-only hidden surfaces allow graphical checks without desktop input.
-    unsigned int captureFlags=captureDir&&getenv("WALLPAPER_LAB_POPUP_HIDDEN")?FLAG_WINDOW_HIDDEN:0;
-    SetConfigFlags(FLAG_WINDOW_UNDECORATED|FLAG_WINDOW_TRANSPARENT|(lab_option("simple_ui")?0:FLAG_MSAA_4X_HINT)|captureFlags);
-    if(!OpenSelectorWindow(frame.width,frame.height,"Wallpaper Lab Carousel")){
+    unsigned int captureFlags=captureDir&&getenv("WALLPAPER_STUDIO_POPUP_HIDDEN")?FLAG_WINDOW_HIDDEN:0;
+    SetConfigFlags(FLAG_WINDOW_UNDECORATED|FLAG_WINDOW_TRANSPARENT|(studio_option("simple_ui")?0:FLAG_MSAA_4X_HINT)|captureFlags);
+    if(!OpenSelectorWindow(frame.width,frame.height,"Wallpaper Studio Carousel")){
         StopPopupLoaders(loaders);
-        return LAB_POPUP_WINDOW_ERROR;
+        return STUDIO_POPUP_WINDOW_ERROR;
     }
     SetAppIcon();InitBackdrop();SetExitKey(KEY_NULL);
-    const int lightweight=lab_option("simple_ui");
-    const int activeFPS=popup_target_fps(lab_popup_refresh(),lightweight,1);
-    const int settledFPS=popup_target_fps(lab_popup_refresh(),lightweight,0);
+    const int lightweight=studio_option("simple_ui");
+    const int activeFPS=popup_target_fps(studio_popup_refresh(),lightweight,1);
+    const int settledFPS=popup_target_fps(studio_popup_refresh(),lightweight,0);
     InitPopupImages();
     RenderTexture2D panel=LoadRenderTexture(layout.width,layout.height);
     RenderTexture2D canvas=LoadRenderTexture(frame.width,frame.height);
     Vector2 previousMouse=GetMousePosition();
-    bool persistent=lab_option("carousel_persistent"),confirm=false,closing=false,hadFocus=false;int lastSteps=steps;double lastEvent=GetTime();
+    bool persistent=studio_option("carousel_persistent"),confirm=false,closing=false,hadFocus=false;int lastSteps=steps;double lastEvent=GetTime();
     float targetPhase=position,visibility=0;
     PopupMotion scrollMotion={position,0},zoomMotion[MAX_POSSIBLE_WALLPAPERS]={0};
     // Explicit test-only export of this app's own canvas, before the global
@@ -829,12 +831,12 @@ int carousel_popup_main(void) {
         // Freeze the confirmed session during fade-out. A newer session stays
         // queued in the host instead of being swallowed by the closing window.
         if(!closing){
-            int reset=lab_popup_poll(&steps,&released);
+            int reset=studio_popup_poll(&steps,&released);
             if(reset<0)closing=true;
             else {
                 if(reset){
                     if(persistent){rotationBase=position;stepBase=0;lastSteps=0;}
-                    else{baseline=-1;for(int j=0;j<count;j++)if(indices[j]==lab_current())baseline=j;rotationBase=baseline;stepBase=1;lastSteps=-1;}
+                    else{baseline=-1;for(int j=0;j<count;j++)if(indices[j]==studio_current())baseline=j;rotationBase=baseline;stepBase=1;lastSteps=-1;}
                 }
                 if(lastSteps!=steps){
                     int previousPosition=position;position=popup_rotation_selection(count,rotationBase,steps,stepBase,transient);
@@ -863,10 +865,10 @@ int carousel_popup_main(void) {
             }
         }
         float dt=fminf(GetFrameTime(),0.1f);
-        visibility=lab_option("reduce_motion")?(closing?0:1):popup_visibility_timed(visibility,closing,dt,lab_option(closing?"switcher_fade_out":"switcher_fade_in")/1000.f);
+        visibility=studio_option("reduce_motion")?(closing?0:1):popup_visibility_timed(visibility,closing,dt,studio_option(closing?"switcher_fade_out":"switcher_fade_in")/1000.f);
         if(closing&&visibility<=0)break;
-        const float duration=lab_option("switcher_motion")/1000.f;
-        bool reduced=lab_option("reduce_motion");
+        const float duration=studio_option("switcher_motion")/1000.f;
+        bool reduced=studio_option("reduce_motion");
         bool moving=closing||visibility<1;
         // Only Grid needs an independent zoom track per cover. The moving
         // layouts derive focus from one continuous scroll position.
@@ -890,8 +892,8 @@ int carousel_popup_main(void) {
         if(count)PopupImages(layout,count,indices,position,phase,false,(Vector2){0,0});
         if(!count) {
             DrawRectangleRounded((Rectangle){0,0,layout.width,layout.height},0.15f,8,AppTheme.bg);
-            UiText(lab_tr("Carousel vuoto"),16,16,20,AppTheme.text);
-            UiText(lab_tr("Aggiungi preferiti dalla Libreria"),16,45,14,AppTheme.border);
+            UiText(studio_tr("Carousel vuoto"),16,16,20,AppTheme.text);
+            UiText(studio_tr("Aggiungi preferiti dalla Libreria"),16,45,14,AppTheme.border);
         }
         EndTextureMode();
         popupHitOffset=0;BeginTextureMode(canvas);ClearBackground(BLANK);
@@ -904,7 +906,7 @@ int carousel_popup_main(void) {
         // Report the same frame's selection and clipped hit targets.
         float focus=position<0?0:g_targetMode==MODE_GRID?wallpapers[indices[position]].hoverAnim:
                     popup_focus(popup_distance(position,phase,count));
-        const char* popupTrace=getenv("WALLPAPER_LAB_POPUP_STATE");if(popupTrace){FILE* f=fopen(popupTrace,"w");if(f){fprintf(f,"{\"design\":%d,\"theme\":%d,\"font\":\"%s\",\"general_font_override\":%s,\"selected\":%d,\"position\":%d,\"baseline\":%d,\"steps\":%d,\"padding\":%d,\"width\":%d,\"height\":%d,\"tile\":%d,\"target_fps\":%d,\"focus\":%.3f,\"hits\":[",ActiveThemeDesign(),themeId,lab_font_family(),lab_option("general_font_enabled")?"true":"false",position>=0?indices[position]:-1,position,baseline,steps,frame.padding,layout.width,layout.height,layout.tile,targetFPS,focus);for(int hit=0;hit<popupHitCount;hit++){PopupHit h=popupHits[hit];fprintf(f,"%s[%d,%.1f,%.1f,%.1f,%.1f]",hit?",":"",h.index,h.rect.x,h.rect.y,h.rect.width,h.rect.height);}fprintf(f,"]}\n");fclose(f);}}
+        const char* popupTrace=getenv("WALLPAPER_STUDIO_POPUP_STATE");if(popupTrace){FILE* f=fopen(popupTrace,"w");if(f){fprintf(f,"{\"design\":%d,\"theme\":%d,\"font\":\"%s\",\"general_font_override\":%s,\"selected\":%d,\"position\":%d,\"baseline\":%d,\"steps\":%d,\"padding\":%d,\"width\":%d,\"height\":%d,\"tile\":%d,\"target_fps\":%d,\"focus\":%.3f,\"hits\":[",ActiveThemeDesign(),themeId,studio_font_family(),studio_option("general_font_enabled")?"true":"false",position>=0?indices[position]:-1,position,baseline,steps,frame.padding,layout.width,layout.height,layout.tile,targetFPS,focus);for(int hit=0;hit<popupHitCount;hit++){PopupHit h=popupHits[hit];fprintf(f,"%s[%d,%.1f,%.1f,%.1f,%.1f]",hit?",":"",h.index,h.rect.x,h.rect.y,h.rect.width,h.rect.height);}fprintf(f,"]}\n");fclose(f);}}
 
         if(captureDir&&!closing){
             if(captureStep!=steps){captureStep=steps;captureStage=0;captureStart=GetTime();}

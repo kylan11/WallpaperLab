@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Explicit desktop test. Temporarily cycles scene/video; restores config and wallpaper."""
 import argparse, fcntl, json, os, pathlib, subprocess, time
-p=argparse.ArgumentParser();p.add_argument('--desktop',action='store_true');p.add_argument('--output',required=True);p.add_argument('--global-shortcut',action='store_true');p.add_argument('--app',default=str(pathlib.Path.home()/'.local/bin/wallpaper-lab'));a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--desktop',action='store_true');p.add_argument('--output',required=True);p.add_argument('--global-shortcut',action='store_true');p.add_argument('--app',default=str(pathlib.Path.home()/'.local/bin/wallpaper-studio'));a=p.parse_args()
 if not a.desktop:p.error('--desktop is required: this test changes the live wallpaper')
 def run(*args,ok=True):
     r=subprocess.run([a.app,*args],capture_output=True,text=True,timeout=45)
@@ -9,8 +9,8 @@ def run(*args,ok=True):
     return r
 
 def status():return json.loads(run('--status').stdout)
-config=pathlib.Path(os.environ.get('XDG_CONFIG_HOME',pathlib.Path.home()/'.config'))/'wallpaper-lab'
-state=pathlib.Path(os.environ.get('XDG_STATE_HOME',pathlib.Path.home()/'.local/state'))/'wallpaper-lab'
+config=pathlib.Path(os.environ.get('XDG_CONFIG_HOME',pathlib.Path.home()/'.config'))/'wallpaper-studio'
+state=pathlib.Path(os.environ.get('XDG_STATE_HOME',pathlib.Path.home()/'.local/state'))/'wallpaper-studio'
 carousel=config/'carousel.json';settings=config/'settings.json'
 original_list=carousel.read_bytes() if carousel.exists() else None
 original_settings=settings.read_bytes();before=status();assert before['alive']

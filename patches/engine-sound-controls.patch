@@ -348,7 +348,7 @@
  
 +    static int trace=0;
      memset (streamData, 0, length);
-+    if(std::getenv("WALLPAPER_LAB_AUDIO_TRACE")&&trace++<5)sLog.out("SDL callback volume=",driver->getApplicationContext().state.audio.volume," muted=",driver->getAudioDetector().anythingPlaying());
++    if(std::getenv("WALLPAPER_STUDIO_AUDIO_TRACE")&&trace++<5)sLog.out("SDL callback volume=",driver->getApplicationContext().state.audio.volume," muted=",driver->getAudioDetector().anythingPlaying());
  
      // if audio is playing do not do anything here!
      if (driver->getAudioDetector ().anythingPlaying ()) {
@@ -372,7 +372,7 @@
  		// get more data to fill the buffer
  		int audio_size = buffer->stream->decodeFrame (buffer->audio_buf, sizeof (buffer->audio_buf));
  
-+                if(std::getenv("WALLPAPER_LAB_AUDIO_TRACE")&&trace<30)sLog.out("decode ",audio_size," queue ",buffer->stream->getQueuePacketCount()," gain ",buffer->stream->gain());
++                if(std::getenv("WALLPAPER_STUDIO_AUDIO_TRACE")&&trace<30)sLog.out("decode ",audio_size," queue ",buffer->stream->getQueuePacketCount()," gain ",buffer->stream->gain());
 +                if (audio_size <= 0) break;
  		if (audio_size < 0) {
  		    // fallback for errors, silence
@@ -390,7 +390,7 @@
  	}
      }
  
-+    if(std::getenv("WALLPAPER_LAB_AUDIO_TRACE")&&trace<10){float peak=0;for(int i=0;i<length/4;i++)peak=std::max(peak,std::abs(reinterpret_cast<float*>(streamData)[i]));sLog.out("mixed peak ",peak," format ",driver->getSpec().format);}
++    if(std::getenv("WALLPAPER_STUDIO_AUDIO_TRACE")&&trace<10){float peak=0;for(int i=0;i<length/4;i++)peak=std::max(peak,std::abs(reinterpret_cast<float*>(streamData)[i]));sLog.out("mixed peak ",peak," format ",driver->getSpec().format);}
      // TODO: DO WE NEED TO ALSO LOCK WHILE THE AUDIO IS PLAYING? OR SOMEHOW WAIT UNTIL THE STREAM IS NOT IN USE ANYMORE?
      SDL_UnlockMutex (driver->getStreamMutex ());
  }
@@ -399,7 +399,7 @@
  
      this->m_deviceID
 -	= SDL_OpenAudioDevice (nullptr, false, &requestedSpec, &this->m_audioSpec, SDL_AUDIO_ALLOW_ANY_CHANGE);
-+	= SDL_OpenAudioDevice (std::getenv("WALLPAPER_LAB_AUDIO_OUTPUT"), false, &requestedSpec, &this->m_audioSpec, SDL_AUDIO_ALLOW_ANY_CHANGE);
++	= SDL_OpenAudioDevice (std::getenv("WALLPAPER_STUDIO_AUDIO_OUTPUT"), false, &requestedSpec, &this->m_audioSpec, SDL_AUDIO_ALLOW_ANY_CHANGE);
  
      if (this->m_deviceID == 0) {
  	sLog.error ("SDL_OpenAudioDevice: ", SDL_GetError ());
@@ -407,7 +407,7 @@
      SDL_PauseAudioDevice (this->m_deviceID, 0);
  
      this->m_initialized = true;
-+    if(std::getenv("WALLPAPER_LAB_AUDIO_TRACE"))sLog.out("SDL backend ",SDL_GetCurrentAudioDriver()," sink ",std::getenv("PULSE_SINK")?std::getenv("PULSE_SINK"):"default");
++    if(std::getenv("WALLPAPER_STUDIO_AUDIO_TRACE"))sLog.out("SDL backend ",SDL_GetCurrentAudioDriver()," sink ",std::getenv("PULSE_SINK")?std::getenv("PULSE_SINK"):"default");
  }
  
  SDLAudioDriver::~SDLAudioDriver () {

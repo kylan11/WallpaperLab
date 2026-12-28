@@ -10,7 +10,7 @@ import tempfile
 import time
 
 p=argparse.ArgumentParser()
-p.add_argument('--app',default=str(Path.home()/'.local/bin/wallpaper-lab'))
+p.add_argument('--app',default=str(Path.home()/'.local/bin/wallpaper-studio'))
 p.add_argument('--scene',default='3144757256')
 p.add_argument('--desktop',action='store_true')
 p.add_argument('--output',required=True)
@@ -28,7 +28,7 @@ for item in previews:
     process=json.loads(run('--preview',item).stdout)
     try:
         renderer_exe=Path(f"/proc/{process['pid']}/exe").resolve()
-        assert renderer_exe.name=='wallpaper-lab'
+        assert renderer_exe.name=='wallpaper-studio'
         time.sleep(1)
         assert Path(f"/proc/{process['pid']}").exists()
         results['native_previews'].append('passed')
@@ -39,9 +39,9 @@ for item in previews:
             if start==process['start'] and proc.joinpath('exe').resolve()==renderer_exe:
                 os.killpg(process['pid'],signal.SIGTERM)
         except (ProcessLookupError, FileNotFoundError):pass
-with tempfile.TemporaryDirectory(prefix='wallpaper-lab-process-test-') as tmp:
+with tempfile.TemporaryDirectory(prefix='wallpaper-studio-process-test-') as tmp:
     env=os.environ.copy();env['XDG_STATE_HOME']=tmp
-    state=Path(tmp)/'wallpaper-lab';state.mkdir()
+    state=Path(tmp)/'wallpaper-studio';state.mkdir()
     other=subprocess.Popen(['sleep','60'])
     try:
         stat=Path(f'/proc/{other.pid}/stat').read_text().rsplit(')',1)[1].split()
@@ -58,11 +58,11 @@ if a.desktop:
     second=json.loads(run('--status').stdout);assert second['alive'] and first['pid']!=second['pid']
     assert not Path(f"/proc/{first['pid']}/exe").exists()
     results['scene_replacement']=True
-    with tempfile.TemporaryDirectory(prefix='wallpaper-lab-bad-scene-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='wallpaper-studio-bad-scene-') as tmp:
         fixture=Path(tmp)/'broken';fixture.mkdir()
         (fixture/'project.json').write_text(json.dumps({'type':'scene','title':'Broken fixture','file':'scene.json'}))
         (fixture/'scene.json').write_text('{invalid JSON')
-        env=os.environ.copy();env['WALLPAPER_LAB_LIBRARY']=tmp
+        env=os.environ.copy();env['WALLPAPER_STUDIO_LIBRARY']=tmp
         failed=run('--apply','broken',env=env,ok=False)
         assert failed.returncode!=0
         after=json.loads(run('--status').stdout)

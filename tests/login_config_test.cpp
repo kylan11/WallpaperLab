@@ -5,11 +5,11 @@
 #include <iostream>
 #include <fstream>
 #include <unistd.h>
-using namespace lab;using namespace lab::login;
+using namespace studio;using namespace studio::login;
 void check(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 template<class F>void rejects(F fn){bool rejected=false;try{fn();}catch(...){rejected=true;}check(rejected,"Invalid configuration accepted");}
 int main(){
- auto root=fs::temp_directory_path()/("lab-login-"+std::to_string(getpid()));setenv("XDG_CONFIG_HOME",(root/"config").c_str(),1);setenv("XDG_STATE_HOME",(root/"state").c_str(),1);
+ auto root=fs::temp_directory_path()/("studio-login-"+std::to_string(getpid()));setenv("XDG_CONFIG_HOME",(root/"config").c_str(),1);setenv("XDG_STATE_HOME",(root/"state").c_str(),1);
  try{
   auto d=defaults();check(!d["enabled"],"Login must be opt-in");
   {
@@ -49,6 +49,8 @@ int main(){
   auto regional=validate(defaults());regional["widgets"]["clock"]["x"]=0;regional["widgets"]["clock"]["width"]=.4;regional["widgets"]["date"]["x"]=.5;regional["widgets"]["date"]["width"]=.4;unsigned char splitFrame[]={0,0,0,0,0,0,255,255,255,255,255,255};regional=applyPalette(regional,splitFrame,4,1);check(regional["widgets"]["clock"]["color"]=="#fafbff"&&regional["widgets"]["date"]["color"]=="#06080b","Widget region contrast ignored wallpaper position");
   auto retired=custom;retired["light"]=true;retired["auto_palette"]=true;retired=validate(retired);check(!retired.contains("light")&&!retired.contains("auto_palette")&&retired["widgets"]==custom["widgets"],"Retired palette changed existing styles");
   auto uiPreset=makePreset(custom,"Evening / UI",false);check(!uiPreset["data"].contains("source")&&!uiPreset["data"].contains("enabled"),"UI preset leaks wallpaper or activation");auto target=validate(defaults());target["source"]="another";target["fps"]=30;auto loaded=applyPreset(target,uiPreset,false);check(loaded["source"]=="another"&&loaded["fps"]==30&&loaded["widgets"]==custom["widgets"],"UI preset scope mismatch");
+  auto previousPreset=uiPreset;previousPreset["format"]="wallpaper-lab-login-preset";
+  check(applyPreset(target,previousPreset,false)==applyPreset(target,uiPreset,false),"Previous UI preset changed");
   savePreset(custom,"Evening / UI",false);savePreset(target,"Evening / UI",false);auto presets=listPresets(false);auto own=std::find_if(presets.begin(),presets.end(),[](auto& p){return p["name"]=="Evening / UI";});check(own!=presets.end()&&(*own)["data"]["widgets"]==target["widgets"],"Named preset update/persistence failed");check(fs::path((*own)["file"].get<std::string>()).parent_path()==presetDirectory(false),"Preset name escaped storage directory");
   rejects([&]{makePreset(custom,"  ",false);});rejects([&]{applyPreset(target,uiPreset,true);});rejects([&]{auto bad=uiPreset;bad["data"].erase("widgets");applyPreset(target,bad,false);});
   auto complete=makePreset(custom,"Full scene",true);Item presetItem;presetItem.path="keep-wallpaper";presetItem.type="scene";loaded=applyPreset(target,complete,true,{presetItem});check(loaded["source"]==custom["source"]&&loaded["profiles"]==custom["profiles"]&&loaded["widgets"]==custom["widgets"]&&loaded["enabled"]==target["enabled"],"Complete preset round trip failed");rejects([&]{applyPreset(target,complete,true,{});});
@@ -66,7 +68,7 @@ int main(){
   writeJson(configDir()/"wallpaper_profiles.json",{{item.path,desktopProfile}});
   setenv("DESKTOP_SESSION","hyprland-uwsm",1);auto file=prepare(d,item,{{"language","it"}},{"DP-1","DP-2"});auto p=readJson(file);check(p["session"]=="hyprland-uwsm.desktop"&&!p["username"].get<std::string>().empty(),"Initial session hint missing");check(readJson(fs::path(p["project"].get<std::string>())/"project.json")["type"]=="video","Local image used web wrapper");auto saved=readJson(p["profile_file"].get<std::string>())[item.path];check(saved["position"]["x"]==.35&&saved["position"]["zoom"]==.8&&saved["image"]["brightness"]==.2&&saved["properties"]["customspeed"]==1.25,"Renderer profile shape");
   check(saved["variant"]==d["variants"][item.path],"Login resolution variant was not exported independently");
-  setenv("WALLPAPER_LAB_PROFILE_FILE",p["profile_file"].get<std::string>().c_str(),1);setenv("WALLPAPER_LAB_PROJECT",item.path.c_str(),1);unsetenv("WALLPAPER_LAB_LIVE_FILE");
+  setenv("WALLPAPER_STUDIO_PROFILE_FILE",p["profile_file"].get<std::string>().c_str(),1);setenv("WALLPAPER_STUDIO_PROJECT",item.path.c_str(),1);unsetenv("WALLPAPER_STUDIO_LIVE_FILE");
   auto position=WallpaperEngine::Render::Helpers::WallpaperPlacement::configured();check(std::abs(position.x-.35)<.001&&std::abs(position.zoom-.8)<.001,"Renderer polled the desktop placement instead of the login placement");check(loadPlacements()[item.path]==desktopProfile,"Desktop profile changed");
   // Import is a snapshot, targets the selected image/output and never edits desktop data.
   item.properties={{"customspeed",{{"type","slider"},{"min",0},{"max",5}}}};

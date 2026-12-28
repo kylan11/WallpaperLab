@@ -18,8 +18,8 @@ installer = runpy.run_path(str(ROOT / 'scripts/beta-install.py'))
 def local_libraries(stage, runtime):
     # Reuse an existing Steamworks library without fetching credentials or content.
     candidates = []
-    if os.environ.get('WALLPAPER_LAB_STEAM_API'):
-        candidates.append(Path(os.environ['WALLPAPER_LAB_STEAM_API']))
+    if os.environ.get('WALLPAPER_STUDIO_STEAM_API'):
+        candidates.append(Path(os.environ['WALLPAPER_STUDIO_STEAM_API']))
     if runtime:
         candidates.append(runtime / 'lib/libsteam_api.so')
     for candidate in candidates:
@@ -37,26 +37,26 @@ def local_libraries(stage, runtime):
 def main():
     if os.geteuid() == 0:
         raise SystemExit('Run the developer installer as your desktop user.')
-    app = Path(os.environ.get('WALLPAPER_LAB_APP_BUILD', ROOT / 'build')).resolve()
+    app = Path(os.environ.get('WALLPAPER_STUDIO_APP_BUILD', ROOT / 'build')).resolve()
     engine = cache_path(app, 'ENGINE_BUILD')
     version = release_version(json.loads((ROOT / 'build-manifest.json').read_text()))
     data = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share').resolve()
-    base = data / 'wallpaper-lab'
-    launcher = Path.home() / '.local/bin/wallpaper-lab'
+    base = data / 'wallpaper-studio'
+    launcher = Path.home() / '.local/bin/wallpaper-studio'
     base.mkdir(parents=True, exist_ok=True)
     with (base / 'installer.lock').open('a') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise SystemExit('Another installer is running.')
-        runtime, _ = installer['installation'](base, launcher)
+        runtime, _, _ = installer['previous_installation'](base, launcher)
         with tempfile.TemporaryDirectory(prefix='.dev-stage-', dir=base) as tmp:
             stage = Path(tmp)
             stage_runtime(stage, app, engine)
             local_libraries(stage, runtime)
             installer['validate_runtime'](stage, version)
             installer['publish'](base, launcher, data, stage, version,
-                                 (ROOT / 'assets/wallpaper-lab.svg').read_bytes(), developer=True)
+                                 (ROOT / 'assets/wallpaper-studio.svg').read_bytes(), developer=True)
 
 
 if __name__ == '__main__':

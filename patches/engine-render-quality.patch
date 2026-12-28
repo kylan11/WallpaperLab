@@ -11,8 +11,8 @@ index f2f0410..113eba9 100644
      }
  
      // set some window hints (opengl version to be used)
--    glfwWindowHint (GLFW_SAMPLES, std::getenv ("WALLPAPER_LAB_HIDDEN_RENDER") ? 0 : 4);
-+    glfwWindowHint (GLFW_SAMPLES, (std::getenv ("WALLPAPER_LAB_HIDDEN_RENDER") || WallpaperEngine::Render::Quality::lightweight ()) ? 0 : 4);
+-    glfwWindowHint (GLFW_SAMPLES, std::getenv ("WALLPAPER_STUDIO_HIDDEN_RENDER") ? 0 : 4);
++    glfwWindowHint (GLFW_SAMPLES, (std::getenv ("WALLPAPER_STUDIO_HIDDEN_RENDER") || WallpaperEngine::Render::Quality::lightweight ()) ? 0 : 4);
      glfwWindowHint (GLFW_CONTEXT_VERSION_MAJOR, 3);
      glfwWindowHint (GLFW_CONTEXT_VERSION_MINOR, 3);
      glfwWindowHint (GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -73,12 +73,12 @@ index 0000000..fb65a20
 +// One immutable policy per renderer. Never change compositor geometry, source
 +// coordinates, or the sizes of live feeds and transition snapshots.
 +inline bool lightweight () {
-+    static const bool enabled = std::getenv ("WALLPAPER_LAB_LIGHTWEIGHT") != nullptr;
++    static const bool enabled = std::getenv ("WALLPAPER_STUDIO_LIGHTWEIGHT") != nullptr;
 +    return enabled;
 +}
 +inline int dimension (int pixels) {
 +    static const int percent = [] {
-+        const auto* raw = std::getenv ("WALLPAPER_LAB_RENDER_SCALE");
++        const auto* raw = std::getenv ("WALLPAPER_STUDIO_RENDER_SCALE");
 +        const std::string_view value = raw ? raw : "";
 +        return value == "50" ? 50 : value == "75" ? 75 : 100;
 +    } ();

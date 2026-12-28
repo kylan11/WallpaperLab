@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 #include <nlohmann/json.hpp>
-namespace lab {
+namespace studio {
 namespace fs = std::filesystem;
 using json = nlohmann::json;
 struct ResolutionVariant {int width=0,height=0;std::string property,value,label;};

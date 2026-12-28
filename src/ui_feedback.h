@@ -71,56 +71,56 @@ static void Notify(const char* label,UndoKind undo,bool error){
     feedback.action=(Rectangle){0};
 }
 static void ChangeFavorite(int i,int direction){
-    if(!lab_favorite_change(i,direction)){
-        Notify(lab_error(),UNDO_NONE,true);
+    if(!studio_favorite_change(i,direction)){
+        Notify(studio_error(),UNDO_NONE,true);
         return;
     }
     libraryDirty=true;
-    if(!direction)starPulse[i]=lab_option("reduce_motion")?0:1;
-    Notify(direction?lab_tr("Modifiche al carousel salvate"):
-           lab_favorite(i)?lab_tr("Aggiunto al carousel"):lab_tr("Rimosso dal carousel"),UNDO_CAROUSEL,false);
+    if(!direction)starPulse[i]=studio_option("reduce_motion")?0:1;
+    Notify(direction?studio_tr("Modifiche al carousel salvate"):
+           studio_favorite(i)?studio_tr("Aggiunto al carousel"):studio_tr("Rimosso dal carousel"),UNDO_CAROUSEL,false);
 }
 static void ToggleStar(int i){ChangeFavorite(i,0);}
 static void ResetLibraryView(void){
     g_scroll.y=g_smoothScrollY=0;
     detailOpen=favoritesOnly=false;
-    libraryReveal=lab_option("library_view")?selected_index:-1;
+    libraryReveal=studio_option("library_view")?selected_index:-1;
 }
 static bool SelectLibraryView(int view){
-    int previous=lab_option("library_view");
+    int previous=studio_option("library_view");
     if(previous==view)return false;
-    if(!lab_change_view(previous,view)){
-        Notify(lab_error(),UNDO_NONE,true);
+    if(!studio_change_view(previous,view)){
+        Notify(studio_error(),UNDO_NONE,true);
         return false;
     }
     ResetLibraryView();
     feedback.previous=previous;
     feedback.current=view;
-    Notify(lab_tr("Vista libreria aggiornata"),UNDO_VIEW,false);
+    Notify(studio_tr("Vista libreria aggiornata"),UNDO_VIEW,false);
     return true;
 }
 static bool SettingResult(bool saved){
-    if(saved)Notify(lab_tr("Impostazioni salvate"),UNDO_NONE,false);
-    else Notify(lab_error(),UNDO_NONE,true);
+    if(saved)Notify(studio_tr("Impostazioni salvate"),UNDO_NONE,false);
+    else Notify(studio_error(),UNDO_NONE,true);
     return saved;
 }
 static bool SaveUiOption(const char* key,int value){
-    return SettingResult(lab_set_option(key,value));
+    return SettingResult(studio_set_option(key,value));
 }
 static void UndoFeedback(void){
     if(!feedback.undo||GetTime()>=feedback.until)return;
     bool view=feedback.undo==UNDO_VIEW;
-    bool restored=view?lab_change_view(feedback.current,feedback.previous):lab_undo_favorite();
+    bool restored=view?studio_change_view(feedback.current,feedback.previous):studio_undo_favorite();
     if(!restored){
-        Notify(lab_error(),UNDO_NONE,true);
+        Notify(studio_error(),UNDO_NONE,true);
         return;
     }
     if(view)ResetLibraryView();
     libraryDirty=true;
-    Notify(lab_tr("Modifica annullata"),UNDO_NONE,false);
+    Notify(studio_tr("Modifica annullata"),UNDO_NONE,false);
 }
 static bool FeedbackAvailable(void){
-    return GetTime()<feedback.until&&!applying&&!scanning&&!lab_files_busy()&&
+    return GetTime()<feedback.until&&!applying&&!scanning&&!studio_files_busy()&&
            !displayPopup&&!transitionPreview&&!switcherPreview&&!animationCustomize&&
            !switcherPreviewBlocks&&deleteIndex<0&&choiceOpen<0&&!recordingKey;
 }
@@ -131,14 +131,14 @@ static bool DrawFeedback(Rectangle row){
     if(!FeedbackAvailable())return false;
     double now=GetTime();
     float inset=0;
-    if(!lab_option("reduce_motion")){
+    if(!studio_option("reduce_motion")){
         float t=Clamp((now-feedback.started)/.15f,0,1);
         inset=9*(1-t)*(1-t);
     }
     Color accent=feedback.error?DangerInk():AppTheme.border;
     Rectangle close={row.x+row.width-32,row.y+2,32,32};
     Rectangle action={0};
-    const char* undo=lab_tr("Annulla modifica");
+    const char* undo=studio_tr("Annulla modifica");
     if(feedback.undo){
         float width=Clamp(UiMeasure(undo,15)+30,84,row.width*.4f);
         action=(Rectangle){close.x-width-8,row.y+1,width,34};
@@ -157,7 +157,7 @@ static bool DrawFeedback(Rectangle row){
         if(Button(action,undo,true,true))UndoFeedback();
     }
     if(GlyphButton(close,UI_CLOSE,false,true,"")){
-        if(feedback.error)lab_dismiss_error(feedback.text);
+        if(feedback.error)studio_dismiss_error(feedback.text);
         feedback.until=0;
         feedback.undo=UNDO_NONE;
     }
@@ -170,7 +170,7 @@ static void NavigationMarker(Rectangle target,bool sidebar){
     static Rectangle positions[2];
     Rectangle* p=&positions[sidebar];
     if(!target.width){*p=target;return;}
-    if(!p->width||lab_option("reduce_motion"))*p=target;
+    if(!p->width||studio_option("reduce_motion"))*p=target;
     else{
         float weight=1-expf(-GetFrameTime()*28);
         p->x=Lerp(p->x,target.x,weight);p->y=Lerp(p->y,target.y,weight);
@@ -187,7 +187,7 @@ static void PageEntrance(Rectangle body,int id,bool settings){
         if(last[settings]>=0)started[settings]=now;
         last[settings]=id;
     }
-    if(lab_option("reduce_motion"))return;
+    if(studio_option("reduce_motion"))return;
     float remaining=1-(now-started[settings])/.14;
     if(remaining>0)DrawRectangleRec(body,Fade(settings?surface:AppTheme.bg,.34f*remaining*remaining));
 }

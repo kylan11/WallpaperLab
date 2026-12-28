@@ -1,6 +1,6 @@
 // Native editor preview image controls. Colour controls use the
-// same ranges and colour operations as Wallpaper Lab's desktop renderer.
-vec4 labImage(sampler2D frame, vec2 uv, vec2 imageSize, vec2 outputSize,
+// same ranges and colour operations as Wallpaper Studio's desktop renderer.
+vec4 studioImage(sampler2D frame, vec2 uv, vec2 imageSize, vec2 outputSize,
               vec3 basic, vec4 more, vec3 geometry, vec3 placement, float crop, bool premultiplied) {
     vec2 size = max(imageSize, vec2(1.0));
     vec2 view = max(outputSize, vec2(1.0));

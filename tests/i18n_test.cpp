@@ -4,7 +4,7 @@
 #include <iostream>
 #include <set>
 #include <stdexcept>
-using namespace lab;
+using namespace studio;
 void require(bool b,const char* msg){if(!b)throw std::runtime_error(msg);}
 int main(){try{
     auto data=nlohmann::json::parse(translationsData);std::set<std::string> codes;

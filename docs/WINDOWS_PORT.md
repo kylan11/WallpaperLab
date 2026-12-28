@@ -1,6 +1,6 @@
 # Windows port assessment
 
-Wallpaper Lab is currently verified on Arch Linux with Hyprland. A Windows build
+Wallpaper Studio is currently verified on Arch Linux with Hyprland. A Windows build
 requires a dedicated port. No Windows build or release has been verified.
 
 ## Reusable components

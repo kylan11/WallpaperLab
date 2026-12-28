@@ -16,7 +16,7 @@
 #include <vector>
 #include <cmath>
 
-namespace lab {
+namespace studio {
 namespace {
 // Older files had no connector or geometry identity. Never reuse them.
 struct Header { uint32_t version,width,height,length,bytes; };
@@ -129,7 +129,7 @@ bool SessionFrame::show(const std::filesystem::path& file,const std::string& key
     auto region=wl_compositor_create_region(globals.compositor);
     wl_surface_set_input_region(surface,region);
     auto layer=zwlr_layer_shell_v1_get_layer_surface(globals.layers,surface,target->second.handle,
-        ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND,"wallpaper-lab-background");
+        ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND,"wallpaper-studio-background");
     Size size;
     static const zwlr_layer_surface_v1_listener events={configure,[](void* data,zwlr_layer_surface_v1*){*static_cast<Size*>(data)={};}};
     zwlr_layer_surface_v1_add_listener(layer,&events,&size);

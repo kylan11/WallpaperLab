@@ -28,28 +28,28 @@ static void Masthead(int sw){
         DrawCircle(42,38,27,Fade(AppTheme.border,.16f));
         BerryBunny(42,35,.6f);
     }else if(PixelTheme()){
-        ArcadePac(44,39,2,false,lab_option("reduce_motion")?0:GetTime());
+        ArcadePac(44,39,2,false,studio_option("reduce_motion")?0:GetTime());
         ArcadeStar(64,25,1,AppTheme.border);
     }else{
         DrawTexturePro(appIconTexture,(Rectangle){0,0,appIconTexture.width,appIconTexture.height},
                        (Rectangle){18,15,46,46},(Vector2){0},0,WHITE);
         if(CyberTheme()){
-            ShapedText* brand=ShapeFamily("WALLPAPER LAB",22,lab_option("general_font_enabled")?lab_font_family():"Oxanium");
+            ShapedText* brand=ShapeFamily("WALLPAPER STUDIO",22,studio_option("general_font_enabled")?studio_font_family():"Oxanium");
             DrawTexture(brand->texture,74,17,AppTheme.text);
             UiText("DESKTOP // CONTROL DECK",74,46,10,CyberSecondary());
         }
     }
-    if(!CyberTheme())UiText("Wallpaper Lab",74,StrawberryTheme()?17:25,23,AppTheme.text);
+    if(!CyberTheme())UiText("Wallpaper Studio",74,StrawberryTheme()?17:25,23,AppTheme.text);
     if(StrawberryTheme())UiText("strawberry core",75,46,12,AppTheme.border);
 
-    const char* names[5]={lab_tr("Libreria"),lab_tr("Carousel"),"Workshop"};
+    const char* names[5]={studio_tr("Libreria"),studio_tr("Carousel"),"Workshop"};
     UiIcon icons[5]={UI_LIBRARY,UI_CAROUSEL,UI_DOWNLOAD};
     int pages[5]={0,1,3},count=3;
     Rectangle* bounds[6]={&headerLibrary,&headerCarousel,NULL,&headerWorkshop,&headerIntegrations,&headerLogin};
     headerIntegrations=headerLogin=(Rectangle){0};
-    if(IntegrationsEnabled()){names[count]=lab_tr("Integrazioni");icons[count]=UI_CUSTOM;pages[count++]=4;}
-    if(lab_login_enabled()){names[count]=lab_tr("Schermata di accesso");icons[count]=UI_DISPLAY;pages[count++]=5;}
-    float x=fmaxf(260,74+UiMeasure("Wallpaper Lab",23)+34),width=0;
+    if(IntegrationsEnabled()){names[count]=studio_tr("Integrazioni");icons[count]=UI_CUSTOM;pages[count++]=4;}
+    if(studio_login_enabled()){names[count]=studio_tr("Schermata di accesso");icons[count]=UI_DISPLAY;pages[count++]=5;}
+    float x=fmaxf(260,74+UiMeasure("Wallpaper Studio",23)+34),width=0;
     for(int i=0;i<count;i++)width+=UiMeasure(names[i],15)+66;
     bool compact=x+width+12>headerSettings.x;
     Rectangle marker={0};
@@ -71,11 +71,11 @@ static void Masthead(int sw){
     if(GlyphButton(headerSettings,UI_GEAR,settingsOpen||page==2,!applying,"")){
         settingsOpen=!settingsOpen;choiceOpen=-1;settingsScroll=settingsScrollDraw=0;SetRecording(false);
     }
-    if(GlyphButton(headerPower,UI_POWER,false,!applying&&!lab_files_busy(),"")){
-        if(lab_stop_wallpapers())quitWallpaperLab=true;
-        else snprintf(notice,sizeof(notice),"%s",lab_error());
+    if(GlyphButton(headerPower,UI_POWER,false,!applying&&!studio_files_busy(),"")){
+        if(studio_stop_wallpapers())quitWallpaperStudio=true;
+        else snprintf(notice,sizeof(notice),"%s",studio_error());
     }
-    UiHint(headerPower,Hot(headerPower,true),lab_tr("Spegni e esci"));
+    UiHint(headerPower,Hot(headerPower,true),studio_tr("Spegni e esci"));
     float right=headerSettings.x-20;
     if(StrawberryTheme()&&right-x>176){
         headerDecoration=(Rectangle){right-142,5,142,65};
@@ -114,5 +114,5 @@ static void PalettePrint(Rectangle r){
         }
     }
     DrawRectangleRounded((Rectangle){r.x,r.y+r.height-22,r.width,22},.82f,10,AppTheme.bg);
-    ClippedText(labThemes[themeId].name,(Rectangle){r.x+10,r.y+r.height-23,r.width-20,20},13,AppTheme.text);
+    ClippedText(studioThemes[themeId].name,(Rectangle){r.x+10,r.y+r.height-23,r.width-20,20},13,AppTheme.text);
 }

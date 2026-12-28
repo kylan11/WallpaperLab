@@ -17,7 +17,7 @@ def wait(fn,timeout=15):
   if value:return value
   time.sleep(.06)
  raise AssertionError('UI condition timed out')
-installed=pathlib.Path.home()/'.local/bin/wallpaper-lab';before=json.loads(run(installed,'--status'));realhypr=shutil.which('hyprctl')
+installed=pathlib.Path.home()/'.local/bin/wallpaper-studio';before=json.loads(run(installed,'--status'));realhypr=shutil.which('hyprctl')
 with tempfile.TemporaryDirectory(prefix='customization-',dir=out) as tmp,(out/'ui.log').open('w') as log:
  root=pathlib.Path(tmp).resolve();config=root/'config';library=root/'library';(config/'hypr').mkdir(parents=True);(root/'bin').mkdir();(config/'hypr/hyprland.lua').write_text('-- disposable test configuration\n')
  def project(number,title,color):
@@ -32,18 +32,18 @@ args=sys.argv[1:];root=pathlib.Path(os.environ['XDG_CONFIG_HOME'])
 if args[0]=='systeminfo':print('configProvider: lua')
 elif args[0]=='reload':print('ok')
 elif args[0]=='binds':
- file=root/'wallpaper-lab/shortcut.lua';text=file.read_text() if file.exists() else '';match=re.search(r'hl.bind\\("([^"\\n]+)"',text);result=[]
+ file=root/'wallpaper-studio/shortcut.lua';text=file.read_text() if file.exists() else '';match=re.search(r'hl.bind\\("([^"\\n]+)"',text);result=[]
  if match:
-  parts=match[1].split('+');bits={'SUPER':64,'CTRL':4,'ALT':8,'SHIFT':1};mask=sum(bits.get(x,0) for x in parts[:-1]);result.append({'modmask':mask,'key':parts[-1],'description':'Wallpaper Lab carousel'})
+  parts=match[1].split('+');bits={'SUPER':64,'CTRL':4,'ALT':8,'SHIFT':1};mask=sum(bits.get(x,0) for x in parts[:-1]);result.append({'modmask':mask,'key':parts[-1],'description':'Wallpaper Studio carousel'})
   for token,name in [('SUPER','Super'),('CTRL','Control'),('ALT','Alt'),('SHIFT','Shift')]:
    if token in parts:
-    for side in ['_L','_R']:result.append({'modmask':0,'key':name+side,'description':'Wallpaper Lab carousel release '+name+side,'release':True,'non_consuming':True})
+    for side in ['_L','_R']:result.append({'modmask':0,'key':name+side,'description':'Wallpaper Studio carousel release '+name+side,'release':True,'non_consuming':True})
  print(json.dumps(result))
 elif args[0]=='eval' and 'hl.unbind' in args[1]:print('ok')
 else:os.execv(os.environ['REAL_HYPRCTL'],[os.environ['REAL_HYPRCTL']]+args)
 ''');fake.chmod(0o755)
  socket=pathlib.Path(os.environ['XDG_RUNTIME_DIR'])/f'wallpaper-style-{os.getpid()}.sock';statefile=root/'state.json'
- env=os.environ|{'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','deps','lib']),'XDG_CONFIG_HOME':str(config),'XDG_STATE_HOME':str(root/'state'),'WALLPAPER_LAB_LIBRARY':str(library),'WALLPAPER_LAB_UI_STATE':str(statefile),'YDOTOOL_SOCKET':str(socket),'PATH':str(root/'bin')+os.pathsep+os.environ['PATH'],'REAL_HYPRCTL':realhypr}
+ env=os.environ|{'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','deps','lib']),'XDG_CONFIG_HOME':str(config),'XDG_STATE_HOME':str(root/'state'),'WALLPAPER_STUDIO_LIBRARY':str(library),'WALLPAPER_STUDIO_UI_STATE':str(statefile),'YDOTOOL_SOCKET':str(socket),'PATH':str(root/'bin')+os.pathsep+os.environ['PATH'],'REAL_HYPRCTL':realhypr}
  daemon=subprocess.Popen(['ydotoold','--socket-path='+str(socket)],stdout=log,stderr=log);ui=None
  try:
   wait(socket.exists);time.sleep(2);ui=subprocess.Popen([str(app)],env=env,stdout=log,stderr=log)
@@ -100,15 +100,15 @@ else:os.execv(os.environ['REAL_HYPRCTL'],[os.environ['REAL_HYPRCTL']]+args)
    # Select an unused physical chord so no real compositor action is triggered.
    realbinds=json.loads(run(realhypr,'binds','-j'));assert not any(b.get('modmask')==13 and b.get('key','').lower()=='f12' for b in realbinds),'test chord is already bound'
    key('29:1','56:1','42:1','88:1');time.sleep(.2);key('88:0','42:0','56:0','29:0');wait(lambda:not state()['recording'])
-   expected='CTRL+ALT+SHIFT+F12';wait(lambda:style()['shortcut']==expected);assert json.loads((config/'wallpaper-lab/shortcut.json').read_text())['combo']==expected
+   expected='CTRL+ALT+SHIFT+F12';wait(lambda:style()['shortcut']==expected);assert json.loads((config/'wallpaper-studio/shortcut.json').read_text())['combo']==expected
    click(*geom()['header']['settings']);wait(lambda:state()['settings']);click(*geom()['settings_tabs'][2]);wait(lambda:style()['settings_tab']==2);assert style()['shortcut']==expected;shot('shortcut-settings');results['inline_shortcut_and_settings_synced']=True
    key('1:1','1:0');click(*geom()['header']['library']);wait(lambda:state()['page']==0)
   click(*geom()['header']['library']);wait(lambda:state()['page']==0)
   # Give refresh an active selection and a favorite, then insert a title before it.
   g=geom();click(20+g['tile']-24,208);click(100,300)
-  running=root/'state/wallpaper-lab/running.json';first=wait(lambda:json.loads(running.read_text()) if running.exists() else None);time.sleep(.3)
-  favorites=json.loads((config/'wallpaper-lab/carousel.json').read_text());project(3,'A Newly downloaded',(20,75,65))
-  click(*geom()['header']['refresh']);wait(lambda:state()['results']==3 and not style()['scanning']);assert state()['selection']==1 and state()['detail'];assert json.loads(running.read_text())==first;assert json.loads((config/'wallpaper-lab/carousel.json').read_text())==favorites
+  running=root/'state/wallpaper-studio/running.json';first=wait(lambda:json.loads(running.read_text()) if running.exists() else None);time.sleep(.3)
+  favorites=json.loads((config/'wallpaper-studio/carousel.json').read_text());project(3,'A Newly downloaded',(20,75,65))
+  click(*geom()['header']['refresh']);wait(lambda:state()['results']==3 and not style()['scanning']);assert state()['selection']==1 and state()['detail'];assert json.loads(running.read_text())==first;assert json.loads((config/'wallpaper-studio/carousel.json').read_text())==favorites
   shot('library-refreshed');results['refresh_preserves_selection_favorites_renderer']=True
   # Exercise a realistic dense creator schema without launching a heavy wallpaper.
   dense=json.loads((library/'1/project.json').read_text())
@@ -120,7 +120,7 @@ else:os.execv(os.environ['REAL_HYPRCTL'],[os.environ['REAL_HYPRCTL']]+args)
   assert max(samples)<10,('creator controls block the UI',samples)
   results['dense_creator_panel_max_ms']=max(samples)
   results['dense_creator_panel_fps']=style()['fps'];shot('dense-creator-controls')
-  saved=json.loads((config/'wallpaper-lab/settings.json').read_text())
+  saved=json.loads((config/'wallpaper-studio/settings.json').read_text())
   if not a.refresh_only:assert saved['language']=='en' and saved['font_family']=='DejaVu Sans' and saved['ui_theme']==10
   assert 'Failed to compile' not in (out/'ui.log').read_text();results['preferences_persisted']=True
  finally:
@@ -135,7 +135,7 @@ else:os.execv(os.environ['REAL_HYPRCTL'],[os.environ['REAL_HYPRCTL']]+args)
   if statefile.exists():shutil.copy2(statefile,out/'last-state.json')
   for suffix in ['.geometry','.style']:
    if pathlib.Path(str(statefile)+suffix).exists():shutil.copy2(pathlib.Path(str(statefile)+suffix),out/('last'+suffix+'.json'))
-  if (config/'wallpaper-lab/settings.json').exists():shutil.copy2(config/'wallpaper-lab/settings.json',out/'last-settings.json')
+  if (config/'wallpaper-studio/settings.json').exists():shutil.copy2(config/'wallpaper-studio/settings.json',out/'last-settings.json')
   (out/'results.json').write_text(json.dumps(results,indent=2)+'\n')
 assert before==json.loads(run(installed,'--status')),'personal renderer changed'
 print(json.dumps(results,indent=2))

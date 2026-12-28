@@ -3,7 +3,7 @@
 import argparse,json,pathlib,os,subprocess,time,struct,signal
 from PIL import Image
 p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);fixture=out/'fixture';fixture.mkdir(exist_ok=True);feed=out/'feed';feed.mkdir(exist_ok=True)
-env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps'])};personal=pathlib.Path.home()/'.local/bin/wallpaper-lab';before=subprocess.check_output([personal,'--status']);request=feed/'request.json';profiles=out/'profiles.json';frame=feed/'frame.bin';results={};child=None;owner=None
+env=os.environ|{'XDG_CONFIG_HOME':str(out/'config'),'XDG_STATE_HOME':str(out/'state'),'LD_LIBRARY_PATH':':'.join(str(app.parent/x)for x in ['.','lib','deps'])};personal=pathlib.Path.home()/'.local/bin/wallpaper-studio';before=subprocess.check_output([personal,'--status']);request=feed/'request.json';profiles=out/'profiles.json';frame=feed/'frame.bin';results={};child=None;owner=None
 (fixture/'project.json').write_text(json.dumps({'type':'web','title':'Image transform fixture','file':'index.html'}));(fixture/'index.html').write_text('<style>html,body{margin:0;width:100%;height:100%;overflow:hidden}body{display:grid;grid-template:1fr 1fr/1fr 1fr}div:nth-child(1){background:rgb(80,120,160)}div:nth-child(2){background:rgb(20,160,80)}div:nth-child(3){background:rgb(120,60,20)}div:nth-child(4){background:rgb(180,40,80)}</style><div></div><div></div><div></div><div></div>');assets=out/'assets';assets.mkdir(exist_ok=True)
 layout=json.loads(subprocess.check_output([str(app),'--display-layout'],env=env,text=True))['renderer'];name=min(layout,key=lambda n:layout[n][0]);old=Image.new('RGB',(640,360),(230,20,180));snapshot=out/'old.bin';snapshot.write_bytes(struct.pack('=5I',0x574c4631,0,640,360,0)+old.tobytes())
 def identity(pid):
@@ -17,8 +17,8 @@ def stop():
 
 def start(transition=None):
  global child,owner
- frame.unlink(missing_ok=True);write(profiles,{str(fixture):{'image':{}}});write(request,{'path':str(fixture),'output':name});args=[str(app),'--render','--assets-dir',str(assets),'--fps','60','--volume','0','--no-fullscreen-pause','--screen-root',name,'--bg',str(fixture),'--lab-layout',json.dumps({name:layout[name]}),'--lab-project',str(fixture),'--lab-profile-file',str(profiles),'--lab-feed-dir',str(feed)];
- if transition:args+=['--lab-transition',json.dumps({name:transition})]
+ frame.unlink(missing_ok=True);write(profiles,{str(fixture):{'image':{}}});write(request,{'path':str(fixture),'output':name});args=[str(app),'--render','--assets-dir',str(assets),'--fps','60','--volume','0','--no-fullscreen-pause','--screen-root',name,'--bg',str(fixture),'--studio-layout',json.dumps({name:layout[name]}),'--studio-project',str(fixture),'--studio-profile-file',str(profiles),'--studio-feed-dir',str(feed)];
+ if transition:args+=['--studio-transition',json.dumps({name:transition})]
  log=open(out/f'engine-{len(results)}.log','w');child=subprocess.Popen(args,env=env,stdout=log,stderr=log,start_new_session=True);owner=identity(child.pid)
 
 def fresh(after=-1):

@@ -1,6 +1,6 @@
 #pragma once
 #include "login_canvas.hpp"
-namespace lab::login {
+namespace studio::login {
 // Native geometry adapted from Keyitdev's GPL-3.0-or-later Astronaut QML.
 // All action hit regions use the same normalized rectangles as their drawing.
 using Rect=std::array<double,4>;

@@ -10,16 +10,16 @@ p=argparse.ArgumentParser()
 p.add_argument('--app',type=Path,required=True)
 p.add_argument('--output',type=Path,required=True)
 a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
-config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True)
+config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True)
 library=out/'library';library.mkdir(exist_ok=True)
-socket=Path(os.environ['XDG_RUNTIME_DIR'])/f'lab-integrations-{os.getpid()}.sock'
+socket=Path(os.environ['XDG_RUNTIME_DIR'])/f'studio-integrations-{os.getpid()}.sock'
 helper=out/'caelestia-fixture.py'
 # UI-only dependency preparation. Isolated state has no running wallpaper and
 # cannot publish a palette; the real backend publication has separate CTest coverage.
 helper.write_text('import json,sys\nprint(json.dumps({"python":sys.executable}))\n')
 env=os.environ|dict(XDG_CONFIG_HOME=str(out/'config'),XDG_STATE_HOME=str(out/'state'),XDG_DATA_HOME=str(out/'data'),
-    XDG_CACHE_HOME=str(out/'cache'),WALLPAPER_LAB_LIBRARY=str(library),WALLPAPER_LAB_UI_STATE=str(out/'ui.json'),
-    WALLPAPER_LAB_UI_READ_ONLY='1',WALLPAPER_LAB_CAELESTIA_HELPER=str(helper),YDOTOOL_SOCKET=str(socket))
+    XDG_CACHE_HOME=str(out/'cache'),WALLPAPER_STUDIO_LIBRARY=str(library),WALLPAPER_STUDIO_UI_STATE=str(out/'ui.json'),
+    WALLPAPER_STUDIO_UI_READ_ONLY='1',WALLPAPER_STUDIO_CAELESTIA_HELPER=str(helper),YDOTOOL_SOCKET=str(socket))
 (config/'settings.json').write_text(json.dumps(dict(theme_scoped_v3=True,ui_design=0,ui_theme=14,language='en',caelestia_enabled=False)))
 (config/'login-screen.json').unlink(missing_ok=True)
 log=(out/'ui.log').open('w');ui=None;daemon=None;results={}

@@ -2,7 +2,7 @@
 """Controller-to-compositor transition: owned snapshots, monitor gutter and lifecycle."""
 import argparse,json,pathlib,os,subprocess,time,io,threading,signal
 from PIL import Image
-p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--interfere',action='store_true');p.add_argument('--slow-retire',action='store_true');p.add_argument('--effect',type=int,default=1,choices=range(1,9));p.add_argument('--mode',default='single',choices=['single','mirror','span']);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);env=os.environ|{f'XDG_{n}_HOME':str(out/n.lower())for n in ['CONFIG','STATE','DATA','CACHE']};env['LD_LIBRARY_PATH']=':'.join(str(app.parent/x)for x in ['.','lib','deps']);env['WALLPAPER_LAB_TRANSITION_TRACE']=str(out/'trace.log');(out/'trace.log').unlink(missing_ok=True);log=open(out/'controller.log','w');personal=pathlib.Path.home()/'.local/bin/wallpaper-lab';before=json.loads(subprocess.check_output([personal,'--status'],text=True));config=out/'config/wallpaper-lab';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('--app',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--interfere',action='store_true');p.add_argument('--slow-retire',action='store_true');p.add_argument('--effect',type=int,default=1,choices=range(1,9));p.add_argument('--mode',default='single',choices=['single','mirror','span']);a=p.parse_args();app=a.app.resolve();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True);env=os.environ|{f'XDG_{n}_HOME':str(out/n.lower())for n in ['CONFIG','STATE','DATA','CACHE']};env['LD_LIBRARY_PATH']=':'.join(str(app.parent/x)for x in ['.','lib','deps']);env['WALLPAPER_STUDIO_TRANSITION_TRACE']=str(out/'trace.log');(out/'trace.log').unlink(missing_ok=True);log=open(out/'controller.log','w');personal=pathlib.Path.home()/'.local/bin/wallpaper-studio';before=json.loads(subprocess.check_output([personal,'--status'],text=True));config=out/'config/wallpaper-studio';config.mkdir(parents=True,exist_ok=True);steam=out/'steam';steam.mkdir(exist_ok=True)
 def run(*args):return subprocess.check_output([str(x)for x in args],env=env,text=True,stderr=log)
 def status():return json.loads(run(app,'--status'))
 def pixel(x,y):return tuple(Image.open(io.BytesIO(subprocess.check_output(['grim','-g',f'{x},{y} 2x2','-t','ppm','-'],env=env))).convert('RGB').getpixel((0,0)))
@@ -18,7 +18,7 @@ try:
  run(app,'--ui-option','transition_type',a.effect);
  if a.slow_retire:
   argv=(pathlib.Path('/proc')/str(old['pid'])/'cmdline').read_bytes().decode().split('\0')
-  transition_dir=pathlib.Path(argv[argv.index('--lab-feed-dir')+1])/'transitions'
+  transition_dir=pathlib.Path(argv[argv.index('--studio-feed-dir')+1])/'transitions'
   def stall_shutdown():
    deadline=time.monotonic()+12
    while not stop_writes.is_set()and time.monotonic()<deadline:
@@ -27,7 +27,7 @@ try:
     time.sleep(.002)
   retirement=threading.Thread(target=stall_shutdown);retirement.start()
  if a.interfere:
-  argv=(pathlib.Path('/proc')/str(old['pid'])/'cmdline').read_bytes().decode().split('\0');feed=pathlib.Path(argv[argv.index('--lab-feed-dir')+1]);feed.mkdir(parents=True,exist_ok=True);
+  argv=(pathlib.Path('/proc')/str(old['pid'])/'cmdline').read_bytes().decode().split('\0');feed=pathlib.Path(argv[argv.index('--studio-feed-dir')+1]);feed.mkdir(parents=True,exist_ok=True);
   def clobber():
    while not stop_writes.is_set():
     temp=feed/'inspector.tmp';temp.write_text(json.dumps({'path':'inspector-changing-project','output':'DP-5'}));temp.replace(feed/'request.json');writes[0]+=1;time.sleep(.01)
@@ -36,7 +36,7 @@ try:
  while time.monotonic()-began<(8 if a.slow_retire else 5):
   samples.append({'t':time.monotonic()-began,'rgb':pixel(*point)})
   time.sleep(.025)
- job.wait(35);assert job.returncode==0;current=status();assert current['path']==paths[1]and current['pid']!=old['pid'];argv=(pathlib.Path('/proc')/str(current['pid'])/'cmdline').read_bytes().decode().split('\0');transition_config=json.loads(argv[argv.index('--lab-transition')+1])if'--lab-transition'in argv else{};outputs=json.loads(run(app,'--display-layout'))['renderer'];expected=[min(outputs,key=lambda n:outputs[n][0])]if a.mode=='single'else list(outputs);traces=(out/'trace.log').read_text()if(out/'trace.log').exists()else'';missing=[name for name in expected if name+' started '+str(a.effect)not in traces or name+' completed'not in traces]
+ job.wait(35);assert job.returncode==0;current=status();assert current['path']==paths[1]and current['pid']!=old['pid'];argv=(pathlib.Path('/proc')/str(current['pid'])/'cmdline').read_bytes().decode().split('\0');transition_config=json.loads(argv[argv.index('--studio-transition')+1])if'--studio-transition'in argv else{};outputs=json.loads(run(app,'--display-layout'))['renderer'];expected=[min(outputs,key=lambda n:outputs[n][0])]if a.mode=='single'else list(outputs);traces=(out/'trace.log').read_text()if(out/'trace.log').exists()else'';missing=[name for name in expected if name+' started '+str(a.effect)not in traces or name+' completed'not in traces]
  transition=[s for s in samples if s['rgb'][0]>30 and s['rgb'][2]>30];black=[s for s in samples if sum(s['rgb'])<35];result={'mode':a.mode,'effect':a.effect,'slow_retirement':paused[0],'missing_outputs':missing,'transition_config':transition_config,'sample_point':point,'old_pid':old['pid'],'new_pid':current['pid'],'intermediate_frames':len(transition),'black_frames':len(black),'concurrent_inspector_writes':writes[0],'samples':samples};(out/'results.json').write_text(json.dumps(result,indent=2));print(json.dumps({k:v for k,v in result.items()if k!='samples'},indent=2))
  if a.interfere:assert writes[0]>100,'interference writer did not run'
 

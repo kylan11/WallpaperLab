@@ -2,16 +2,17 @@
 from pathlib import Path
 import argparse,contextlib,re,fcntl,hashlib,json,os,pwd,shutil,stat,subprocess,sys,tempfile,time
 
-BASE=Path('/usr/local/lib/wallpaper-lab-login')
+BASE=Path('/usr/local/lib/wallpaper-studio-login')
+FORMER_BASE=Path('/usr/local/lib/wallpaper-lab-login')
 ADMIN_UID=0
 TRUST_ROOT=Path('/')
 MANIFEST_LIMIT=16*1024*1024
-STATE=Path('/var/lib/wallpaper-lab-login')
+STATE=Path('/var/lib/wallpaper-studio-login')
 CONFIG=Path('/etc/greetd/config.toml')
 PAM=Path('/etc/pam.d/greetd')
 KEYRING_MODULE=Path('/usr/lib/security/pam_gnome_keyring.so')
 ALIAS=Path('/etc/systemd/system/display-manager.service')
-RUNTIME_FILES=['wallpaper-lab','liblinux-wallpaperengine-lib.so','libcef.so','libEGL.so','libGLESv2.so','libvk_swiftshader.so','v8_context_snapshot.bin','vk_swiftshader_icd.json','chrome_100_percent.pak','chrome_200_percent.pak','resources.pak','icudtl.dat','login_session.py']
+RUNTIME_FILES=['wallpaper-studio','liblinux-wallpaperengine-lib.so','libcef.so','libEGL.so','libGLESv2.so','libvk_swiftshader.so','v8_context_snapshot.bin','vk_swiftshader_icd.json','chrome_100_percent.pak','chrome_200_percent.pak','resources.pak','icudtl.dat','login_session.py']
 RUNTIME_DIRS=['lib','deps','locales','fonts','licenses','login-assets']
 
 def atomic(path,data,mode=0o644):
@@ -42,7 +43,7 @@ def admin_file(name):
     return path
 
 def runtime_entries(runtime):
-    for name in ['wallpaper-lab','liblinux-wallpaperengine-lib.so','login_session.py']:
+    for name in ['wallpaper-studio','liblinux-wallpaperengine-lib.so','login_session.py']:
         if not(runtime/name).is_file():raise ValueError('Incomplete native login runtime: '+name)
     for name in RUNTIME_FILES:
         if(runtime/name).is_file():yield runtime/name
@@ -58,7 +59,7 @@ def runtime_hashes(runtime):
 def verify_runtime(wanted):
     pins=json.loads(admin_file('runtime.json').read_text())
     actual={p:checksum for p,checksum in wanted.items() if p.startswith('runtime/')}
-    if not {'runtime/wallpaper-lab','runtime/liblinux-wallpaperengine-lib.so','runtime/login_session.py'}.issubset(actual)or pins!=actual:
+    if not {'runtime/wallpaper-studio','runtime/liblinux-wallpaperengine-lib.so','runtime/login_session.py'}.issubset(actual)or pins!=actual:
         raise ValueError('Unapproved login runtime')
 
 def digest(path):
@@ -125,7 +126,7 @@ def copy_manifest(source,target,wanted,group=None,remaining=None):
             (target/'assets').mkdir(exist_ok=True)
             if group is not None:
                 for p in target.rglob('*'):
-                    os.chown(p,-1,group);p.chmod(0o750 if p.is_dir()or p==target/'runtime/wallpaper-lab'else 0o640)
+                    os.chown(p,-1,group);p.chmod(0o750 if p.is_dir()or p==target/'runtime/wallpaper-studio'else 0o640)
                 os.chown(target,-1,group);target.chmod(0o750)
         except BaseException:
             shutil.rmtree(target);raise
@@ -197,7 +198,7 @@ def prepare(file,verify=False):
         profile_name='profile-'+str(index)+'.json';(staged/profile_name).write_text(json.dumps({str(system/folder):selected},indent=2)+'\n')
         independent[output]=record|dict(project=str(system/folder),source=str(system/folder),assets=str(system/'assets'),profile_file=str(system/profile_name))
     original=document['source'];document=rewrite(document,mappings);document.pop('owner',None)
-    document.update(renderer=str(system/'runtime/wallpaper-lab'),project=str(system/'project'),assets=str(system/'assets'),profile_file=str(system/'wallpaper_profiles.json'),source=str(system/'project'))
+    document.update(renderer=str(system/'runtime/wallpaper-studio'),project=str(system/'project'),assets=str(system/'assets'),profile_file=str(system/'wallpaper_profiles.json'),source=str(system/'project'))
     # Draft-only project maps contain unrelated library paths and creator settings.
     for key in ['project_profiles','variants','resolutions']:document.pop(key,None)
     document['profiles']={str(system/'project'):document.get('profiles',{}).get(original,{})}
@@ -221,8 +222,8 @@ def prepare(file,verify=False):
     (staged/'settings.json').write_text(json.dumps({'muted':document.get('muted',True)})+'\n')
     # A solid native image remains usable if the chosen project fails at boot.
     fallback=staged/'fallback';fallback.mkdir();(fallback/'background.ppm').write_bytes(b'P6\n2 2\n255\n'+bytes([13,20,31])*4)
-    (fallback/'project.json').write_text(json.dumps({'type':'video','file':'background.ppm','title':'Wallpaper Lab'}))
-    safe=document|dict(project=str(system/'fallback'),assets=str(system/'assets'),title='Wallpaper Lab',mode='mirror',prepared_wallpapers={})
+    (fallback/'project.json').write_text(json.dumps({'type':'video','file':'background.ppm','title':'Wallpaper Studio'}))
+    safe=document|dict(project=str(system/'fallback'),assets=str(system/'assets'),title='Wallpaper Studio',mode='mirror',prepared_wallpapers={})
     (staged/'fallback.json').write_text(json.dumps(safe,indent=2)+'\n')
     hashes={str(p.relative_to(staged)):digest(p)for p in sorted(staged.rglob('*'))if p.is_file()}
     if verify:verify_runtime(hashes)
@@ -240,24 +241,24 @@ def check_dependencies():
     try:return pwd.getpwnam('greeter')
     except KeyError:raise ValueError('Missing greetd system user: greeter')from None
 
-def backup_path(record):
+def backup_path(record,base):
     path=Path(record['backup'])
-    if path.parent!=BASE/'backups'or not re.fullmatch('[0-9]{1,24}',path.name):raise ValueError('Unknown login backup')
+    if path.parent!=base/'backups'or not re.fullmatch('[0-9]{1,24}',path.name):raise ValueError('Unknown login backup')
     trusted_file(path/'state.json',TRUST_ROOT)
     return path
 
-def active_installation():
-    receipt=BASE/'installed.json'
+def active_installation(base):
+    receipt=base/'installed.json'
     if not receipt.exists():return None
     trusted_file(receipt,TRUST_ROOT)
     record=json.loads(receipt.read_text())
-    if not CONFIG.is_file()or digest(CONFIG)!=record.get('config_sha256'):raise ValueError('Login configuration changed outside Wallpaper Lab')
+    if not CONFIG.is_file()or digest(CONFIG)!=record.get('config_sha256'):raise ValueError('Login configuration changed outside Wallpaper Studio')
     if not ALIAS.is_symlink()or Path(os.readlink(ALIAS)).name!='greetd.service' or os.readlink(ALIAS)!=record.get('alias',os.readlink(ALIAS)):
-        raise ValueError('System display manager changed outside Wallpaper Lab')
-    if not (BASE/'current').is_symlink()or os.readlink(BASE/'current')!=record['bundle']:raise ValueError('Login release changed outside Wallpaper Lab')
-    path=backup_path(record)
+        raise ValueError('System display manager changed outside Wallpaper Studio')
+    if not (base/'current').is_symlink()or os.readlink(base/'current')!=record['bundle']:raise ValueError('Login release changed outside Wallpaper Studio')
+    path=backup_path(record,base)
     pam_hash=path/'greetd-pam.applied.sha256'
-    if pam_hash.exists()and(not PAM.is_file()or digest(PAM)!=pam_hash.read_text()):raise ValueError('PAM configuration changed outside Wallpaper Lab')
+    if pam_hash.exists()and(not PAM.is_file()or digest(PAM)!=pam_hash.read_text()):raise ValueError('PAM configuration changed outside Wallpaper Studio')
     return path
 
 def install(package,expected):
@@ -271,7 +272,9 @@ def install(package,expected):
         for path in [PAM,CONFIG]:
             if path.is_symlink()or(path.exists()and not path.is_file()):raise ValueError('Unsupported system configuration path')
         if ALIAS.exists()and not ALIAS.is_symlink():raise ValueError('Unsupported display manager alias')
-        original=active_installation()
+        if (FORMER_BASE/'installed.json').exists():
+            raise ValueError('Restore the previous login installation before enabling Wallpaper Studio')
+        original=active_installation(BASE)
         backup=BASE/'backups'/release
         original_backup=str(original or backup)
         installed=BASE/'installed.json'
@@ -297,7 +300,7 @@ def install(package,expected):
             additions=[]
             if not any(line.lstrip('-').split()[0]=='auth'and 'pam_gnome_keyring.so'in line for line in active):additions.append('auth optional pam_gnome_keyring.so')
             if not any(line.lstrip('-').split()[0]=='session'and 'pam_gnome_keyring.so'in line for line in active):additions.append('session optional pam_gnome_keyring.so auto_start')
-            if additions:pam_updated=pam_original.rstrip()+b'\n\n# Wallpaper Lab: unlock the login keyring through PAM.\n'+('\n'.join(additions)+'\n').encode()
+            if additions:pam_updated=pam_original.rstrip()+b'\n\n# Wallpaper Studio: unlock the login keyring through PAM.\n'+('\n'.join(additions)+'\n').encode()
         try:
             if pam_updated!=pam_original:
                 for snapshot in {backup,Path(original_backup)}:
@@ -312,36 +315,43 @@ def install(package,expected):
             receipt={'release':release,'backup':original_backup,'previous':str(backup),'bundle':str(target),'config_sha256':hashlib.sha256(config.encode()).hexdigest(),'alias':os.readlink(ALIAS)}
             atomic(installed,json.dumps(receipt,indent=2)+'\n',0o600)
         except BaseException:
-            restore(backup)
+            restore(backup,BASE)
             if original and pam_updated!=pam_original:
                 for name in ['greetd-pam.original','greetd-pam.applied.sha256']:(original/name).unlink(missing_ok=True)
             shutil.rmtree(target)
             raise
     print(json.dumps({'ok':True,'installed':str(target),'backup':original_backup,'next_boot':True}))
 
-def restore(backup):
+def restore(backup,base):
     previous=json.loads((backup/'state.json').read_text())
     pam_backup=backup/'greetd-pam.original';pam_hash=backup/'greetd-pam.applied.sha256'
     if pam_backup.exists():
-        if pam_hash.exists()and PAM.read_bytes()!=pam_backup.read_bytes()and digest(PAM)!=pam_hash.read_text():raise ValueError('PAM configuration changed outside Wallpaper Lab; restore it manually')
+        if pam_hash.exists()and PAM.read_bytes()!=pam_backup.read_bytes()and digest(PAM)!=pam_hash.read_text():raise ValueError('PAM configuration changed outside Wallpaper Studio; restore it manually')
         atomic(PAM,pam_backup.read_bytes(),stat.S_IMODE(pam_backup.stat().st_mode))
     if previous['had_config']:atomic(CONFIG,(backup/'greetd-config.toml').read_bytes(),stat.S_IMODE((backup/'greetd-config.toml').stat().st_mode))
     else:CONFIG.unlink(missing_ok=True)
-    current=BASE/'current';current.unlink(missing_ok=True)
+    current=base/'current';current.unlink(missing_ok=True)
     if previous['current']:current.symlink_to(previous['current'])
-    if previous.get('had_installed'):atomic(BASE/'installed.json',(backup/'installed.json').read_bytes(),0o600)
-    else:(BASE/'installed.json').unlink(missing_ok=True)
+    if previous.get('had_installed'):atomic(base/'installed.json',(backup/'installed.json').read_bytes(),0o600)
+    else:(base/'installed.json').unlink(missing_ok=True)
     alias=ALIAS;alias.unlink(missing_ok=True)
     if previous['display_manager']:alias.symlink_to(previous['display_manager'])
     subprocess.run(['/usr/bin/systemctl','daemon-reload'],check=True)
 
 def rollback():
     if os.geteuid()!=0:raise PermissionError('Rollback requires administrator authentication')
-    with(BASE/'publication.lock').open('w')as lock:
+    # Use the Studio helper even for a previous deployment. Never execute
+    # a helper from the older bundle or accept a caller-supplied location.
+    base=BASE
+    if not (BASE/'installed.json').exists() and (FORMER_BASE/'installed.json').exists():
+        base=FORMER_BASE
+        trusted_file(base/'installed.json',TRUST_ROOT)
+        trusted_file(base/'publication.lock',TRUST_ROOT)
+    with(base/'publication.lock').open('a')as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
-        path=active_installation()
-        if not path:raise ValueError('No installed Wallpaper Lab login')
-        restore(path)
+        path=active_installation(base)
+        if not path:raise ValueError('No installed Wallpaper Studio login')
+        restore(path,base)
     print(json.dumps({'ok':True,'restored':str(path)}))
 
 def main():

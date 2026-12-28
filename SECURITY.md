@@ -6,7 +6,7 @@ exact version, installation method and commit if available.
 
 ## Report privately
 
-Use the [private vulnerability form](https://github.com/scolapvsta/WallpaperLab/security/advisories/new).
+Use the [private vulnerability form](https://github.com/scolapvsta/WallpaperStudio/security/advisories/new).
 If you cannot access the form, open a public issue
 asking only for a private security contact. Keep all technical details private
 until a maintainer provides a private channel. See
