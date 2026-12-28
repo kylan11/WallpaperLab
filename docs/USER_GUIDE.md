@@ -1,6 +1,6 @@
 # Wallpaper Studio user guide
 
-This guide describes **0.34.0-beta.6**, an open beta. See
+This guide describes **0.34.0-beta.7**, an open beta. See
 [beta status and known issues](STATUS.md) for verified scope and current limits.
 
 For installation, updates, rollback and removal, see the [installation guide](BETA.md).
@@ -167,10 +167,9 @@ from the full awww image using your scheme settings. Theme hooks still run.
 Wallpaper Studio handles the awww transition and any enabled imported hook.
 It leaves your Caelestia configuration unchanged.
 
-The published beta.6 installer uses the Python CLI (`caelestia wallpaper -f`)
-and suppresses its wallpaper hook only inside the adapter. Source builds after
-beta.6 also support the native Caelestia 2.0 CLI (`caelestia wallpaper set`).
-That CLI reads `caelestia/config.json` and has no separate wallpaper hook to import.
+Wallpaper Studio supports the Python CLI (`caelestia wallpaper -f`) and
+suppresses its wallpaper hook only inside the adapter. Beta.7 also supports
+the native Caelestia 2.0 CLI (`caelestia wallpaper set`). The native CLI reads `caelestia/config.json` and has no separate wallpaper hook to import.
 
 Under **Settings → Carousel → Transition**, select any awww effect. **Transition
 step** and **Transition duration** sliders appear directly below the style

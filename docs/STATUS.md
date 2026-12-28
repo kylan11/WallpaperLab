@@ -1,5 +1,10 @@
 # Current beta status
 
+The [**0.34.0-beta.7 release**](https://github.com/scolapvsta/WallpaperStudio/releases/tag/v0.34.0-beta.7)
+adds [Workshop content settings](USER_GUIDE.md#workshop), smoother scrolling,
+standalone Workshop video playback and native Caelestia 2 support. It also
+improves [recovery after Arch library upgrades](BETA.md#updates-and-rollback).
+
 The [**0.34.0-beta.6 release**](https://github.com/scolapvsta/WallpaperStudio/releases/tag/v0.34.0-beta.6)
 introduces the Wallpaper Studio name, folded W icon and
 [installer migration](BETA.md#updates-and-rollback).
@@ -44,7 +49,8 @@ Native login remains experimental. See the [combined roadmap](ROADMAP.md),
 | 0.34.0-beta.3 | Shortcut capture, output-aware switcher timing and greeter recovery |
 | 0.34.0-beta.4 | Compact Wave stack and shadow-free switcher cards |
 | 0.34.0-beta.5 | Lower idle CPU use, native local stills, faster carousel input and video frame reuse |
-| **0.34.0-beta.6** | Wallpaper Studio branding and upgrade support |
+| 0.34.0-beta.6 | Wallpaper Studio branding and upgrade support |
+| **0.34.0-beta.7** | Workshop content controls, standalone videos, Caelestia 2 and Arch upgrades |
 
 The executable, build manifest, installer, full source archive and release tag
 use the same complete version. Subsequent releases use `0.x.y-beta.N` and GitHub's

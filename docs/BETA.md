@@ -1,6 +1,6 @@
 # Install Wallpaper Studio on Arch Linux
 
-[**0.34.0-beta.6**](https://github.com/scolapvsta/WallpaperStudio/releases/tag/v0.34.0-beta.6) is an open beta for **Arch Linux x86_64 with Hyprland**.
+[**0.34.0-beta.7**](https://github.com/scolapvsta/WallpaperStudio/releases/tag/v0.34.0-beta.7) is an open beta for **Arch Linux x86_64 with Hyprland**.
 If you saved the install script from an earlier release, download it again.
 Each copy installs the version it shipped with. Close the library window
 before updating. You can leave your wallpaper running.
@@ -14,7 +14,7 @@ Steam. A fresh install leaves startup, global shortcuts and system login disable
 
 ## Install
 
-Download [Install-Wallpaper-Studio.sh](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/Install-Wallpaper-Studio.sh).
+Download [Install-Wallpaper-Studio.sh](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.7/Install-Wallpaper-Studio.sh).
 Open a terminal in the download directory and run the helper as your **regular user**.
 
 ```sh
@@ -27,13 +27,13 @@ installer and checks it against the release checksum before running it.
 ### Manual download
 
 If you want to keep a copy for later, save the
-[installer](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run)
-and [SHA256SUMS](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/SHA256SUMS)
+[installer](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.7/Wallpaper-Studio-0.34.0-beta.7-Arch-x86_64.run)
+and [SHA256SUMS](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.7/SHA256SUMS)
 in the same directory. Check the installer and run it only if the check passes.
 
 ```sh
-grep -F '  Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run' SHA256SUMS | sha256sum --check - &&
-  bash Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run
+grep -F '  Wallpaper-Studio-0.34.0-beta.7-Arch-x86_64.run' SHA256SUMS | sha256sum --check - &&
+  bash Wallpaper-Studio-0.34.0-beta.7-Arch-x86_64.run
 ```
 
 Use the official release for both files. A matching checksum detects corruption.
@@ -134,8 +134,8 @@ If it reports a missing library, check the latest installer with `--check`.
 A change to a library required directly by the engine can require a newer
 build. Never substitute a different library version by renaming it.
 
-The official beta.6 installer already uses the system packages. Source
-installers after beta.6 also prefer system libraries when checking an older
+The official installer uses system packages. Starting with beta.7, it
+also prefers system libraries when checking an older
 private build that bundled `libmpv.so.2`. This lets the installer identify
 existing renderers without changing the old files.
 
@@ -184,7 +184,7 @@ The following verifies the embedded payload, dependencies and CLI without
 replacing the installation or downloading Steamworks.
 
 ```sh
-bash Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run --check
+bash Wallpaper-Studio-0.34.0-beta.7-Arch-x86_64.run --check
 ```
 
 **Remove the beta.** First disable any startup hooks, shortcuts or integrations
@@ -193,7 +193,7 @@ you no longer want. If you deployed system login, follow the
 Run this only when you are ready to uninstall.
 
 ```sh
-bash Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run --uninstall
+bash Wallpaper-Studio-0.34.0-beta.7-Arch-x86_64.run --uninstall
 ```
 
 This stops the current Wallpaper Studio renderer and removes the matching beta

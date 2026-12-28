@@ -8,7 +8,7 @@ outside Git under `local/` or isolated XDG directories.
 
 ## Current beta baseline
 
-The current source version is **0.34.0-beta.6**. Earlier 1.x–2.x labels below identify
+The current source version is **0.34.0-beta.7**. Earlier 1.x–2.x labels below identify
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
 

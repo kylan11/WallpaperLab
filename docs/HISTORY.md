@@ -1,3 +1,16 @@
+# Wallpaper Studio — 0.34.0-beta.7 (2026-12-28)
+
+- Combine sensitive and mature Workshop content under **Settings → Workshop →
+  Mature Content**. By default, only items rated Everyone without conflicting
+  warnings pass the filter. Steam metadata can be inaccurate.
+- Scroll the Workshop grid half a row per wheel tick and retain input between
+  frames. Play downloaded standalone Workshop videos without shared Wallpaper
+  Engine assets. Thanks to @kylan11 for #8 and #9.
+- Support native Caelestia 2 alongside the Python CLI for wallpaper colors.
+- Prefer Arch libraries when upgrading older private mpv builds. Reject private
+  copies of system libraries in new login bundles. Updating the desktop leaves
+  previously deployed login bundles in place.
+
 # Wallpaper Studio — 0.34.0-beta.6 (2026-12-28)
 
 The project, launcher, installer, desktop entry and public repository now use

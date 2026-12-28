@@ -9,7 +9,7 @@ and you can flip through them without opening the library.
 
 [**Download the Arch Linux beta**](#download-and-install) · [User guide](docs/USER_GUIDE.md) · [Known issues](docs/STATUS.md#known-issues-and-limits)
 
-![Wallpaper Studio in Studio view, with the library on the left and a sunset over a lake on the right](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/Wallpaper-Studio-Library.png)
+![Wallpaper Studio in Studio view, with the library on the left and a sunset over a lake on the right](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.7/Wallpaper-Studio-Library.png)
 
 *Studio view with the 2077 theme. The landscapes in these screenshots are examples.
 You’ll start with your own collection.*
@@ -17,14 +17,14 @@ You’ll start with your own collection.*
 ## Download and install
 
 I test Wallpaper Studio on **Arch Linux x86_64 with Hyprland**. The
-[0.34.0-beta.6 release](https://github.com/scolapvsta/WallpaperStudio/releases/tag/v0.34.0-beta.6)
+[0.34.0-beta.7 release](https://github.com/scolapvsta/WallpaperStudio/releases/tag/v0.34.0-beta.7)
 needs Python 3 and glibc 2.44 or newer.
 
-This is the first release under the **Wallpaper Studio** name. If you have an
-earlier installation, close the library window and run the new installer.
+To update, close the library window and download a fresh copy of the installer.
+You can leave your current wallpaper running.
 [Read how the upgrade keeps your collection](docs/BETA.md#updates-and-rollback).
 
-Download [Install-Wallpaper-Studio.sh](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/Install-Wallpaper-Studio.sh)
+Download [Install-Wallpaper-Studio.sh](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.7/Install-Wallpaper-Studio.sh)
 and run it from your download folder **without sudo**.
 
 ```sh
@@ -34,8 +34,8 @@ sh Install-Wallpaper-Studio.sh
 The script downloads the installer, checks its SHA-256 checksum and installs
 Wallpaper Studio in your home directory. It asks before installing system packages.
 
-For a manual install, get the [.run file](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/Wallpaper-Studio-0.34.0-beta.6-Arch-x86_64.run)
-and [SHA256SUMS](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/SHA256SUMS).
+For a manual install, get the [.run file](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.7/Wallpaper-Studio-0.34.0-beta.7-Arch-x86_64.run)
+and [SHA256SUMS](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.7/SHA256SUMS).
 The [install guide](docs/BETA.md#manual-download) covers verification, updates,
 rollback and removal.
 
@@ -51,6 +51,10 @@ Steamworks download during setup and keep Steam running while you
 videos can play without a local Wallpaper Engine installation. Install it
 through Steam for scenes, web projects and presets.
 
+Workshop browsing shows only items rated **Everyone** without conflicting
+warnings by default. Change this in **Settings → Workshop → Mature Content**.
+[How the filter works](docs/USER_GUIDE.md#workshop).
+
 Some scenes use effects the Linux renderer can’t reproduce. The cover you see
 in the library is a thumbnail, so a project can look fine there and still fail
 when you apply it.
@@ -62,7 +66,7 @@ I use <kbd>Super</kbd> + <kbd>Tab</kbd>. Hold Super and tap Tab to browse,
 then let go to apply your pick. Press Esc to keep the current wallpaper.
 
 <p align="center">
-  <img src="https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/Wallpaper-Studio-Wave.png" width="620" alt="The Wave carousel with the selected wallpaper raised above the other favorites">
+  <img src="https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.7/Wallpaper-Studio-Wave.png" width="620" alt="The Wave carousel with the selected wallpaper raised above the other favorites">
 </p>
 
 The layout above is **Wave**. You can also choose Grid, River or Vertical.
@@ -74,7 +78,7 @@ If you’d rather see a larger preview before changing the desktop, go to
 **Settings → Appearance → Library view** and choose **Cinema**. Pick a
 [monitor](docs/USER_GUIDE.md#library-and-displays) and press Enter when you’re ready.
 
-![Cinema view with a wide preview above the other wallpapers in the library](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/Wallpaper-Studio-Cinema.png)
+![Cinema view with a wide preview above the other wallpapers in the library](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.7/Wallpaper-Studio-Cinema.png)
 
 To get the same wallpapers back after a reboot, turn on **Settings → General →
 Restore wallpaper at sign-in**. This works with your existing login screen.
@@ -98,7 +102,7 @@ thing you can send. Please [report security issues privately](SECURITY.md#report
 
 ## Build from source
 
-The [full source archive](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.6/Wallpaper-Studio-0.34.0-beta.6-source.tar.xz)
+The [full source archive](https://github.com/scolapvsta/WallpaperStudio/releases/download/v0.34.0-beta.7/Wallpaper-Studio-0.34.0-beta.7-source.tar.xz)
 includes the pinned submodules. GitHub’s automatic archives leave them out.
 
 If you built the previous version, start with a fresh recursive clone or the

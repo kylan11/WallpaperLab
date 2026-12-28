@@ -295,7 +295,7 @@ Preview and desktop rendering require no privileged component. Publication and
 recovery require a separate administrator installation. Use a reviewed, verified
 release **matching the installed runtime**. Install mpv, GLFW, GLEW and FFmpeg
 through Arch. The login bundle uses system libraries independently of the
-desktop session. Source builds after beta.6 reject private copies when preparing
+desktop session. Starting with beta.7, Studio rejects private copies when preparing
 the bundle, generating its manifest and checking it for installation. Never
 provision from an unverified desktop user's working directory.
 Build the allowlist as an ordinary user in an administrator-controlled, private
