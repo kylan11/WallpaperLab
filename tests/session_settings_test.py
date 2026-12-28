@@ -182,5 +182,28 @@ echo '[{"name":"TEST","width":1600,"height":900,"focused":true}]'
     assert resolution() == 'original'
     run('--render-resolution', 'auto')
     assert resolution() == '1600x900'
+
+    workshop = library / '1234'
+    workshop.mkdir()
+    manifest = workshop / 'project.json'
+    manifest.write_text(json.dumps({'type': 'video', 'file': 'clip.mp4'}))
+    run('--plan', '1234', ok=False)
+    (workshop / 'clip.mp4').touch()
+    video = json.loads(run('--plan', '1234'))
+    assert video[video.index('--bg')+1] == str(workshop)
+    assert Path(video[video.index('--assets-dir')+1]) == root / 'state/wallpaper-studio/local-assets'
+    preset = library / '1235'
+    preset.mkdir()
+    (preset / 'project.json').write_text(json.dumps({'dependency': '1234'}))
+    run('--plan', '1235', ok=False)
+    for kind, filename in [('web', 'index.html'), ('scene', 'scene.json')]:
+        (workshop / filename).write_text('{}')
+        manifest.write_text(json.dumps({'type': kind, 'file': filename}))
+        run('--plan', '1234', ok=False)
+    assets = home / '.local/share/Steam/steamapps/common/wallpaper_engine/assets'
+    assets.mkdir(parents=True)
+    scene = json.loads(run('--plan', '1234'))
+    assert scene[scene.index('--assets-dir')+1] == str(assets)
+
     assert not (root / 'state/wallpaper-studio/running.json').exists()
     print('Opt-in session and resource settings passed')

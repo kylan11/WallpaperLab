@@ -167,6 +167,11 @@ std::vector<fs::path> steamLibraries() {
     }
     return {paths.begin(),paths.end()};
 }
+bool needsEngineAssets(const Item& item) {
+    if(item.origin=="local")return item.type=="scene";
+    // A resolved Workshop preset can inherit its base project's video type.
+    return item.type!="video" || !item.source.is_null();
+}
 std::string assetsPath() {
     for (auto p:steamLibraries()) if(fs::is_directory(p/"steamapps/common/wallpaper_engine/assets")) return (p/"steamapps/common/wallpaper_engine/assets").string();
     return {};

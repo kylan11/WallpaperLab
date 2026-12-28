@@ -12,6 +12,18 @@ The current source version is **0.34.0-beta.6**. Earlier 1.x–2.x labels below 
 historical development snapshots, not stable support guarantees. Current scope,
 known issues and release criteria are tracked in [beta status](../docs/STATUS.md).
 
+## Standalone Workshop video playback
+
+- Reproduced the missing-assets error on an already downloaded 4K MP4.
+  With an isolated home and no Wallpaper Engine installation, the patched
+  controller applied the original video to a private 1280 × 720 Sway output.
+  The renderer reached readiness, submitted frames and stopped cleanly.
+  The test used a simulated Hyprland monitor query and muted audio.
+- Offline launch-plan checks covered a missing video file, a standalone
+  video, a dependent preset, a web project and a scene. A scene still
+  required the Steam assets directory. Login configuration used a video
+  fixture on a second output. No login service was installed or activated.
+
 ## Wallpaper Studio migration — 0.34.0-beta.6
 
 - Rebuilt the patched engine and selector. All 35 CTest cases passed in

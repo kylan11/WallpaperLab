@@ -45,9 +45,11 @@ rollback and removal.
 and drag a video or image into the library. Click its cover to put it on your
 desktop. You can close the window and the wallpaper will keep playing.
 
-**For Steam Workshop, yes.** You need to own Wallpaper Engine and install it
-through Steam. Choose the Steamworks download during setup and keep Steam
-running while you [browse the Workshop](docs/USER_GUIDE.md#workshop).
+**For Steam Workshop, yes.** You need to own Wallpaper Engine. Choose the
+Steamworks download during setup and keep Steam running while you
+[browse the Workshop](docs/USER_GUIDE.md#workshop). Downloaded standalone
+videos can play without a local Wallpaper Engine installation. Install it
+through Steam for scenes, web projects and presets.
 
 Some scenes use effects the Linux renderer can’t reproduce. The cover you see
 in the library is a thumbnail, so a project can look fine there and still fail
