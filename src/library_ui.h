@@ -119,13 +119,14 @@ static bool ControlActivated(Rectangle r,bool hot,bool enabled){
  if(keyboard&&ControlFocused(r))ControlRing(r);
  return ControlVisit(r,hot,keyboard);
 }
-static float ScrollInput(Rectangle area){
+static float ScrollDelta(Rectangle area,float wheelStep,float dragScale){
  static Rectangle owner;static Vector2 lastMiddle;bool over=CheckCollisionPointRec(GetMousePosition(),area);if(choiceOpen>=0&&!choiceRendering)return 0;
  if(over&&IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE)){owner=area;lastMiddle=GetMousePosition();}
- float wheel=over?GetMouseWheelMove():0;
- if(IsMouseButtonDown(MOUSE_BUTTON_MIDDLE)&&owner.x==area.x&&owner.y==area.y&&owner.width==area.width){SetMouseCursor(MOUSE_CURSOR_RESIZE_NS);Vector2 mouse=GetMousePosition();wheel+=(mouse.y-lastMiddle.y)/48.f;lastMiddle=mouse;}
- return wheel;
+ float delta=over?GetMouseWheelMove()*wheelStep:0;
+ if(IsMouseButtonDown(MOUSE_BUTTON_MIDDLE)&&owner.x==area.x&&owner.y==area.y&&owner.width==area.width){SetMouseCursor(MOUSE_CURSOR_RESIZE_NS);Vector2 mouse=GetMousePosition();delta+=(mouse.y-lastMiddle.y)*dragScale;lastMiddle=mouse;}
+ return delta;
 }
+static float ScrollInput(Rectangle area){return ScrollDelta(area,1,1.f/48);}
 static bool Button(Rectangle r,const char* label,bool active,bool enabled){
     bool hot=Hot(r,enabled);ButtonResponse state=ButtonFace(r,hot);
     Color bg=active?AppTheme.border:ColorLerp(control,controlHover,state.hover);if(active)bg.a=control.a;

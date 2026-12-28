@@ -348,6 +348,9 @@ details panel. Downloads subscribe to the item and dependencies through Steam,
 then refresh the library. Download availability does not guarantee rendering
 compatibility. Workshop thumbnails are previews, not full scene rendering.
 
+In the results grid, two wheel ticks move one row at any window width.
+You can also hold the middle mouse button and drag to scroll.
+
 ## Carousel and shortcuts
 
 Grid, River, Vertical and Wave are available from the switcher selector. Its eye

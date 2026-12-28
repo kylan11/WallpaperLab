@@ -125,8 +125,8 @@ static void WorkshopGrid(Rectangle area){
  const char* error=studio_ws_text(-1,"error");if(*error){TextLines(error,area.x+24,area.y+24,area.width-48,18,6,(Color){236,133,140,255});if(Button((Rectangle){area.x+24,area.y+184,170,36},studio_tr("Riprova"),false,!busy))WorkshopSearch(wsPage);inputClip=saved;return;}
  int count=studio_ws_count();if(!count&&!busy){EmptyGallery(area,studio_tr("Nessun risultato. Prova un altro filtro."),UI_SEARCH);inputClip=saved;return;}
  float footer=54;Rectangle viewport={area.x,area.y,area.width,area.height-footer};
- if(Hot(viewport,true))wsScroll=fmaxf(0,wsScroll-ScrollInput(viewport)*64);
  LibraryGridLayout layout=library_grid_layout(area.width,292);int columns=layout.columns;float tile=layout.tile,gap=22,rowHeight=tile*.5625f+106;float total=ceilf(count/(float)columns)*rowHeight+24;
+ if(Hot(viewport,true))wsScroll-=ScrollDelta(viewport,rowHeight*.5f,64.f/48);
  wsScroll=Clamp(wsScroll,0,fmaxf(0,total-viewport.height));wsScrollDraw=SmoothScroll(wsScrollDraw,wsScroll);inputClip=viewport;BeginScissorMode(viewport.x,viewport.y,viewport.width,viewport.height);
  int slots=count?count:columns*(int)ceilf(viewport.height/rowHeight);
  for(int i=0;i<slots&&i<200;i++){

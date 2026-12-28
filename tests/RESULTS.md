@@ -60,6 +60,18 @@ known issues and release criteria are tracked in [beta status](../docs/STATUS.md
 - Downloaded all seven public assets and compared them with the tested
   files. Verified the six SHA-256 entries and versioned download links.
 
+## Workshop wheel scrolling
+
+- On a private Wayland display with 192 Workshop results, five wheel ticks
+  moved 2½ rows whether sent together or 120 ms apart. At 3400 × 1350,
+  this was 673 px in both cases. Before the fix, the same burst moved
+  64 px and spaced ticks moved 320 px. Repeated at 1520 × 900, including
+  reverse scrolling and the top boundary. A 240 px middle drag still
+  moved the grid 320 px.
+- The new Xvfb check failed on the original build and passed after the
+  fix. Three rapid ticks moved the Studio list 240 px in each direction.
+  The remaining library input checks and all four Wave motion cases passed.
+
 ## Performance checks
 
 The 0.34.0-beta.5 build was compared with beta.4 on the same
